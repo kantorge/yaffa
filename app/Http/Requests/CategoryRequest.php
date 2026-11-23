@@ -51,6 +51,11 @@ class CategoryRequest extends FormRequest
                 'required',
                 Rule::enum(CategoryTagRequirement::class),
             ],
+            // Absent on API creates (DB default: true); the web form always sends it (hidden 0 + checkbox)
+            'calculate_budget_suggestions' => [
+                'sometimes',
+                'boolean',
+            ],
         ];
     }
 
