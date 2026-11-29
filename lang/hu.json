@@ -685,6 +685,7 @@
     "Load missing rates": "Hiányzó árfolyamok betöltése",
     "Loading": "Betöltés",
     "Loading accounts...": "Számlák betöltése...",
+    "Unable to load accounts. Please refresh the page and try again.": "Nem sikerült betölteni a számlákat. Kérjük, frissítsd az oldalt, és próbáld újra.",
     "Loading chart...": "Diagram betöltése...",
     "Loading missing prices...": "Hiányzó árak betöltése...",
     "Loading missing rates...": "Hiányzó árfolyamok betöltése...",

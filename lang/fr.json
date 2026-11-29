@@ -686,6 +686,7 @@
     "Load missing rates": "Charger les taux manquants",
     "Loading": "Chargement",
     "Loading accounts...": "Chargement des comptes...",
+    "Unable to load accounts. Please refresh the page and try again.": "Impossible de charger les comptes. Veuillez actualiser la page et réessayer.",
     "Loading chart...": "Chargement du graphique...",
     "Loading missing prices...": "Chargement des prix manquants...",
     "Loading missing rates...": "Chargement des taux manquants...",
