@@ -17,12 +17,12 @@
             <ImportUploadCard
               ref="uploadCard"
               :source-type="sourceType"
-              :account-id="selectedAccountId"
+              :account-id="loadingAccount ? '' : selectedAccountId"
               :profiles="profiles"
-              :loading-profiles="loadingProfiles"
+              :loading-profiles="loadingProfiles || loadingAccount"
               :selected-profile-id="selectedProfileId"
               :qif-profiles="qifProfiles"
-              :loading-qif-profiles="loadingQifProfiles"
+              :loading-qif-profiles="loadingQifProfiles || loadingAccount"
               :selected-qif-profile-id="selectedQifProfileId"
               :loading="loading"
               :progress="uploadProgress"
@@ -118,6 +118,9 @@
         selectedAccountId: '',
         // Details of the selected account, null until loaded
         selectedAccount: null,
+        // Profile choice and upload are locked while true: the account's preferred profile is not applied yet
+        loadingAccount: false,
+        accountRequestId: 0,
         profiles: [],
         loadingProfiles: false,
         selectedProfileId: null,
@@ -289,6 +292,8 @@
         this.selectedQifProfileId = null;
         this.resetParseState();
 
+        const requestId = ++this.accountRequestId;
+        this.loadingAccount = Boolean(value);
         if (!value) {
           return;
         }
@@ -302,10 +307,11 @@
         }
 
         // Another account may have been picked in the meantime
-        if (this.selectedAccountId !== value) {
+        if (requestId !== this.accountRequestId) {
           return;
         }
 
+        this.loadingAccount = false;
         this.selectedAccount = account;
         this.autoSelectProfile();
       },
