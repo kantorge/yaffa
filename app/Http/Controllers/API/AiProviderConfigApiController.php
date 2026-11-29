@@ -188,7 +188,10 @@ class AiProviderConfigApiController extends Controller
                     $validated['api_key'],
                     $validated['base_url'] ?? null,
                 ))
-                ->withClientOptions(['allow_redirects' => false])
+                ->withClientOptions(AiProviderConfig::buildPrismClientOptions(
+                    $validated['provider'],
+                    $validated['base_url'] ?? null,
+                ))
                 ->withPrompt('Hello, this is a test. Reply with "OK".')
                 ->asText();
 

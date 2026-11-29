@@ -1,10 +1,13 @@
 <?php
 
+use App\Exceptions\UnsafeEndpointUrlException;
 use App\Models\AiProviderConfig;
 use App\Models\User;
+use App\Services\PublicEndpointUrlValidator;
 use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
+    config(['yaffa.ai_allow_private_endpoints' => false]); // independent of the local .env
     $this->user = User::factory()->create();
     Sanctum::actingAs($this->user, ['read', 'write', 'settings']);
 });
@@ -55,3 +58,21 @@ it('blocks private hosts unless the operator opts in, and metadata always', func
     $this->postJson(route('api.v1.ai.config.store'), compatPayload(['base_url' => 'http://192.168.1.10:11434/v1']))
         ->assertCreated();
 });
+
+it('pins custom endpoints to the validated addresses and refuses unresolvable hosts', function () {
+    expect(AiProviderConfig::buildPrismClientOptions('openai_compatible', 'https://93.184.216.34/v1'))
+        ->toBe(['allow_redirects' => false]);
+
+    config(['yaffa.ai_allow_private_endpoints' => true]);
+
+    expect(AiProviderConfig::buildPrismClientOptions('openai_compatible', 'http://localhost:11434/v1')['curl'][CURLOPT_RESOLVE][0])
+        ->toStartWith('localhost:11434:');
+
+    expect(fn () => AiProviderConfig::buildPrismClientOptions('openai_compatible', 'https://nope.invalid/v1'))
+        ->toThrow(UnsafeEndpointUrlException::class);
+});
+
+it('blocks link-local and mapped metadata addresses whose bytes look like UTF-8', function (string $ip) {
+    expect(fn () => PublicEndpointUrlValidator::assertPublic("http://[{$ip}]/", true))
+        ->toThrow(UnsafeEndpointUrlException::class);
+})->with(['fe80::c3a9', 'febf::c3a9:c3a9', '::ffff:169.254.195.169']);

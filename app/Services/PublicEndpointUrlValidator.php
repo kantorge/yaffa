@@ -128,16 +128,17 @@ class PublicEndpointUrlValidator
             }
 
             $packed = inet_pton($ipAddress);
+            // '8bit' = byte semantics: $packed is binary, UTF-8 character counting would let addresses slip through.
             // Unwrap IPv4-mapped IPv6 (::ffff:a.b.c.d) so the IPv4 checks apply.
-            if (mb_strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
-                $ipv4 = inet_ntop(mb_substr($packed, 12));
+            if (mb_strlen($packed, '8bit') === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
+                $ipv4 = inet_ntop(mb_substr($packed, 12, null, '8bit'));
 
                 return $ipv4 === '100.100.100.200' || self::isDisallowedIp($ipv4, true);
             }
 
             return str_starts_with($normalizedIpAddress, '169.254.')
                 // fe80::/10 link-local
-                || (mb_strlen($packed) === 16 && (ord($packed[0]) === 0xfe) && (ord($packed[1]) & 0xc0) === 0x80)
+                || (mb_strlen($packed, '8bit') === 16 && (ord($packed[0]) === 0xfe) && (ord($packed[1]) & 0xc0) === 0x80)
                 || in_array($normalizedIpAddress, ['0.0.0.0', '::'], true);
         }
 

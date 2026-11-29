@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\UnsafeEndpointUrlException;
 use App\Http\Traits\ModelOwnedByUserTrait;
 use App\Services\PublicEndpointUrlValidator;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -82,9 +83,6 @@ class AiProviderConfig extends Model
     }
 
     /**
-     * Re-validates the URL at send time (it may have been rebound since it was saved).
-     * ponytail: no connection pinning through Prism's client; add curl pinning if rebinding becomes a concern.
-     *
      * @return array<string, string>
      */
     public static function buildPrismConfig(string $provider, string $apiKey, ?string $baseUrl): array
@@ -92,11 +90,49 @@ class AiProviderConfig extends Model
         $config = ['api_key' => $apiKey];
 
         if ($provider === 'openai_compatible' && $baseUrl !== null) {
-            PublicEndpointUrlValidator::assertPublic($baseUrl, (bool) config('yaffa.ai_allow_private_endpoints'));
             $config['url'] = $baseUrl;
         }
 
         return $config;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function prismClientOptions(): array
+    {
+        return self::buildPrismClientOptions($this->provider, $this->base_url);
+    }
+
+    /**
+     * Mandatory for every Prism request. For custom endpoints, re-validates the URL at send time
+     * and pins the connection to the validated addresses (DNS rebinding).
+     *
+     * @return array<string, mixed>
+     *
+     * @throws UnsafeEndpointUrlException also when the host does not resolve, as there is nothing to pin
+     */
+    public static function buildPrismClientOptions(string $provider, ?string $baseUrl): array
+    {
+        $options = ['allow_redirects' => false];
+
+        if ($provider !== 'openai_compatible' || $baseUrl === null) {
+            return $options;
+        }
+
+        $resolvedIps = PublicEndpointUrlValidator::assertPublic($baseUrl, (bool) config('yaffa.ai_allow_private_endpoints'));
+
+        if ($resolvedIps === []) {
+            throw new UnsafeEndpointUrlException('Endpoint URL host could not be resolved.');
+        }
+
+        // IP literals involve no DNS lookup, so there is nothing to pin.
+        $host = mb_trim((string) parse_url($baseUrl, PHP_URL_HOST), '[]');
+        if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+            $options['curl'] = PublicEndpointUrlValidator::buildDnsPinningCurlOptions($baseUrl, $resolvedIps);
+        }
+
+        return $options;
     }
 
     public function unavailableModelMessage(): string

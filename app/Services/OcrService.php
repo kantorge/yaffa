@@ -238,10 +238,9 @@ class OcrService
 
             // Call Vision AI provider using Prism with Image value object
             $response = \Prism\Prism\Facades\Prism::text()
-                ->using($config->provider, $config->model)
-                ->usingProviderConfig([
-                    'api_key' => $config->api_key,
-                ])
+                ->using($config->prismProvider(), $config->model)
+                ->usingProviderConfig($config->prismConfig())
+                ->withClientOptions($config->prismClientOptions())
                 ->withPrompt($prompt, [Image::fromLocalPath($resizedPath)])
                 ->asText();
 
