@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.7.1](https://github.com/kantorge/yaffa/compare/v4.7.0...v4.7.1) (2026-11-29)
+
+
+### 🐛 Bug Fixes
+
+* Composer update covering vulnerable package versions ([70aba21](https://github.com/kantorge/yaffa/commit/70aba21e53e7111b8976ec4dba7079cdeb5ea584))
+* list all active accounts as import target ([#614](https://github.com/kantorge/yaffa/issues/614)) ([27b187f](https://github.com/kantorge/yaffa/commit/27b187f5c5c50132a0f3934fa4dc8317dca42064))
+* NPM update covering vulnerable package versions ([959fbee](https://github.com/kantorge/yaffa/commit/959fbee2b2716c1c5f9b617819ea11dc68d214c8))
+
 ## [4.7.0](https://github.com/kantorge/yaffa/compare/v4.6.0...v4.7.0) (2026-11-22)
 
 
