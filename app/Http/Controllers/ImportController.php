@@ -18,19 +18,11 @@ class ImportController extends Controller
          * @name("import.index")
          * @middlewares("web")
          */
-        // Load all active payees of user with config and pass to view as JavaScript variable.
-        $payees = $request->user()
-            ->payees()
-            ->active()
-            ->with('config', 'config.category')
-            ->get();
-
         $hasAiProvider = $request->user()
             ->aiProviderConfigs()
             ->exists();
 
         JavaScriptFacade::put([
-            'payees' => $payees,
             'hasAiProvider' => $hasAiProvider,
         ]);
 
