@@ -102,6 +102,17 @@ class AccountEntityRequest extends FormRequest
                         // A settlement account must stay in the default currency, so any change would break the accounts settling into it
                         if (Account::query()->where('settlement_account_id', $accountEntity->id)->exists()) {
                             $fail(__('The currency cannot be changed because other accounts settle into this account.'));
+
+                            return;
+                        }
+
+                        // A settlement link left out of the request is kept, so it must still be valid with the new currency. Sending null removes it.
+                        if (
+                            ! $this->has('config.settlement_account_id')
+                            && $accountEntity->config->settlement_account_id !== null
+                            && (int) $value === $this->user()->baseCurrency()?->id
+                        ) {
+                            $fail(__('Only an account in a currency other than your default currency can have a settlement account.'));
                         }
                     },
                 ],

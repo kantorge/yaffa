@@ -131,6 +131,44 @@ describe('settlement account on the account form', function () {
             ->assertSessionHasNoErrors();
     });
 
+    it('does not keep a settlement link left out of the request when the currency changes to the default currency', function () {
+        $this->actingAs($this->user)
+            ->patch(route('account-entity.update', $this->child), accountFormData($this->child, ['currency_id' => $this->base->id]))
+            ->assertSessionHasErrors('config.currency_id');
+
+        $config = $this->child->fresh()->config;
+
+        expect($config->currency_id)->toBe($this->foreign->id)
+            ->and($config->settlement_account_id)->toBe($this->parent->id);
+    });
+
+    it('changes the currency to the default currency when the same request removes the settlement link', function () {
+        $this->actingAs($this->user)
+            ->patch(route('account-entity.update', $this->child), accountFormData($this->child, [
+                'currency_id' => $this->base->id,
+                'settlement_account_id' => null,
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $config = $this->child->fresh()->config;
+
+        expect($config->currency_id)->toBe($this->base->id)
+            ->and($config->settlement_account_id)->toBeNull();
+    });
+
+    it('keeps a settlement link left out of the request when the currency changes to another foreign currency', function () {
+        $other = Currency::factory()->for($this->user)->create(['iso_code' => 'EUR']);
+
+        $this->actingAs($this->user)
+            ->patch(route('account-entity.update', $this->child), accountFormData($this->child, ['currency_id' => $other->id]))
+            ->assertSessionHasNoErrors();
+
+        $config = $this->child->fresh()->config;
+
+        expect($config->currency_id)->toBe($other->id)
+            ->and($config->settlement_account_id)->toBe($this->parent->id);
+    });
+
     it('lists only default-currency accounts as settlement options', function () {
         $foreignAccount = AccountEntity::factory()->asAccount($this->user, ['currency_id' => $this->foreign->id])->create();
 
