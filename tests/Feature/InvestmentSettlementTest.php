@@ -253,6 +253,21 @@ describe('posting an investment transaction with its settlement', function () {
             ->and((string) $transfer->config->amount_to->getAmount())->toBe('16.2337');
     });
 
+    it('funds the fees of a share movement from the settlement account', function (string $type) {
+        $response = $this->postJson(route('api.v1.transactions.store-investment'), settlementPayload([
+            'transaction_type' => $type,
+            'config' => ['price' => null, 'commission' => '2', 'tax' => '0.5'],
+            'settlement' => ['amount' => '2.10'],
+        ]))->assertOk();
+
+        $transfer = Transaction::with('config')->findOrFail($response->json('settlement_transaction.id'));
+
+        expect($transfer->config->account_from_id)->toBe($this->parent->id)
+            ->and($transfer->config->account_to_id)->toBe($this->child->id)
+            ->and((string) $transfer->config->amount_from->getAmount())->toBe('2.1000')
+            ->and((string) $transfer->config->amount_to->getAmount())->toBe('2.5000');
+    })->with(['add_shares', 'remove_shares']);
+
     it('creates no transfer without a settlement amount', function () {
         $response = $this->postJson(route('api.v1.transactions.store-investment'), settlementPayload(['settlement' => null]))->assertOk();
 

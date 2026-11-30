@@ -20,8 +20,10 @@ rounding it by hand leaves a residue in the child account.
 - `POST /api/v1/transactions/investment` accepts an optional `settlement: {amount}`. The amount is in the settlement
   account's currency (the user's default currency): what the broker or bank actually booked.
 - `TransactionRequest::settlementAllowedRule()` allows it only for `action` create/clone/enter/finalize, `schedule` false,
-  a transaction type with a cash flow (`amountMultiplier() !== null`), and an account that has a settlement account.
-  `settlement` is `prohibited` on standard transactions.
+  and an account that has a settlement account. `settlement` is `prohibited` on standard transactions. Whether the
+  transaction moves cash is checked from its saved cash flow (below), so a commission or tax on `add_shares`/
+  `remove_shares` can be settled even though those types have no cash flow of their own. The investment form still
+  hides the field for those two types, as its total leaves out their fees.
 - `TransactionCreationService::create()` calls `InvestmentSettlementService::createTransfer()` inside the same database
   transaction as the investment transaction, so both are saved or neither is. `TransactionCreated` is dispatched for
   both afterwards. The response gains `settlement_transaction` (null when none was created).

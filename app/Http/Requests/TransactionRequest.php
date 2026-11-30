@@ -146,18 +146,15 @@ class TransactionRequest extends FormRequest
     /**
      * A settlement transfer is only created together with a new, one-off transaction that moves cash, in an account that
      * has a settlement account. Scheduled transactions and edits are left out: there is no single transfer to post.
+     *
+     * Whether it moves cash is left to InvestmentSettlementService::createTransfer(), which uses the saved cash flow:
+     * a share movement has none of its own, but a commission or tax on it does.
      */
     private function settlementAllowedRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if (! in_array($this->input('action'), ['create', 'clone', 'enter', 'finalize'], true) || $this->boolean('schedule')) {
                 $fail(__('A settlement transfer can only be recorded with a new, unscheduled transaction.'));
-
-                return;
-            }
-
-            if (TransactionTypeEnum::tryFrom((string) $this->input('transaction_type'))?->amountMultiplier() === null) {
-                $fail(__('This transaction has no cash flow to settle.'));
 
                 return;
             }
