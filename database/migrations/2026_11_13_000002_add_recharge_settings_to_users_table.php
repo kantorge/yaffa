@@ -6,24 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class () extends Migration {
     /**
-     * Recharge tags are opt-in per user; the backstop date hides older recharge activity from the reports.
+     * The recharge tracking start date hides older recharge activity from the reports.
      */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table): void {
-            $table->boolean('recharge_tags_enabled')
-                ->default(false)
-                ->after('auto_merge_standard_transaction_items');
-            $table->date('recharge_backstop_date')
+            $table->date('recharge_start_date')
                 ->nullable()
-                ->after('recharge_tags_enabled');
+                ->after('auto_merge_standard_transaction_items');
         });
     }
 
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table): void {
-            $table->dropColumn(['recharge_tags_enabled', 'recharge_backstop_date']);
+            $table->dropColumn('recharge_start_date');
         });
     }
 };

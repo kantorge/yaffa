@@ -38,12 +38,10 @@ class RechargeController extends Controller implements HasMiddleware
          * @name("reports.recharges.untagged")
          * @middlewares("web", "auth", "verified")
          */
-        $this->abortUnlessEnabled($request);
-
         return view('reports.recharges.untagged', [
             'items' => $this->rechargeTagService->untaggedItems($request->user()),
             'hasTagRequiredCategories' => $this->rechargeTagService->hasTagRequiredCategories($request->user()),
-            'backstopDate' => $request->user()->recharge_backstop_date,
+            'startDate' => $request->user()->recharge_start_date,
         ]);
     }
 
@@ -54,8 +52,6 @@ class RechargeController extends Controller implements HasMiddleware
          * @name("reports.recharges.open")
          * @middlewares("web", "auth", "verified")
          */
-        $this->abortUnlessEnabled($request);
-
         $balances = $this->rechargeTagService->tagBalances($request->user());
 
         return view('reports.recharges.open', [
@@ -63,7 +59,7 @@ class RechargeController extends Controller implements HasMiddleware
             'settledTags' => $balances->filter(fn (array $row) => $row['settled'] && $row['active'])->values(),
             'baseCurrency' => $request->user()->baseCurrency(),
             'tolerance' => RechargeTagService::SETTLED_TOLERANCE,
-            'backstopDate' => $request->user()->recharge_backstop_date,
+            'startDate' => $request->user()->recharge_start_date,
         ]);
     }
 
@@ -74,8 +70,6 @@ class RechargeController extends Controller implements HasMiddleware
          * @name("reports.recharges.deactivate-settled")
          * @middlewares("web", "auth", "verified")
          */
-        $this->abortUnlessEnabled($request);
-
         $count = $this->rechargeTagService->deactivateSettled(
             $request->user(),
             $request->validated('tag_ids'),
@@ -84,13 +78,5 @@ class RechargeController extends Controller implements HasMiddleware
         self::addSimpleSuccessMessage(trans_choice(':count tag deactivated|:count tags deactivated', $count, ['count' => $count]));
 
         return redirect()->route('reports.recharges.open');
-    }
-
-    /**
-     * Recharge tags are opt-in in the user settings; the pages do not exist for other users.
-     */
-    private function abortUnlessEnabled(Request $request): void
-    {
-        abort_unless($this->rechargeTagService->isEnabled($request->user()), 404);
     }
 }

@@ -21,10 +21,10 @@ use Illuminate\Support\Facades\DB;
  * (e.g. a claim number). Lists items that miss their tag, and the balance of each tag used in an
  * "expect nil" category, so open claims can be followed up and settled ones deactivated.
  *
- * Recharge tags are opt-in per user (`users.recharge_tags_enabled`). The user's backstop date
- * (`users.recharge_backstop_date`) hides older activity: untagged items dated before it, and tags
- * whose latest item is before it. A tag still active after the backstop keeps its full balance,
- * including items before the date, so a claim that spans the date is not shown as open.
+ * The user's recharge tracking start date (`users.recharge_start_date`) hides older activity:
+ * untagged items dated before it, and tags whose latest item is before it. A tag still active
+ * after the start date keeps its full balance, including items before the date, so a claim that
+ * spans the date is not shown as open.
  *
  * Always call it in the request context of the owning user (CurrencyTrait reads auth()).
  */
@@ -36,11 +36,6 @@ class RechargeTagService
     public const string SETTLED_TOLERANCE = '0.01';
 
     private const int SCALE = 4;
-
-    public function isEnabled(User $user): bool
-    {
-        return (bool) $user->recharge_tags_enabled;
-    }
 
     public function hasTagRequiredCategories(User $user): bool
     {
@@ -121,7 +116,7 @@ class RechargeTagService
             ->get()
             ->groupBy('tag_id');
 
-        // Latest activity per tag, transfers included: only the backstop filter uses it, so a tag
+        // Latest activity per tag, transfers included: only the start date filter uses it, so a tag
         // with a recent non-balance item keeps its full balance on the report.
         $lastActivity = DB::table('transaction_items_tags as it')
             ->join('transaction_items as i', 'i.id', '=', 'it.transaction_item_id')
@@ -138,7 +133,7 @@ class RechargeTagService
         // CurrencyTrait resolves the user through auth(); the pages are only reachable by the owner.
         $ratesMap = $baseCurrency && auth()->id() === $user->id ? $this->allCurrencyRatesByMonth() : [];
         $tolerance = BigDecimal::of(self::SETTLED_TOLERANCE);
-        $backstop = $user->recharge_backstop_date?->format('Y-m-d');
+        $startDate = $user->recharge_start_date?->format('Y-m-d');
 
         return Tag::query()
             ->where('user_id', $user->id)
@@ -180,11 +175,11 @@ class RechargeTagService
                     'settled' => ! $ratesMissing && $balance->abs()->isLessThanOrEqualTo($tolerance),
                 ];
             })
-            // Hide tags with no activity on or after the backstop date
-            ->filter(function (array $row) use ($backstop, $lastActivity): bool {
+            // Hide tags with no activity on or after the start date
+            ->filter(function (array $row) use ($startDate, $lastActivity): bool {
                 $lastDate = $lastActivity->get($row['id']);
 
-                return $backstop === null || ($lastDate !== null && $lastDate >= $backstop);
+                return $startDate === null || ($lastDate !== null && $lastDate >= $startDate);
             })
             ->values();
     }
@@ -241,13 +236,13 @@ class RechargeTagService
      */
     private function untaggedItemsQuery(User $user): Builder
     {
-        $backstop = $user->recharge_backstop_date;
+        $startDate = $user->recharge_start_date;
 
         return TransactionItem::query()
             ->whereHas('transaction', fn (Builder $query) => $query
                 ->where('user_id', $user->id)
                 ->where('schedule', false)
-                ->when($backstop !== null, fn (Builder $query) => $query->whereDate('date', '>=', $backstop)))
+                ->when($startDate !== null, fn (Builder $query) => $query->whereDate('date', '>=', $startDate)))
             ->whereHas('category', fn (Builder $query) => $query
                 ->where('user_id', $user->id)
                 ->where('tag_requirement', '!=', CategoryTagRequirement::NONE->value))

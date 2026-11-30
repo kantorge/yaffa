@@ -16,9 +16,9 @@ use Laravel\Sanctum\Sanctum;
  * Recharge categories: a category can require a tag (optionally expecting the tag's balance to net
  * to nil). Missing tags are reported, never blocked; tag balances count all standard items with the tag.
  */
-function rechargeUser(bool $enabled = true): User
+function rechargeUser(): User
 {
-    $user = User::factory()->create(['recharge_tags_enabled' => $enabled]);
+    $user = User::factory()->create();
     AccountGroup::factory()->for($user)->create();
     Currency::factory()->for($user)->create(['base' => true]);
     AccountEntity::factory()->asAccount($user)->create();
@@ -261,37 +261,26 @@ it('exposes the tag requirement in reference data for the transaction form', fun
         ->assertJsonFragment(['id' => $recharge->id, 'tag_requirement' => 'required']);
 });
 
-it('hides the recharge pages and widget data while the setting is off', function () {
-    $user = rechargeUser(enabled: false);
-    Category::factory()->for($user)->create(['tag_requirement' => 'required_nil']);
+it('opens the recharge reports and menu links for every user, with nothing to switch on', function () {
+    $user = rechargeUser();
 
-    $this->actingAs($user)->get(route('reports.recharges.untagged'))->assertNotFound();
-    $this->actingAs($user)->get(route('reports.recharges.open'))->assertNotFound();
-    $this->actingAs($user)->post(route('reports.recharges.deactivate-settled'))->assertNotFound();
-
-    Sanctum::actingAs($user, ['read']);
-    $this->getJson(route('api.v1.reports.recharges.summary'))
+    $this->actingAs($user)->get(route('reports.recharges.untagged'))->assertOk();
+    $this->actingAs($user)->get(route('reports.recharges.open'))
         ->assertOk()
-        ->assertExactJson(['enabled' => false]);
+        ->assertSee('href="' . route('reports.recharges.untagged') . '"', false)
+        ->assertSee('href="' . route('reports.recharges.open') . '"', false);
 });
 
-it('shows the tag requirement field on the category form while the setting is on', function () {
+it('shows the tag requirement field on the category form', function () {
     $this->actingAs(rechargeUser())
         ->get(route('categories.create'))
         ->assertOk()
         ->assertSee('name="tag_requirement"', false);
 });
 
-it('hides the tag requirement field on the category form while the setting is off', function () {
-    $this->actingAs(rechargeUser(enabled: false))
-        ->get(route('categories.create'))
-        ->assertOk()
-        ->assertDontSee('name="tag_requirement"', false);
-});
-
 it('keeps the stored tag requirement of a category when the form does not send it', function () {
-    // The field is not rendered while the setting is off; saving must not reset the value
-    $user = rechargeUser(enabled: false);
+    // Clients that do not know the field must not reset the value
+    $user = rechargeUser();
     $category = Category::factory()->for($user)->create(['tag_requirement' => 'required_nil', 'default_aggregation' => 'month']);
 
     $this->actingAs($user)
@@ -306,8 +295,8 @@ it('keeps the stored tag requirement of a category when the form does not send i
         ->and($category->fresh()->tag_requirement)->toBe(CategoryTagRequirement::REQUIRED_NIL);
 });
 
-it('saves the recharge settings from the user settings form', function () {
-    $user = rechargeUser(enabled: false);
+it('saves the recharge tracking start date from the user settings form', function () {
+    $user = rechargeUser();
 
     $this->actingAs($user)
         ->patchJson(route('api.v1.users.me.settings'), [
@@ -317,21 +306,17 @@ it('saves the recharge settings from the user settings form', function () {
             'end_date' => '2021-12-31',
             'account_details_date_range' => 'yesterday',
             'auto_merge_standard_transaction_items' => false,
-            'recharge_tags_enabled' => true,
-            'recharge_backstop_date' => '2026-01-01',
+            'recharge_start_date' => '2026-01-01',
         ])
         ->assertOk()
-        ->assertJsonPath('data.recharge_tags_enabled', true)
-        ->assertJsonPath('data.recharge_backstop_date', '2026-01-01');
+        ->assertJsonPath('data.recharge_start_date', '2026-01-01');
 
-    $user->refresh();
-    expect($user->recharge_tags_enabled)->toBeTrue()
-        ->and($user->recharge_backstop_date->format('Y-m-d'))->toBe('2026-01-01');
+    expect($user->refresh()->recharge_start_date->format('Y-m-d'))->toBe('2026-01-01');
 });
 
-it('hides untagged items dated before the backstop date', function () {
+it('hides untagged items dated before the recharge tracking start date', function () {
     $user = rechargeUser();
-    $user->update(['recharge_backstop_date' => '2026-03-01']);
+    $user->update(['recharge_start_date' => '2026-03-01']);
     $recharge = Category::factory()->for($user)->create(['tag_requirement' => 'required']);
 
     rechargeItem($user, 'withdrawal', $recharge, '10', date: '2026-02-28');
@@ -341,15 +326,15 @@ it('hides untagged items dated before the backstop date', function () {
     expect(app(RechargeTagService::class)->untaggedItems($user)->pluck('id')->all())->toBe([$onDate->id]);
 });
 
-it('hides tags whose latest item is before the backstop date, keeping the full balance of the others', function () {
+it('hides tags whose latest item is before the recharge tracking start date, keeping the full balance of the others', function () {
     $user = rechargeUser();
-    $user->update(['recharge_backstop_date' => '2026-03-01']);
+    $user->update(['recharge_start_date' => '2026-03-01']);
     $recharge = Category::factory()->for($user)->create(['tag_requirement' => 'required_nil']);
     $old = Tag::factory()->for($user)->create();
     $spanning = Tag::factory()->for($user)->create();
 
     rechargeItem($user, 'withdrawal', $recharge, '30', [$old->id], date: '2026-01-15');
-    // Spent before the backstop, reimbursed after it: settled, not an open balance
+    // Spent before the start date, reimbursed after it: settled, not an open balance
     rechargeItem($user, 'withdrawal', $recharge, '50', [$spanning->id], date: '2026-02-10');
     rechargeItem($user, 'deposit', $recharge, '50', [$spanning->id], date: '2026-03-05');
 
@@ -360,10 +345,10 @@ it('hides tags whose latest item is before the backstop date, keeping the full b
         ->and($balances->first()['settled'])->toBeTrue();
 });
 
-it('keeps a tag whose only activity after the backstop date is a transfer, without counting the transfer', function () {
+it('keeps a tag whose only activity after the recharge tracking start date is a transfer, without counting the transfer', function () {
     $user = rechargeUser();
     AccountEntity::factory()->asAccount($user)->create();
-    $user->update(['recharge_backstop_date' => '2026-03-01']);
+    $user->update(['recharge_start_date' => '2026-03-01']);
     $recharge = Category::factory()->for($user)->create(['tag_requirement' => 'required_nil']);
     $tag = Tag::factory()->for($user)->create();
 

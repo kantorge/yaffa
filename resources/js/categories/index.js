@@ -149,7 +149,11 @@ window.table = $(dataTableSelector).DataTable({
     {
       data: 'tag_requirement',
       title: __('Tag requirement'),
-      visible: !!window.YAFFA?.userSettings?.recharge_tags_enabled,
+      // Only shown once a category requires a tag
+      visible: window.categories.some(
+        (category) =>
+          category.tag_requirement && category.tag_requirement !== 'none',
+      ),
       render: function (data, type) {
         if (type !== 'display') {
           return data;

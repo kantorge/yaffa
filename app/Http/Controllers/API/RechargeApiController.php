@@ -21,7 +21,7 @@ class RechargeApiController extends Controller
     /**
      * Recharge summary
      *
-     * `enabled` is false while recharge tags are disabled in the user settings or no category requires a tag. Otherwise returns the number of items in a
+     * `enabled` is false while no category requires a tag. Otherwise returns the number of items in a
      * tag-requiring category without a tag, the number of tags in an "expect nil" category whose
      * balance (base currency) is not within 0.01 of zero, and the settled tags that are still active.
      */
@@ -29,7 +29,7 @@ class RechargeApiController extends Controller
     {
         $user = $request->user();
 
-        if (! $this->rechargeTagService->isEnabled($user) || ! $this->rechargeTagService->hasTagRequiredCategories($user)) {
+        if (! $this->rechargeTagService->hasTagRequiredCategories($user)) {
             return response()->json(['enabled' => false], Response::HTTP_OK);
         }
 

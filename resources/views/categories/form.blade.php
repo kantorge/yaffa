@@ -198,7 +198,6 @@
                     </select>
                 </div>
             </div>
-            @if (auth()->user()->recharge_tags_enabled)
             <div class="row mb-3">
                 <label for="tag_requirement" class="col-form-label col-sm-3">
                     {{ __('Tag requirement') }}
@@ -214,7 +213,6 @@
                     </select>
                 </div>
             </div>
-            @endif
         </div>
         <div class="card-footer text-end">
             @csrf

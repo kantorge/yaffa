@@ -4,19 +4,19 @@ Purchases made on behalf of someone else, where reimbursement is expected, are b
 category that requires a tag (e.g. a claim number). The tag ties the spend to its reimbursement.
 Design decisions: [`specifications/recharge-categories/spec.md`](../../specifications/recharge-categories/spec.md).
 
-## User settings (opt-in)
+## Availability and user setting
 
-- `users.recharge_tags_enabled` (bool, default `false`): the "Recharge tags" switch in the user settings.
-  While off: the Reports menu links and the category form's tag-requirement field are not rendered,
-  the category list column/detail badge are hidden, the transaction form does no tag check,
-  the pages and the deactivate post return 404, and the summary endpoint returns `{enabled:false}`.
-  Stored `tag_requirement` values are kept (the field is `sometimes` in `CategoryRequest`).
-- `users.recharge_backstop_date` (date, nullable): "Recharge backstop date". Untagged items dated before
+- There is no on/off switch: the category form's tag-requirement field, the Reports menu links and
+  both pages are there for every user. Nothing changes until a category requires a tag: the category
+  list's "Tag requirement" column is only shown once one does, and the dashboard widget stays hidden.
+  `tag_requirement` is `sometimes` in `CategoryRequest`, so a client that does not send it keeps the stored value.
+- `users.recharge_start_date` (date, nullable): "Recharge tracking start date". Untagged items dated before
   it are not listed; tags whose latest item is before it are not listed. A tag with activity on or after
   the date keeps its **full** balance (items before the date included), so a claim spent before and
-  reimbursed after the date shows as settled. Both pages show a note while a backstop is set.
-- Both are optional in `UserRequest` (`sometimes`) and exposed in `window.YAFFA.userSettings` and the
-  settings API response.
+  reimbursed after the date shows as settled. Both pages show a note while a start date is set.
+  It lets a user adopt tag requirements on a category with years of history without the old untagged
+  items flooding the report. Optional in `UserRequest` (`sometimes`) and exposed in
+  `window.YAFFA.userSettings` and the settings API response.
 
 ## Data
 
@@ -58,7 +58,7 @@ Design decisions: [`specifications/recharge-categories/spec.md`](../../specifica
 | `GET /reports/recharges/untagged` (`reports.recharges.untagged`) | Items missing a tag, with edit links |
 | `GET /reports/recharges/open` (`reports.recharges.open`) | Unsettled tags (active or not) with balance; settled active tags with per-row and bulk "Deactivate" |
 | `POST /reports/recharges/deactivate-settled` | Form post; optional `tag_ids[]` (`DeactivateSettledTagsRequest`) |
-| `GET /api/v1/reports/recharges/summary` (`abilities:read`) | `{enabled:false}` while the setting is off or no category requires a tag; else `untagged_items`, `open_tags`, `settled_active_tags` |
+| `GET /api/v1/reports/recharges/summary` (`abilities:read`) | `{enabled:false}` while no category requires a tag; else `untagged_items`, `open_tags`, `settled_active_tags` |
 
 Both pages are server-rendered Blade (`resources/views/reports/recharges/`); `resources/js/recharges/index.js`
 only formats `[data-money-amount]` and `[data-date]` with the shared i18n formatters.

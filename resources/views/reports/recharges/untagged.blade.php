@@ -7,10 +7,10 @@
 @section('content_header', __('Missing recharge tags'))
 
 @section('content')
-    @if ($backstopDate)
-        <div class="alert alert-info py-2" dusk="recharges-backstop-note">
+    @if ($startDate)
+        <div class="alert alert-info py-2" dusk="recharges-start-date-note">
             <i class="fa fa-filter"></i>
-            {{ __('Activity before the backstop date (:date) is hidden.', ['date' => $backstopDate->format('Y-m-d')]) }}
+            {{ __('Activity before the recharge tracking start date (:date) is hidden.', ['date' => $startDate->format('Y-m-d')]) }}
             <a href="{{ route('user.settings') }}">{{ __('Change') }}</a>
         </div>
     @endif

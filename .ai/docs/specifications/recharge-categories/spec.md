@@ -19,8 +19,9 @@ category that requires a tag (e.g. a claim number).
 - Dashboard widget: counts of untagged items and open tags; hidden when no category has a
   tag requirement.
 
-- (Added) Opt-in per user via a "Recharge tags" switch in user settings, plus a "Recharge backstop
-  date" that hides older activity from both reports.
+- (Added) A per-user "Recharge tracking start date" that hides older activity from both reports.
+- (Changed 2026-11-30, maintainer review on PR #607) No per-user on/off switch: the feature is
+  available to everyone and stays out of the way until a category requires a tag.
 
 ## Status
 
