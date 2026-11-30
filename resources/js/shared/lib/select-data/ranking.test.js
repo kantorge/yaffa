@@ -9,6 +9,7 @@ import {
   investmentAccountUsage,
   rankByUsage,
   searchEntities,
+  standardAccountUsage,
   standardUsage,
   suggestCategories,
 } from './ranking.js';
@@ -278,4 +279,25 @@ test('investment account usage prefers the transaction type, and falls back to a
     [...investmentAccountUsage(u, { transactionType: 'sell' }).keys()],
     [1, 2],
   );
+});
+
+test('standardAccountUsage counts own accounts on either side, never payees', () => {
+  const row = (type, account_from_id, account_to_id, uses, last_used) => ({
+    type,
+    account_from_id,
+    account_to_id,
+    uses,
+    last_used,
+  });
+  const map = standardAccountUsage({
+    standard: [
+      row('withdrawal', 1, 10, 2, '2026-01-01'),
+      row('deposit', 20, 2, 3, '2026-02-01'),
+      row('transfer', 1, 2, 4, '2026-03-01'),
+    ],
+  });
+
+  assert.deepEqual([...map.keys()].sort(), [1, 2]);
+  assert.deepEqual(map.get(1), { uses: 6, last_used: '2026-03-01' });
+  assert.deepEqual(map.get(2), { uses: 7, last_used: '2026-03-01' });
 });

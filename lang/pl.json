@@ -686,6 +686,7 @@
     "Load missing rates": "Załaduj brakujące kursy",
     "Loading": "Załadunek",
     "Loading accounts...": "Ładowanie kont...",
+    "Unable to load accounts. Please refresh the page and try again.": "Nie udało się wczytać kont. Odśwież stronę i spróbuj ponownie.",
     "Loading chart...": "Ładowanie wykresu...",
     "Loading missing prices...": "Ładowanie brakujących cen...",
     "Loading missing rates...": "Ładowanie brakujących kursów...",
