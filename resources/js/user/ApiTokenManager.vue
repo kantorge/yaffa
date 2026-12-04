@@ -393,6 +393,7 @@
 
 <script>
   import { __, toFormattedDateTime } from '@/shared/lib/i18n';
+  import { toIsoDateString } from '@/shared/lib/helpers';
   import * as toastHelpers from '@/shared/lib/toast';
   import Swal from 'sweetalert2';
 
@@ -424,7 +425,8 @@
       minExpiryDate() {
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
-        return tomorrow.toISOString().slice(0, 10);
+        // Local calendar date: toISOString() would give today after local midnight, ahead of UTC
+        return toIsoDateString(tomorrow);
       },
     },
     mounted() {

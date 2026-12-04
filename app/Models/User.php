@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDatesWithOffset;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -114,6 +115,7 @@ class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoF
     use HasFactory;
     use HasFlags;
     use Notifiable;
+    use SerializesDatesWithOffset;
     use TwoFactorAuthentication;
 
     /**

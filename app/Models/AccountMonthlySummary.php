@@ -7,6 +7,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDatesWithOffset;
 use App\Casts\MoneyCast;
 use App\Http\Traits\CurrencyTrait;
 use App\Jobs\CalculateAccountMonthlySummary;
@@ -50,6 +51,7 @@ use RuntimeException;
 class AccountMonthlySummary extends Model
 {
     use CurrencyTrait;
+    use SerializesDatesWithOffset;
 
     // This model is not using the created_at column, only the updated_at column
     public const null CREATED_AT = null;
