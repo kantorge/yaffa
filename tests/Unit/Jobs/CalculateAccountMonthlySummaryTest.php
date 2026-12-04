@@ -724,7 +724,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
 
         $this->assertGreaterThan(0, $records->count());
         $records->each(function ($record) use ($budgetStart) {
-            $expectedMultiplier = $record->date->year > $budgetStart->year ? 1.1 : 1.0;
+            // Once per calendar-year boundary crossed (a run started in December reaches two of them)
+            $expectedMultiplier = 1.1 ** ($record->date->year - $budgetStart->year);
             $this->assertEqualsWithDelta(-100 * $expectedMultiplier, $record->amount->getAmount()->toFloat(), 0.001);
         });
 
