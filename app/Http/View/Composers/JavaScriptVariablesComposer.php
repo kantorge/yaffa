@@ -4,6 +4,7 @@ namespace App\Http\View\Composers;
 
 use App\Enums\TransactionType;
 use App\Http\Traits\CurrencyTrait;
+use App\Services\InflationAdjustmentService;
 use Illuminate\Support\Facades\Auth;
 use Laracasts\Utilities\JavaScript\JavaScriptFacade;
 
@@ -41,6 +42,8 @@ class JavaScriptVariablesComposer
                 'end_date' => $user->end_date,
                 'account_details_date_range' => $user->account_details_date_range,
                 'auto_merge_standard_transaction_items' => $user->auto_merge_standard_transaction_items,
+                // Yearly factors for showing past amounts in recent prices (null without recorded rates)
+                'inflation' => app(InflationAdjustmentService::class)->forUser($user),
             ];
         }
 

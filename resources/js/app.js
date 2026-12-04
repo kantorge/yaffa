@@ -50,6 +50,7 @@ const routeMap = new Map([
   ['categories.merge.form', 'categories/merge'],
   ['currencies.index', 'currencies/index'],
   ['currency-rate.index', 'currency-rates/index'],
+  ['inflation-rates.index', 'inflation-rates/index'],
   ['investment-groups.index', 'investment-groups/index'],
   ['investments.index', 'investments/index'],
   ['investments.create', 'investments/form'],

@@ -104,6 +104,8 @@ class ReportApiBudgetChartTest extends TestCase
      */
     public function test_forecast_series_projects_from_next_date_and_excludes_inactive_schedules(): void
     {
+        // Mid-year, so start_date and next_date share a calendar year (no inflation step).
+        $this->travelTo(Carbon::create(2026, 6, 15));
         $user = User::factory()->create([
             'end_date' => now()->addMonths(2)->endOfMonth(),
         ]);

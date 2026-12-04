@@ -528,6 +528,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
      */
     public function test_account_balance_forecast_compounds_at_the_next_calendar_year_boundary(): void
     {
+        // Mid-year, so the horizon crosses exactly one year boundary.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         Carbon::useMonthsOverflow(false);
 
         /** @var User $user */
@@ -685,6 +687,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
      */
     public function test_account_balance_budget_compounds_at_the_next_calendar_year_boundary(): void
     {
+        // Mid-year, so the 14-month horizon crosses exactly one year boundary.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         Carbon::useMonthsOverflow(false);
 
         /** @var User $user */

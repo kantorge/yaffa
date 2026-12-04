@@ -5,6 +5,7 @@ namespace Tests\Unit\Http\View\Composers;
 use App\Enums\TransactionType;
 use App\Http\View\Composers\JavaScriptVariablesComposer;
 use App\Models\Currency;
+use App\Models\InflationRate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laracasts\Utilities\JavaScript\JavaScriptFacade;
@@ -35,6 +36,7 @@ class JavaScriptVariablesComposerTest extends TestCase
     {
         $user = User::factory()->create();
         Currency::factory()->for($user)->create(['base' => true]);
+        InflationRate::factory()->for($user)->create(['year' => 2024, 'rate' => 10]);
 
         $this->actingAs($user);
 
@@ -52,7 +54,8 @@ class JavaScriptVariablesComposerTest extends TestCase
 
                 return $userPayload['language'] === $user->language
                     && $userPayload['locale'] === $user->locale
-                    && $userPayload['baseCurrency'] instanceof Currency;
+                    && $userPayload['baseCurrency'] instanceof Currency
+                    && $userPayload['inflation']['reference_year'] === 2025;
             });
 
         $composer = new JavaScriptVariablesComposer();
