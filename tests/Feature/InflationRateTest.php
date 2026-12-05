@@ -131,4 +131,10 @@ it('gives a factory batch distinct years per user, and explicit years to any use
 
     InflationRate::factory()->create(['year' => $years->first()]);
     expect(InflationRate::where('year', $years->first())->count())->toBe(2);
+
+    // A reused instance gets the full range of years again in each unsaved batch
+    $all = now()->year - 1950 + 1;
+    $factory = InflationRate::factory()->for(User::factory()->create())->count($all);
+    expect($factory->make()->pluck('year')->unique())->toHaveCount($all)
+        ->and($factory->make()->pluck('year')->unique())->toHaveCount($all);
 });
