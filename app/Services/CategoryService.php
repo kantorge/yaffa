@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\Category;
-use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
 
@@ -38,17 +38,24 @@ class CategoryService
         ];
     }
 
-    public function getChildCategories(Request $request)
+    /**
+     * Resolve the given category ids to the user's categories, adding the children of every parent.
+     *
+     * Takes already validated ids, never the request, so unvalidated input cannot reach the query.
+     *
+     * @param  array<int, int|string>  $ids
+     */
+    public function getChildCategories(array $ids): Collection
     {
         $categories = collect();
 
-        if ($request->missing('categories')) {
+        if ($ids === []) {
             return $categories;
         }
 
         $requestedCategories = Auth::user()
             ->categories()
-            ->whereIn('id', $request->query('categories'))
+            ->whereIn('id', $ids)
             ->get();
 
         $requestedCategories->each(function ($category) use (&$categories) {
