@@ -59,30 +59,22 @@
             </div>
 
             <div class="row mb-3">
-                <label for="description" class="col-form-label col-sm-3">
-                    {{ __('Description') }}
-                </label>
+                <div class="col-form-label col-sm-3">
+                    <label for="description" class="mb-0">{{ __('Description') }}</label>
+                    <x-help-popover
+                        id="description-help"
+                        :subject="__('Description')"
+                        :content="__('The description helps AI to better match transactions to this category during document processing.')"
+                    />
+                </div>
                 <div class="col-sm-9">
-                    <div class="position-relative">
-                        <textarea
-                            class="form-control"
-                            id="description"
-                            name="description"
-                            rows="3"
-                            style="padding-right: 40px;"
-                        >{{ old('description', $category->description ?? '') }}</textarea>
-                        <div class="position-absolute" style="top: 8px; right: 8px;">
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-outline-info"
-                                data-coreui-toggle="tooltip"
-                                data-coreui-placement="top"
-                                title="{{ __('The description helps AI to better match transactions to this category during document processing.') }}"
-                            >
-                                <i class="fa fa-info-circle"></i>
-                            </button>
-                        </div>
-                    </div>
+                    <textarea
+                        class="form-control"
+                        id="description"
+                        name="description"
+                        rows="3"
+                        aria-describedby="description-help"
+                    >{{ old('description', $category->description ?? '') }}</textarea>
                 </div>
             </div>
 
@@ -147,9 +139,14 @@
             </div>
 
             <div class="row mb-3">
-                <label for="calculate_budget_suggestions" class="col-form-label col-sm-3">
-                    {{ __('Calculate budget suggestions') }}
-                </label>
+                <div class="col-form-label col-sm-3">
+                    <label for="calculate_budget_suggestions" class="mb-0">{{ __('Calculate budget suggestions') }}</label>
+                    <x-help-popover
+                        id="calculate_budget_suggestions-help"
+                        :subject="__('Calculate budget suggestions')"
+                        :content="__('When off, the budget review skips this category and its subcategories.')"
+                    />
+                </div>
                 <div class="col-sm-9">
                     @php
                         $selectedParentId = old() ? old('parent_id') : ($category->parent_id ?? null);
@@ -166,18 +163,14 @@
                         value="1"
                         @checked($suggestionsOn)
                         @disabled($parentSuggestionsOff)
+                        aria-describedby="calculate_budget_suggestions-help calculate_budget_suggestions_status"
                     >
                     <div
                         class="form-text"
-                        id="calculate_budget_suggestions_help"
-                        data-default="{{ __('When off, the budget review skips this category and its subcategories.') }}"
-                        data-excluded="{{ __('Excluded via parent category') }}"
+                        id="calculate_budget_suggestions_status"
+                        @if (! $parentSuggestionsOff) hidden @endif
                     >
-                        @if ($parentSuggestionsOff)
-                            {{ __('Excluded via parent category') }}
-                        @else
-                            {{ __('When off, the budget review skips this category and its subcategories.') }}
-                        @endif
+                        {{ __('Excluded via parent category') }}
                     </div>
                 </div>
             </div>

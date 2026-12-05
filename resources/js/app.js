@@ -71,7 +71,6 @@ const routeMap = new Map([
   ['import.index', 'import/index'],
   ['ai-documents.index', 'ai-documents/index'],
   ['ai-documents.show', 'ai-documents/show'],
-  ['register', 'auth/register'],
   ['login', 'auth/login'],
   ['tags.index', 'tags/index'],
   ['transaction-templates.index', 'transaction-templates/index'],

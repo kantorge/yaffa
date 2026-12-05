@@ -46,13 +46,13 @@
           <span class="input-group-text">%</span>
         </div>
         <HasError field="rate" :form="form" />
-        <small class="form-text text-muted">
+        <div class="form-text">
           {{
             __(
               'Average price change compared to the previous year. Use a negative number for deflation.',
             )
           }}
-        </small>
+        </div>
       </div>
     </div>
   </FormModal>

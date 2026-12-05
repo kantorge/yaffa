@@ -207,23 +207,37 @@
                   <input
                     id="apiTokenAbilityWrite"
                     v-model="form.write"
+                    aria-describedby="apiTokenAbilityWrite-hint"
                     class="form-check-input"
                     type="checkbox"
                   />
                   <label class="form-check-label" for="apiTokenAbilityWrite">
                     {{ __('Allow write access') }}
                   </label>
+                  <div id="apiTokenAbilityWrite-hint" class="form-text mt-0">
+                    {{
+                      __('Lets the token create, change and delete your data.')
+                    }}
+                  </div>
                 </div>
                 <div class="form-check">
                   <input
                     id="apiTokenAbilitySettings"
                     v-model="form.settings"
+                    aria-describedby="apiTokenAbilitySettings-hint"
                     class="form-check-input"
                     type="checkbox"
                   />
                   <label class="form-check-label" for="apiTokenAbilitySettings">
                     {{ __('Allow account & security settings changes') }}
                   </label>
+                  <div id="apiTokenAbilitySettings-hint" class="form-text mt-0">
+                    {{
+                      __(
+                        'Includes credentials, account security and maintenance actions.',
+                      )
+                    }}
+                  </div>
                 </div>
                 <div v-if="errors.abilities" class="text-danger small mt-1">
                   {{ errors.abilities[0] }}
