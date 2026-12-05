@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Http\Requests\API\BudgetChartRequest;
 use App\Http\Requests\API\BudgetSuggestionsRequest;
+use App\Http\Requests\API\CashflowRequest;
 use App\Services\BudgetSuggestionService;
 use App\Services\BudgetChartService;
 use App\Services\CategoryService;
@@ -77,7 +78,7 @@ class ReportApiController extends Controller
     {
         // Get list of requested categories
         // This also ensures that child categories are loaded for all parents
-        $categories = $this->categoryService->getChildCategories($request);
+        $categories = $this->categoryService->getChildCategories($request->validated('categories') ?? []);
 
         $data = $this->budgetChartService->chart(
             $request->user(),
@@ -355,7 +356,7 @@ class ReportApiController extends Controller
      *
      * Returns monthly cashflow data, with optional forecast values.
      */
-    public function getCashflowData(Request $request): JsonResponse
+    public function getCashflowData(CashflowRequest $request): JsonResponse
     {
         $user = $request->user();
 
@@ -410,8 +411,8 @@ class ReportApiController extends Controller
             )
             // Optionally filter by account (using accountEntity)
             ->when(
-                $request->query('accountEntity'),
-                fn ($query) => $query->where('account_entity_id', '=', $request->query('accountEntity'))
+                $request->validated('accountEntity'),
+                fn ($query) => $query->where('account_entity_id', '=', $request->validated('accountEntity'))
             )
             ->select(
                 'date',
