@@ -31,7 +31,7 @@
                            href="{{ route('categories.create') }}"
                            title="{{ __('New category') }}"
                         >
-                            <i class="fa fa-plus"></i>
+                            <i class="fa fa-fw fa-plus"></i>
                         </a>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -40,7 +40,7 @@
                            href="{{ route('categories.merge.form') }}"
                            title="{{ __('Merge categories') }}"
                         >
-                            <i class="fa fa-random"></i>
+                            <i class="fa fa-fw fa-random"></i>
                         </a>
                     </li>
                     @if(auth()->user()->aiProviderConfigs()->exists())
@@ -50,7 +50,7 @@
                                href="{{ route('category-learning.index') }}"
                                title="{{ __('Manage category learning') }}"
                             >
-                                <i class="fa fa-graduation-cap"></i>
+                                <i class="fa fa-fw fa-graduation-cap"></i>
                             </a>
                         </li>
                     @endif
