@@ -141,6 +141,9 @@
           </div>
 
           <div v-if="form.provider" class="row mb-3">
+            <label for="api_key" class="col-form-label col-sm-3">
+              {{ __('API Key') }}
+            </label>
             <div class="col-sm-9">
               <input
                 id="api_key"
