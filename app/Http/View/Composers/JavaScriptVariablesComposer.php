@@ -21,6 +21,8 @@ class JavaScriptVariablesComposer
                 'config' => [
                     // This type of restriction is implemented primarily on server-side, but the UI can also adapt in some cases
                     'sandbox_mode' => config('yaffa.sandbox_mode'),
+                    // Server-side dates (e.g. token expiry) are interpreted in this timezone
+                    'timezone' => config('app.timezone'),
                     // Transaction types for frontend usage
                     'transactionTypes' => TransactionType::all(),
                     // Date presets for date range pickers
