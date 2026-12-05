@@ -393,6 +393,7 @@
 
 <script>
   import { __, toFormattedDateTime } from '@/shared/lib/i18n';
+  import { toIsoDateString } from '@/shared/lib/helpers';
   import * as toastHelpers from '@/shared/lib/toast';
   import Swal from 'sweetalert2';
 
@@ -422,9 +423,14 @@
     }),
     computed: {
       minExpiryDate() {
-        const tomorrow = new Date();
+        // The server reads the date as midnight in the app timezone and requires it to be
+        // in the future, so "tomorrow" must be computed there, not in the browser's timezone
+        const todayInAppTz = new Intl.DateTimeFormat('en-CA', {
+          timeZone: window.YAFFA.config.timezone,
+        }).format(new Date());
+        const tomorrow = new Date(`${todayInAppTz}T00:00:00`);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        return tomorrow.toISOString().slice(0, 10);
+        return toIsoDateString(tomorrow);
       },
     },
     mounted() {

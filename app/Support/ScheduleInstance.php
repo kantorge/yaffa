@@ -83,7 +83,8 @@ final class ScheduleInstance implements Arrayable, JsonSerializable
             if ($value instanceof BackedEnum) {
                 $array[$key] = $value->value;
             } elseif ($value instanceof DateTimeInterface) {
-                $array[$key] = \Illuminate\Support\Carbon::instance($value)->toJSON();
+                // Same format as the Transaction it stands in for (see SerializesDatesWithOffset)
+                $array[$key] = \Illuminate\Support\Carbon::instance($value)->jsonSerialize();
             } elseif ($value instanceof Money) {
                 // Matches MoneyCast::serialize() - a decimal string, not the
                 // {"amount":...,"currency":...} shape Money's own JsonSerializable emits.

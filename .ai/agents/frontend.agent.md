@@ -56,6 +56,7 @@ If API behavior or UI requirements are unclear, STOP and ask for clarification.
 - Prefer computed properties over watchers
 - Handle async state explicitly (loading / error / empty)
 - Searchable dropdowns go through `createRemoteSelect()` (`resources/js/shared/lib/tom-select/`), never a new select library or a raw `new TomSelect()`. Custom `renderOption`/`renderItem` templates return HTML: wrap every piece of API data in the `escape` argument (payee/category/investment names are user-entered). Client-side exclusions (`filterResults`) are UX only, and the Form Request must enforce the same rule. See `.ai/docs/features/remote-select/`.
+- Calendar dates are local-calendar values: turn a `Date` into `YYYY-MM-DD` with `toIsoDateString()` and a date string (`YYYY-MM-DD`, or the API's `YYYY-MM-DDT00:00:00+01:00`) into a `Date` with `parseIsoDate()` (both in `@/shared/lib/helpers`). Never use `toISOString().slice(0, 10)`/`.split('T')[0]` or `new Date('YYYY-MM-DD')`: both go through UTC, and the date shifts by a day near midnight on one side of UTC. Within one component, keep every date that gets compared (data, selected range, defaults) on the same convention. A date that the server checks against the current time (e.g. `after:now`) is interpreted in the app timezone (`window.YAFFA.config.timezone`), not the browser's: compute its client-side bound there (see `ApiTokenManager.vue`'s `minExpiryDate`).
 
 ---
 
