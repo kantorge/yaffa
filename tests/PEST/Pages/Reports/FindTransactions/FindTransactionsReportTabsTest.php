@@ -129,7 +129,7 @@ it('counts only the matching items in the category-aware tabs when the option is
     expect($page->script('() => ' . breakdownCategoryLinks()))->toContain($a->name);
 
     // On: only the item in the filtered category remains
-    $page->click('#matchingItemsOnlySwitch');
+    $page->click('label[for=matchingItemsOnlySwitch]');
     $this->waitUntil($page, '! ' . breakdownCategoryLinks() . ".includes('{$b->name}')");
     expect($page->script('() => ' . breakdownCategoryLinks()))->toContain($a->name);
 })->group('critical');

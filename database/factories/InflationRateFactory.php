@@ -11,15 +11,25 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class InflationRateFactory extends Factory
 {
+    /** Years given out per user, as a batch is made before any of it is saved */
+    private array $pickedYears = [];
+
     public function definition(): array
     {
         return [
             'user_id' => User::factory(),
             // Deferred, so an explicit year skips it; unique per user, as in the database
-            'year' => fn (array $attributes) => fake()->randomElement(array_diff(
-                range(1950, now()->year),
-                InflationRate::where('user_id', $attributes['user_id'])->pluck('year')->all(),
-            )),
+            'year' => function (array $attributes) {
+                $userId = $attributes['user_id'];
+                $year = fake()->randomElement(array_diff(
+                    range(1950, now()->year),
+                    InflationRate::where('user_id', $userId)->pluck('year')->all(),
+                    $this->pickedYears[$userId] ?? [],
+                ));
+                $this->pickedYears[$userId][] = $year;
+
+                return $year;
+            },
             'rate' => fake()->randomFloat(2, -1, 20),
         ];
     }

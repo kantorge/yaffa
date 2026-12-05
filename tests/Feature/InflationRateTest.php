@@ -124,3 +124,11 @@ it('has a guided tour on the page', function () {
         ->assertOk()
         ->assertJsonPath('steps.0.tour', true);
 });
+
+it('gives a factory batch distinct years per user, and explicit years to any user', function () {
+    $years = InflationRate::factory()->for(User::factory())->count(60)->create()->pluck('year');
+    expect($years->unique())->toHaveCount(60);
+
+    InflationRate::factory()->create(['year' => $years->first()]);
+    expect(InflationRate::where('year', $years->first())->count())->toBe(2);
+});
