@@ -17,4 +17,11 @@ parentSelect.addEventListener('change', () => {
   // A disabled checkbox is not submitted: the hidden input carries its current state instead
   suggestionsHidden.value = excluded && suggestionsCheckbox.checked ? 1 : 0;
   suggestionsStatus.hidden = !excluded;
+  // A hidden element still describes a field that references it
+  suggestionsCheckbox.setAttribute(
+    'aria-describedby',
+    excluded
+      ? 'calculate_budget_suggestions-help calculate_budget_suggestions_status'
+      : 'calculate_budget_suggestions-help',
+  );
 });

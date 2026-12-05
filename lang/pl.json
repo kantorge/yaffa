@@ -134,7 +134,7 @@
     "Apply usual items based on past statistics": "Zastosuj zwykłe pozycje na podstawie statystyk z przeszłości",
     "Are you looking for any of these payees?": "Szukasz któregoś z tych odbiorców?",
     "Are you sure you want to delete this item?": "Czy na pewno chcesz usunąć ten element?",
-    "Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories. The Preferred modes lean towards that level.": "„Najlepsze dopasowanie” wybiera najbliższą kategorię, preferując wyraźnie dokładniejszą podkategorię. Tryby „tylko” dopuszczają wyłącznie kategorie nadrzędne lub podrzędne. Tryby „preferowane” skłaniają się ku danemu poziomowi.",
+    "Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.": "„Najlepsze dopasowanie” wybiera najbliższą kategorię, preferując wyraźnie dokładniejszą podkategorię. Tryby „tylko” dopuszczają wyłącznie kategorie nadrzędne lub podrzędne, ale wracają do trybu „Najlepsze dopasowanie”, jeśli na danym poziomie nie masz żadnych kategorii. Tryby „preferowane” skłaniają się ku danemu poziomowi.",
     "Budgets": "Budżety",
     "Can help with complex documents, but takes more time and tokens.": "Może pomóc przy złożonych dokumentach, ale zużywa więcej czasu i tokenów.",
     "Case-insensitive text to look for in the document. Leave empty to always use this hint.": "Tekst wyszukiwany w dokumencie (bez rozróżniania wielkości liter). Pozostaw puste, aby zawsze używać tej podpowiedzi.",

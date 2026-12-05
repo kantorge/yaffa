@@ -163,7 +163,7 @@
                         value="1"
                         @checked($suggestionsOn)
                         @disabled($parentSuggestionsOff)
-                        aria-describedby="calculate_budget_suggestions-help calculate_budget_suggestions_status"
+                        aria-describedby="calculate_budget_suggestions-help{{ $parentSuggestionsOff ? ' calculate_budget_suggestions_status' : '' }}"
                     >
                     <div
                         class="form-text"

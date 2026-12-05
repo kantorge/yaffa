@@ -42,6 +42,8 @@ function openHelpPopover(trigger, pinned) {
   });
 
   popover.show();
+  // Focusable by script and mouse, so that clicking into the text is not "focus left the help"
+  popover.tip.setAttribute('tabindex', '-1');
   trigger.setAttribute('aria-expanded', 'true');
   open = { trigger, popover, describedBy, pinned };
 }
@@ -126,18 +128,30 @@ export function installHelpPopovers() {
     (event) => {
       if (event.key === 'Escape' && open) {
         event.stopPropagation();
+        // Disposing a popover that holds the focus would drop it to the body
+        if (open.popover.tip?.contains(document.activeElement)) {
+          open.trigger.focus();
+        }
         closeHelpPopover();
       }
     },
     true,
   );
 
+  // relatedTarget is null when the focus goes nowhere: that is leaving too
   document.addEventListener('focusout', (event) => {
     if (
-      open?.trigger === event.target &&
-      event.relatedTarget &&
-      !event.relatedTarget.closest('.help-popover')
+      open &&
+      isOnOpenHelp(event.target) &&
+      !isOnOpenHelp(event.relatedTarget)
     ) {
+      closeHelpPopover();
+    }
+  });
+
+  // A modal can be closed from code, which none of the above would notice
+  document.addEventListener('hidden.coreui.modal', (event) => {
+    if (open && event.target.contains(open.trigger)) {
       closeHelpPopover();
     }
   });

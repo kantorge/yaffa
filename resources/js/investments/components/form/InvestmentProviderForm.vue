@@ -26,7 +26,6 @@
           </select>
           <span v-if="selectedProvider" class="input-group-text">
             <info-popover
-              :key="selectedProviderStatusTooltip"
               :icon="selectedProviderStatusIconClass"
               :subject="__('Price provider')"
               :content="selectedProviderStatusTooltip"

@@ -133,7 +133,7 @@
     "Apply usual items based on past statistics": "Szokásos tételek alkalmazása a múltbeli statisztikák alapján",
     "Are you looking for any of these payees?": "Ezek közül keresel egy üzletet?",
     "Are you sure you want to delete this item?": "Biztosan törölni szeretnéd ezt az elemet?",
-    "Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories. The Preferred modes lean towards that level.": "A „Legjobb egyezés” a legközelebbi kategóriát választja, előnyben részesítve az egyértelműen pontosabb alkategóriát. A „csak” módok kizárólag fő- vagy alkategóriákat engednek. Az „előnyben” módok az adott szint felé hajlanak.",
+    "Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.": "A „Legjobb egyezés” a legközelebbi kategóriát választja, előnyben részesítve az egyértelműen pontosabb alkategóriát. A „csak” módok kizárólag fő- vagy alkategóriákat engednek, de a „Legjobb egyezés” módra váltanak, ha az adott szinten nincs kategóriája. Az „előnyben” módok az adott szint felé hajlanak.",
     "Budgets": "Költségvetések",
     "Can help with complex documents, but takes more time and tokens.": "Segíthet az összetett dokumentumoknál, de több időt és tokent igényel.",
     "Case-insensitive text to look for in the document. Leave empty to always use this hint.": "A dokumentumban keresett szöveg (kis- és nagybetűkre nem érzékeny). Hagyja üresen, ha a tippet mindig használni kell.",

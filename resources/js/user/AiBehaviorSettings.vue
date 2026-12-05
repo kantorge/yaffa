@@ -218,7 +218,7 @@
               :text="__('Matching Mode')"
               :help="
                 __(
-                  'Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories. The Preferred modes lean towards that level.',
+                  'Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.',
                 )
               "
             ></field-label>

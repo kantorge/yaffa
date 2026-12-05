@@ -43,6 +43,12 @@
           : __('More information');
       },
     },
+    watch: {
+      // An open popover holds the text it was opened with
+      content() {
+        closeHelpPopover(this.$refs.trigger);
+      },
+    },
     beforeUnmount() {
       closeHelpPopover(this.$refs.trigger);
     },
