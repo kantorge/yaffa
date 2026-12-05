@@ -64,6 +64,7 @@
 
   import FormModal from '@/shared/ui/FormModal.vue';
   import { __ } from '@/shared/lib/i18n';
+  import { showErrorToast } from '@/shared/lib/toast';
 
   export default {
     name: 'InflationRateForm',
@@ -122,8 +123,11 @@
                     inflationRate: this.rateId,
                   }),
                 );
-        } catch {
-          // The errors are displayed by the form
+        } catch (error) {
+          // Validation errors are displayed by the form, anything else needs a toast
+          if (!error.response || !this.form.errors.any()) {
+            showErrorToast(__('Error while saving inflation rate'));
+          }
           return;
         }
 

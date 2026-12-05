@@ -1946,5 +1946,7 @@
     "For example, a rate of 4.5% for 2025 converts amounts from 2025 to the prices of 2026. Use the inflation of your base currency. Years without a rate count as 0%, so older amounts may be understated.": "For example, a rate of 4.5% for 2025 converts amounts from 2025 to the prices of 2026. Use the inflation of your base currency. Years without a rate count as 0%, so older amounts may be understated.",
     "Chart controls": "Chart controls",
     "Time interval": "Time interval",
-    "Search tables": "Search tables"
+    "Search tables": "Search tables",
+    "Filters have changed since the data was last loaded - reload to see the current selection.": "Filters have changed since the data was last loaded - reload to see the current selection.",
+    "Error while saving inflation rate": "Error while saving inflation rate"
 }

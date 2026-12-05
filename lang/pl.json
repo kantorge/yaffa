@@ -1948,5 +1948,7 @@
     "For example, a rate of 4.5% for 2025 converts amounts from 2025 to the prices of 2026. Use the inflation of your base currency. Years without a rate count as 0%, so older amounts may be understated.": "Na przykład stopa 4,5% dla roku 2025 przelicza kwoty z 2025 roku na ceny z 2026 roku. Używaj inflacji swojej waluty bazowej. Lata bez stopy liczą się jako 0%, więc starsze kwoty mogą być zaniżone.",
     "Chart controls": "Ustawienia wykresu",
     "Time interval": "Przedział czasu",
-    "Search tables": "Szukaj w tabelach"
+    "Search tables": "Szukaj w tabelach",
+    "Filters have changed since the data was last loaded - reload to see the current selection.": "Filtry zmieniły się od ostatniego wczytania danych - wczytaj ponownie, aby zobaczyć bieżący wybór.",
+    "Error while saving inflation rate": "Błąd podczas zapisywania stopy inflacji"
 }

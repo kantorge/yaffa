@@ -38,7 +38,7 @@
               v-if="selectedCategories.length > 0 || selectedTags.length > 0"
               class="list-group-item d-flex justify-content-between align-items-center"
             >
-              <span>
+              <span id="matchingItemsOnlyLabel">
                 {{ __('Only count matching items in breakdowns') }}
                 <i
                   class="fa fa-info-circle text-info ms-1"
@@ -54,6 +54,7 @@
                 <input
                   id="matchingItemsOnlySwitch"
                   v-model="matchingItemsOnly"
+                  aria-labelledby="matchingItemsOnlyLabel"
                   class="btn-check"
                   type="checkbox"
                   role="switch"
@@ -279,11 +280,17 @@
           types: false,
         },
         transactions: [],
+        // First year of a restored breakdown cache, while the transactions are not loaded
+        cachedEarliestYear: null,
       };
     },
     computed: {
       // First year of the results, to warn about its missing inflation rates
       earliestYear() {
+        if (this.transactions.length === 0) {
+          return this.cachedEarliestYear;
+        }
+
         return this.transactions.reduce((earliest, { date }) => {
           const year = date instanceof Date ? date.getFullYear() : null;
 
@@ -584,8 +591,17 @@
         try {
           const cached = sessionStorage.getItem(BREAKDOWN_CACHE_KEY);
           if (!cached) return false;
-          const { key } = JSON.parse(cached);
-          return key === buildBreakdownCacheKey();
+          const { key, categoryData } = JSON.parse(cached);
+          if (key !== buildBreakdownCacheKey()) return false;
+
+          // Value keys are YYYY-MM months
+          const years = Object.values(categoryData || {}).flatMap((entry) =>
+            Object.keys(entry.values || {}).map((month) =>
+              Number(month.slice(0, 4)),
+            ),
+          );
+          this.cachedEarliestYear = years.length ? Math.min(...years) : null;
+          return true;
         } catch (e) {
           console.warn('Failed to check breakdown cache:', e);
           return false;
@@ -665,6 +681,7 @@
               this.saveToCache(response.data.data);
             }
             this.transactions = response.data.data.map(processTransaction);
+            this.cachedEarliestYear = null;
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
