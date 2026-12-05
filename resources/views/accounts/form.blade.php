@@ -156,14 +156,20 @@
             </div>
 
             <div class="row mb-3">
-                <label for="alias" class="col-form-label col-sm-3">
-                    {{ __('Import alias') }}
-                </label>
+                <div class="col-form-label col-sm-3">
+                    <label for="alias" class="mb-0">{{ __('Import alias') }}</label>
+                    <x-help-popover
+                        id="alias-help"
+                        :subject="__('Import alias')"
+                        :content="__('One name per line, used to recognize this account in imported files and documents. The last four digits of a card also work.')"
+                    />
+                </div>
                 <div class="col-sm-9">
                             <textarea
                                     class="form-control"
                                     id="alias"
                                     name="alias"
+                                    aria-describedby="alias-help"
                             >{{old('alias', $account->alias ?? '' )}}</textarea>
                 </div>
             </div>
@@ -204,48 +210,43 @@
                 </div>
             </div>
             <div class="row mb-3">
-                <label for="preferred_file_import_profile_id" class="col-form-label col-sm-3">
-                    {{ __('Default import profile') }}
-                </label>
+                <div class="col-form-label col-sm-3">
+                    <label for="preferred_file_import_profile_id" class="mb-0">{{ __('Default import profile') }}</label>
+                    <x-help-popover
+                        id="preferred_file_import_profile_id-help"
+                        :subject="__('Default import profile')"
+                        :content="__('This profile will be pre-selected when you import QIF or CSV transactions for this account.')"
+                    />
+                </div>
                 <div class="col-sm-9">
-                    <div class="input-group">
-                        <select
-                            class="form-select"
-                            id="preferred_file_import_profile_id"
-                            name="config[preferred_file_import_profile_id]"
-                        >
-                            <option value="">{{ __('— None —') }}</option>
-                            @foreach ($allFileImportProfiles->groupBy('file_type') as $fileType => $profiles)
-                                <optgroup label="{{ strtoupper($fileType) }}">
-                                    @foreach ($profiles as $profile)
-                                        <option
-                                            value="{{ $profile->id }}"
-                                            @if (old())
-                                                @if (old('config.preferred_file_import_profile_id') == $profile->id)
-                                                    selected="selected"
-                                                @endif
-                                            @elseif(isset($account))
-                                                @if (($account->config->preferred_file_import_profile_id ?? null) == $profile->id)
-                                                    selected="selected"
-                                                @endif
+                    <select
+                        class="form-select"
+                        id="preferred_file_import_profile_id"
+                        aria-describedby="preferred_file_import_profile_id-help"
+                        name="config[preferred_file_import_profile_id]"
+                    >
+                        <option value="">{{ __('— None —') }}</option>
+                        @foreach ($allFileImportProfiles->groupBy('file_type') as $fileType => $profiles)
+                            <optgroup label="{{ strtoupper($fileType) }}">
+                                @foreach ($profiles as $profile)
+                                    <option
+                                        value="{{ $profile->id }}"
+                                        @if (old())
+                                            @if (old('config.preferred_file_import_profile_id') == $profile->id)
+                                                selected="selected"
                                             @endif
-                                        >
-                                            {{ $profile->name }}
-                                        </option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
-                        <button
-                            type="button"
-                            class="btn btn-outline-info"
-                            data-coreui-toggle="tooltip"
-                            data-coreui-placement="top"
-                            title="{{ __('This profile will be pre-selected when you import QIF or CSV transactions for this account.') }}"
-                        >
-                            <i class="fa fa-info-circle"></i>
-                        </button>
-                    </div>
+                                        @elseif(isset($account))
+                                            @if (($account->config->preferred_file_import_profile_id ?? null) == $profile->id)
+                                                selected="selected"
+                                            @endif
+                                        @endif
+                                    >
+                                        {{ $profile->name }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
                 </div>
             </div>
         </div>

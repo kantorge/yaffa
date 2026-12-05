@@ -1,40 +1,56 @@
 <template>
-  <i
-    ref="icon"
-    class="fa fa-info-circle text-info ms-1"
-    tabindex="0"
-    role="img"
-    :aria-label="content"
-  ></i>
+  <span class="help-popover-wrap">
+    <button
+      ref="trigger"
+      type="button"
+      class="help-popover-trigger"
+      :aria-label="buttonLabel"
+      :aria-describedby="descriptionId"
+      aria-expanded="false"
+      :data-help-content="content"
+      :data-help-placement="placement"
+    >
+      <i class="fa" :class="icon" aria-hidden="true"></i>
+    </button>
+    <!-- Lets assistive technology read the help from the button and from the field -->
+    <span :id="descriptionId" class="visually-hidden">{{ content }}</span>
+  </span>
 </template>
 
 <script>
+  import { __ } from '@/shared/lib/i18n';
+  import { closeHelpPopover } from '@/shared/lib/help/popover';
+
   export default {
     name: 'InfoPopover',
     props: {
       content: { type: String, required: true },
+      // Name of the thing being explained, used in the button's accessible name
+      subject: { type: String, default: '' },
+      // Set it to point a field's aria-describedby at the help text
+      id: { type: String, default: '' },
+      placement: { type: String, default: 'top' },
+      // For status explanations, e.g. 'fa-triangle-exclamation text-warning'
+      icon: { type: String, default: 'fa-circle-info' },
     },
-    mounted() {
-      this.popover = new window.bootstrap.Popover(this.$refs.icon, {
-        content: this.content,
-        trigger: 'hover focus',
-        placement: 'top',
-        container: 'body',
-        customClass: 'info-popover',
-      });
+    computed: {
+      descriptionId() {
+        return this.id || `help-popover-${this.$.uid}`;
+      },
+      buttonLabel() {
+        return this.subject
+          ? __('Help: :subject', { subject: this.subject })
+          : __('More information');
+      },
+    },
+    watch: {
+      // An open popover holds the text it was opened with
+      content() {
+        closeHelpPopover(this.$refs.trigger);
+      },
     },
     beforeUnmount() {
-      this.popover?.dispose();
+      closeHelpPopover(this.$refs.trigger);
     },
   };
 </script>
-
-<!-- Not scoped: the popover is appended to the body. Inverted colors, same as tooltips. -->
-<style>
-  .info-popover {
-    --cui-popover-bg: var(--cui-emphasis-color);
-    --cui-popover-body-color: var(--cui-body-bg);
-    --cui-popover-border-color: var(--cui-emphasis-color);
-    --cui-popover-arrow-border: var(--cui-emphasis-color);
-  }
-</style>

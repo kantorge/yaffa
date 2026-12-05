@@ -3,6 +3,7 @@
     :id="id"
     ref="formModal"
     :action="action"
+    size="lg"
     :new-title="__('Add new payee')"
     :edit-title="__('Edit payee')"
     :form="form"
@@ -55,9 +56,16 @@
 
     <template v-if="!simplified">
       <div class="row mb-3">
-        <label :for="aliasInputId" class="form-label col-sm-3">
-          {{ __('Import alias') }}
-        </label>
+        <field-label
+          class="form-label col-sm-3"
+          :for="aliasInputId"
+          :text="__('Import alias')"
+          :help="
+            __(
+              'A payee text that starts with an alias, or equals it, is matched to this payee.',
+            )
+          "
+        ></field-label>
         <div class="col-sm-9">
           <textarea
             :id="aliasInputId"
@@ -66,20 +74,23 @@
             rows="3"
           ></textarea>
           <HasError field="alias" :form="form" />
-          <small class="form-text text-muted">
-            {{
-              __(
-                'One name per line. A payee text that starts with an alias, or equals it, is matched to this payee.',
-              )
-            }}
-          </small>
+          <div class="form-text">
+            {{ __('One name per line.') }}
+          </div>
         </div>
       </div>
 
       <div class="row mb-3">
-        <label :for="autoRecordPolicyId" class="form-label col-sm-3">
-          {{ __('Auto-recording') }}
-        </label>
+        <field-label
+          class="form-label col-sm-3"
+          :for="autoRecordPolicyId"
+          :text="__('Auto-recording')"
+          :help="
+            __(
+              'Nothing is recorded without your review while automatic recording is turned off in your AI settings.',
+            )
+          "
+        ></field-label>
         <div class="col-sm-9">
           <select
             :id="autoRecordPolicyId"
@@ -92,14 +103,9 @@
             <option value="always">{{ __('Always allow') }}</option>
             <option value="never">{{ __('Never') }}</option>
           </select>
-          <small class="form-text text-muted">
+          <div class="form-text">
             {{ autoRecordPolicyHelp }}
-            {{
-              __(
-                'Nothing is recorded without your review while automatic recording is turned off in your AI settings.',
-              )
-            }}
-          </small>
+          </div>
         </div>
       </div>
 
@@ -116,20 +122,23 @@
             <option :value="false">{{ __('Summary is sufficient') }}</option>
             <option :value="true">{{ __('Itemization expected') }}</option>
           </select>
-          <small class="form-text text-muted">
+          <div class="form-text">
             {{
               __(
                 'Choose itemization expected for payees where you record the individual items of a receipt, such as a grocery store.',
               )
             }}
-          </small>
+          </div>
         </div>
       </div>
 
       <div class="row mb-3">
-        <label :for="preferredCategoriesSelectId" class="form-label col-sm-3">
-          {{ __('Preferred categories') }}
-        </label>
+        <field-label
+          class="form-label col-sm-3"
+          :for="preferredCategoriesSelectId"
+          :text="__('Preferred categories')"
+          :help="__('Categories you expect to use with this payee.')"
+        ></field-label>
         <div class="col-sm-9">
           <select
             :id="preferredCategoriesSelectId"
@@ -140,12 +149,16 @@
       </div>
 
       <div class="row mb-3">
-        <label
-          :for="notPreferredCategoriesSelectId"
+        <field-label
           class="form-label col-sm-3"
-        >
-          {{ __('Excluded categories') }}
-        </label>
+          :for="notPreferredCategoriesSelectId"
+          :text="__('Excluded categories')"
+          :help="
+            __(
+              'Categories that are not offered when recording transactions for this payee.',
+            )
+          "
+        ></field-label>
         <div class="col-sm-9">
           <select
             :id="notPreferredCategoriesSelectId"
@@ -186,6 +199,7 @@
 </template>
 
 <script>
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import { markRaw } from 'vue';
   import Form from 'vform';
   import { HasError } from 'vform/src/components/bootstrap5';
@@ -201,6 +215,7 @@
 
   export default {
     components: {
+      FieldLabel,
       FormModal,
       HasError,
     },

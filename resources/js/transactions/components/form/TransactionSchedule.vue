@@ -13,6 +13,14 @@
             <input v-model="allowCustomizationData" type="checkbox" value="1" />
             {{ __('Customize') }}
           </label>
+          <info-popover
+            :subject="__('Customize')"
+            :content="
+              __(
+                'These fields are filled in automatically. Check this to edit them yourself.',
+              )
+            "
+          ></info-popover>
         </div>
       </div>
     </div>
@@ -26,9 +34,16 @@
             class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 mb-3"
             :class="hasError('frequency') ? 'has-error' : ''"
           >
-            <label class="form-label mb-0 text-nowrap">
-              {{ __('Repeats every') }}
-            </label>
+            <field-label
+              class="form-label mb-0 text-nowrap"
+              :for="'schedule_interval_' + $.vnode.key"
+              :text="__('Repeats every')"
+              :help="
+                __(
+                  'For example, 2 with a weekly frequency means every other week.',
+                )
+              "
+            ></field-label>
             <div class="d-flex gap-2 flex-grow-1">
               <input
                 :id="'schedule_interval_' + $.vnode.key"
@@ -75,6 +90,9 @@
                 hasError('last_business_day_of_month'),
             }"
           >
+            <div v-if="!showPatternPicker" class="form-text mt-0 mb-1">
+              {{ __('Available for monthly or yearly frequency') }}
+            </div>
             <div class="form-check mb-1">
               <input
                 :id="'schedule_pattern_day_of_month_' + $.vnode.key"
@@ -83,11 +101,6 @@
                 type="radio"
                 value="dayOfMonth"
                 :disabled="!allowCustomizationData || !showPatternPicker"
-                :title="
-                  !showPatternPicker
-                    ? __('Available for monthly or yearly frequency')
-                    : ''
-                "
               />
               <label
                 class="form-check-label"
@@ -105,11 +118,6 @@
                   type="radio"
                   value="weekday"
                   :disabled="!allowCustomizationData || !showPatternPicker"
-                  :title="
-                    !showPatternPicker
-                      ? __('Available for monthly or yearly frequency')
-                      : ''
-                  "
                 />
                 <label
                   class="form-check-label"
@@ -175,11 +183,6 @@
                 type="radio"
                 value="daysBeforeMonthEnd"
                 :disabled="!allowCustomizationData || !showPatternPicker"
-                :title="
-                  !showPatternPicker
-                    ? __('Available for monthly or yearly frequency')
-                    : ''
-                "
               />
               <label
                 class="form-check-label"
@@ -229,11 +232,6 @@
                 type="radio"
                 value="lastBusinessDayOfMonth"
                 :disabled="!allowCustomizationData || !showPatternPicker"
-                :title="
-                  !showPatternPicker
-                    ? __('Available for monthly or yearly frequency')
-                    : ''
-                "
               />
               <label
                 class="form-check-label"
@@ -305,22 +303,20 @@
                 'has-error': hasError('next_date') || nextDateMismatch,
               }"
             >
-              <label :for="'schedule_next_' + $.vnode.key" class="form-label">
-                {{ __('Next date') }}
-                <span
-                  class="fa"
-                  :class="
-                    !schedule.next_date
-                      ? 'fa-warning text-warning'
-                      : 'fa-info-circle text-info'
-                  "
-                  :title="
+              <div class="field-label form-label">
+                <label :for="'schedule_next_' + $.vnode.key">
+                  {{ __('Next date') }}
+                </label>
+                <info-popover
+                  v-if="schedule.next_date"
+                  :subject="__('Next date')"
+                  :content="
                     __(
                       'If next date is empty, then this schedule is considered to be finished',
                     )
                   "
-                ></span>
-              </label>
+                ></info-popover>
+              </div>
               <div class="input-group">
                 <button
                   class="btn btn-outline-secondary"
@@ -357,6 +353,13 @@
                   <i class="fa fa-times"></i>
                 </button>
               </div>
+              <div v-if="!schedule.next_date" class="form-text text-warning">
+                {{
+                  __(
+                    'If next date is empty, then this schedule is considered to be finished',
+                  )
+                }}
+              </div>
               <div v-if="nextDateMismatch" class="form-text text-danger">
                 {{ __('This date does not match the configured pattern') }}
               </div>
@@ -389,11 +392,6 @@
             <div :class="{ 'has-error': hasError('end_date') }">
               <label :for="'schedule_end_' + $.vnode.key" class="form-label">
                 {{ __('End date') }}
-                <i
-                  v-if="schedule.count"
-                  class="fa fa-info-circle text-info"
-                  :title="__('Cleared (count set)')"
-                ></i>
               </label>
               <div class="input-group">
                 <input
@@ -412,6 +410,9 @@
                 >
                   <i class="fa fa-times"></i>
                 </button>
+              </div>
+              <div v-if="schedule.count" class="form-text">
+                {{ __('Cleared (count set)') }}
               </div>
             </div>
           </div>
@@ -436,30 +437,39 @@
                   type="checkbox"
                   value="1"
                   :disabled="!allowCustomizationData"
+                  :aria-describedby="
+                    'schedule_automatic_recording_hint_' + $.vnode.key
+                  "
                 />
                 <label
                   class="form-check-label"
                   :for="'schedule_automatic_recording_' + $.vnode.key"
                 >
                   {{ __('Automatic recording') }}
-                  <i
-                    class="fa fa-info-circle text-info"
-                    :title="
-                      __(
-                        'The transaction is automatically entered on the next date.',
-                      )
-                    "
-                  ></i>
                 </label>
+                <div
+                  :id="'schedule_automatic_recording_hint_' + $.vnode.key"
+                  class="form-text"
+                >
+                  {{
+                    __(
+                      'The transaction is automatically entered on the next date.',
+                    )
+                  }}
+                </div>
               </div>
             </div>
             <div :class="{ 'has-error': hasError('inflation') }">
-              <label
-                :for="'schedule_inflation_' + $.vnode.key"
+              <field-label
                 class="form-label"
-              >
-                {{ __('Yearly inflation') }}
-              </label>
+                :for="'schedule_inflation_' + $.vnode.key"
+                :text="__('Yearly inflation')"
+                :help="
+                  __(
+                    'Changes the projected amount by this percentage once per calendar year. Recorded transactions are not changed.',
+                  )
+                "
+              ></field-label>
               <div class="input-group">
                 <input
                   :id="'schedule_inflation_' + $.vnode.key"
@@ -480,6 +490,8 @@
 </template>
 
 <script>
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import { RRule } from 'rrule';
   import { __ } from '@/shared/lib/i18n';
   import {
@@ -525,6 +537,7 @@
   }
 
   export default {
+    components: { InfoPopover, FieldLabel },
     props: {
       isSchedule: Boolean,
       isBudget: Boolean,

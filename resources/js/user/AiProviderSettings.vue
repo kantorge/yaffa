@@ -11,27 +11,24 @@
           {{ __('AI Provider Configuration') }}
         </div>
         <div>
-          <span
+          <info-popover
             v-if="!aiProcessingEnabled"
-            class="fa fa-exclamation-triangle text-warning me-2"
-            :title="
+            icon="fa-triangle-exclamation text-warning"
+            :subject="__('AI Provider Configuration')"
+            :content="
               __(
                 'These settings can be provided, but will not take effect until AI processing is enabled.',
               )
             "
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-          ></span>
-          <span
-            class="fa fa-info-circle text-info"
-            :title="
+          ></info-popover>
+          <info-popover
+            :subject="__('AI Provider Configuration')"
+            :content="
               __(
                 'Configure your AI provider to enable document processing. Your API key is encrypted and stored securely.',
               )
             "
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-          ></span>
+          ></info-popover>
         </div>
       </div>
       <div v-if="!sandbox_mode" class="card-body">
@@ -56,35 +53,25 @@
               {{ __('Provider') }}
             </label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <select
-                  id="provider"
-                  v-model="form.provider"
-                  class="form-select"
-                  name="provider"
-                  @change="onProviderChange"
+              <select
+                id="provider"
+                v-model="form.provider"
+                class="form-select"
+                name="provider"
+                @change="onProviderChange"
+              >
+                <option value="">
+                  {{ __('Select provider...') }}
+                </option>
+                <option
+                  v-for="providerOption in providerOptions"
+                  :key="providerOption.key"
+                  :value="providerOption.key"
+                  :disabled="!providerOption.selectable"
                 >
-                  <option value="">
-                    {{ __('Select provider...') }}
-                  </option>
-                  <option
-                    v-for="providerOption in providerOptions"
-                    :key="providerOption.key"
-                    :value="providerOption.key"
-                    :disabled="!providerOption.selectable"
-                  >
-                    {{ providerOption.label }}
-                  </option>
-                </select>
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="__('Select the AI provider for document processing.')"
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+                  {{ providerOption.label }}
+                </option>
+              </select>
               <HasError field="provider" :form="form" />
             </div>
           </div>
@@ -94,39 +81,25 @@
               {{ __('Model') }}
             </label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <select
-                  id="model"
-                  v-model="form.model"
-                  class="form-select"
-                  name="model"
-                  @change="onModelChange"
+              <select
+                id="model"
+                v-model="form.model"
+                class="form-select"
+                name="model"
+                @change="onModelChange"
+              >
+                <option value="">
+                  {{ __('Select model...') }}
+                </option>
+                <option
+                  v-for="model in availableModels"
+                  :key="model.name"
+                  :value="model.name"
+                  :disabled="!model.selectable"
                 >
-                  <option value="">
-                    {{ __('Select model...') }}
-                  </option>
-                  <option
-                    v-for="model in availableModels"
-                    :key="model.name"
-                    :value="model.name"
-                    :disabled="!model.selectable"
-                  >
-                    {{ model.label }}
-                  </option>
-                </select>
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Select the AI model to use for processing. Different models have different capabilities and costs.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+                  {{ model.label }}
+                </option>
+              </select>
               <HasError field="model" :form="form" />
             </div>
           </div>
@@ -157,13 +130,13 @@
                   {{ __('Enable Vision AI for images') }}
                 </label>
               </div>
-              <small class="form-text text-muted">
+              <div class="form-text">
                 {{
                   __(
                     'Uses the selected model to process image-based documents. Additional AI costs apply.',
                   )
                 }}
-              </small>
+              </div>
             </div>
           </div>
 
@@ -172,36 +145,22 @@
               {{ __('API Key') }}
             </label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <input
-                  id="api_key"
-                  v-model="form.api_key"
-                  type="password"
-                  class="form-control"
-                  name="api_key"
-                  :placeholder="
-                    hasConfig && !providerChanged
-                      ? __('Leave blank to keep existing key')
-                      : __('Enter your API key')
-                  "
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Your API key from the provider. This will be encrypted before storage.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+              <input
+                id="api_key"
+                v-model="form.api_key"
+                type="password"
+                class="form-control"
+                name="api_key"
+                :placeholder="
+                  hasConfig && !providerChanged
+                    ? __('Leave blank to keep existing key')
+                    : __('Enter your API key')
+                "
+              />
               <HasError field="api_key" :form="form" />
-              <small
+              <div
                 v-if="hasConfig && !providerChanged"
-                class="form-text text-muted"
+                class="form-text"
                 dusk="api-key-hint"
               >
                 {{
@@ -209,7 +168,7 @@
                     'Current key is hidden. Enter a new key only if you want to change it.',
                   )
                 }}
-              </small>
+              </div>
             </div>
           </div>
 
@@ -314,7 +273,7 @@
 
 <script>
   import { __ } from '@/shared/lib/i18n';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import * as toastHelpers from '@/shared/lib/toast';
   import Form from 'vform';
   import {
@@ -328,6 +287,7 @@
     components: {
       SubmitButton,
       HasError,
+      InfoPopover,
     },
     data: () => ({
       form: new Form({
@@ -469,12 +429,6 @@
     },
     mounted() {
       this.loadConfig();
-      initializeBootstrapTooltips(this.$el);
-    },
-    updated() {
-      this.$nextTick(() => {
-        initializeBootstrapTooltips(this.$el);
-      });
     },
     methods: {
       isProviderSupported(providerData) {
