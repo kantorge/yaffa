@@ -84,7 +84,6 @@
               <select
                 id="model"
                 v-model="form.model"
-                aria-describedby="model-hint"
                 class="form-select"
                 name="model"
                 @change="onModelChange"
@@ -101,9 +100,6 @@
                   {{ model.label }}
                 </option>
               </select>
-              <div id="model-hint" class="form-text">
-                {{ __('Models differ in capabilities and cost.') }}
-              </div>
               <HasError field="model" :form="form" />
             </div>
           </div>
@@ -145,21 +141,10 @@
           </div>
 
           <div v-if="form.provider" class="row mb-3">
-            <field-label
-              for="api_key"
-              class="col-form-label col-sm-3"
-              :text="__('API Key')"
-              :help="
-                __(
-                  'Your API key from the provider. This will be encrypted before storage.',
-                )
-              "
-            ></field-label>
             <div class="col-sm-9">
               <input
                 id="api_key"
                 v-model="form.api_key"
-                aria-describedby="api_key-help"
                 type="password"
                 class="form-control"
                 name="api_key"
@@ -286,7 +271,6 @@
 <script>
   import { __ } from '@/shared/lib/i18n';
   import InfoPopover from '@/shared/ui/InfoPopover.vue';
-  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import * as toastHelpers from '@/shared/lib/toast';
   import Form from 'vform';
   import {
@@ -301,7 +285,6 @@
       SubmitButton,
       HasError,
       InfoPopover,
-      FieldLabel,
     },
     data: () => ({
       form: new Form({
