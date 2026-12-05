@@ -40,15 +40,14 @@
             >
               <span id="matchingItemsOnlyLabel">
                 {{ __('Only count matching items in breakdowns') }}
-                <i
-                  class="fa fa-info-circle text-info ms-1"
-                  data-bs-toggle="tooltip"
-                  :title="
+                <info-popover
+                  :subject="__('Only count matching items in breakdowns')"
+                  :content="
                     __(
                       'When on, the monthly breakdown, category waterfall, and category charts only count the transaction items that match the active category/tag filters, instead of every item of a matching transaction.',
                     )
                   "
-                ></i>
+                ></info-popover>
               </span>
               <div class="form-check mb-0">
                 <input
@@ -187,6 +186,7 @@
 </template>
 
 <script>
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import { __ } from '@/shared/lib/i18n';
   import {
     processTransaction,
@@ -213,6 +213,7 @@
   export default {
     name: 'FindTransactions',
     components: {
+      InfoPopover,
       'find-transaction-select-card': FindTransactionSelectCard,
       'transaction-type-filter-card': TransactionTypeFilterCard,
       'transaction-show-modal': TransactionShowModal,
