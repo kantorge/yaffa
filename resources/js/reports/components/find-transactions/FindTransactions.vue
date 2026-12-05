@@ -31,14 +31,14 @@
                 :disabled="busy || !ready"
                 @click="getTransactions"
               >
-                <i class="fas fa-sync-alt"></i>
+                <i class="fas fa-fw fa-sync-alt"></i>
               </button>
             </li>
             <li
               v-if="selectedCategories.length > 0 || selectedTags.length > 0"
               class="list-group-item d-flex justify-content-between align-items-center"
             >
-              <span>
+              <span id="matchingItemsOnlyLabel">
                 {{ __('Only count matching items in breakdowns') }}
                 <i
                   class="fa fa-info-circle text-info ms-1"
@@ -50,16 +50,27 @@
                   "
                 ></i>
               </span>
-              <div class="form-check form-switch mb-0">
+              <div class="form-check mb-0">
                 <input
                   id="matchingItemsOnlySwitch"
                   v-model="matchingItemsOnly"
-                  class="form-check-input"
+                  aria-labelledby="matchingItemsOnlyLabel"
+                  class="btn-check"
                   type="checkbox"
                   role="switch"
                 />
+                <label
+                  class="btn btn-sm btn-outline-primary"
+                  for="matchingItemsOnlySwitch"
+                >
+                  <i class="fa fa-fw fa-check"></i>
+                </label>
               </div>
             </li>
+            <inflation-switch
+              v-model="inflationAdjusted"
+              :earliest-year="earliestYear"
+            ></inflation-switch>
           </ul>
         </div>
 
@@ -138,6 +149,7 @@
         <div class="left-control-panel-toggle-shell">
           <transaction-report-tabs
             ref="reportTabs"
+            :inflation-adjusted="inflationAdjusted"
             :transactions="transactions"
             :busy="busy"
             :matching-items-only="matchingItemsOnly"
@@ -182,12 +194,14 @@
     getArrayParamFromUrl,
     toIsoDateString,
   } from '@/shared/lib/helpers';
+  import { loadInflationAdjusted } from '@/shared/lib/inflation';
   import { buildFilterCacheKey, buildBreakdownCacheKey } from './helpers';
   import * as toastHelpers from '@/shared/lib/toast';
   import FindTransactionSelectCard from './FindTransactionSelectCard.vue';
   import TransactionTypeFilterCard from './TransactionTypeFilterCard.vue';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
   import TransactionReportTabs from '@/shared/ui/reports/TransactionReportTabs.vue';
+  import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
   import TransactionShowModal from '@/transactions/components/display/Modal.vue';
   import { getLeftControlPanelToggleState } from '@/shared/lib/ui/leftControlPanelToggle';
   import presetCalculators from '@/shared/lib/date/presetDates';
@@ -204,6 +218,7 @@
       'transaction-show-modal': TransactionShowModal,
       'date-range-filter-card': DateRangeFilterCard,
       'transaction-report-tabs': TransactionReportTabs,
+      'inflation-switch': InflationSwitch,
     },
     data() {
       const urlParams = new URLSearchParams(window.location.search);
@@ -251,6 +266,7 @@
         // category-based aggregate views (breakdown, waterfall, category charts) to the
         // items that actually matched, instead of every item of a matching transaction.
         matchingItemsOnly: false,
+        inflationAdjusted: loadInflationAdjusted(),
         returnTo: this.sanitizeReturnTo(urlParams.get('return_to')),
         initialTab: urlParams.get('tab') || null,
         skippedTransactionLoad: false,
@@ -264,9 +280,23 @@
           types: false,
         },
         transactions: [],
+        // First year of a restored breakdown cache, while the transactions are not loaded
+        cachedEarliestYear: null,
       };
     },
     computed: {
+      // First year of the results, to warn about its missing inflation rates
+      earliestYear() {
+        if (this.transactions.length === 0) {
+          return this.cachedEarliestYear;
+        }
+
+        return this.transactions.reduce((earliest, { date }) => {
+          const year = date instanceof Date ? date.getFullYear() : null;
+
+          return year && (!earliest || year < earliest) ? year : earliest;
+        }, null);
+      },
       leftControlPanelToggleState() {
         return getLeftControlPanelToggleState(this.leftControlPanelCollapsed);
       },
@@ -561,8 +591,17 @@
         try {
           const cached = sessionStorage.getItem(BREAKDOWN_CACHE_KEY);
           if (!cached) return false;
-          const { key } = JSON.parse(cached);
-          return key === buildBreakdownCacheKey();
+          const { key, categoryData } = JSON.parse(cached);
+          if (key !== buildBreakdownCacheKey()) return false;
+
+          // Value keys are YYYY-MM months
+          const years = Object.values(categoryData || {}).flatMap((entry) =>
+            Object.keys(entry.values || {}).map((month) =>
+              Number(month.slice(0, 4)),
+            ),
+          );
+          this.cachedEarliestYear = years.length ? Math.min(...years) : null;
+          return true;
         } catch (e) {
           console.warn('Failed to check breakdown cache:', e);
           return false;
@@ -642,6 +681,7 @@
               this.saveToCache(response.data.data);
             }
             this.transactions = response.data.data.map(processTransaction);
+            this.cachedEarliestYear = null;
           })
           .catch((error) => {
             toastHelpers.showErrorToast(

@@ -94,6 +94,7 @@ It is especially useful when the user wants to:
 - URL parameters persist selected filters and the active tab.
 - Only safe relative return paths are allowed when the page is opened with a return target.
 - Session cache is tied to the active filter combination so stale data is less likely to appear for a different query.
+- If the user has inflation rates, a toggle in the Actions card shows base-currency amounts in the prices of the reference year (the year after the latest recorded rate) on every tab except the transaction list. Amounts in foreign currencies are not changed, and the cached monthly breakdown is always unadjusted. See [Inflation Rate](../../assets/inflation-rate/overview.md).
 
 ## User Flow
 

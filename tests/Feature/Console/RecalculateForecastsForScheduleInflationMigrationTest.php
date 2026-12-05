@@ -24,6 +24,8 @@ class RecalculateForecastsForScheduleInflationMigrationTest extends TestCase
 
     public function test_it_recalculates_the_forecast_bucket_for_a_pre_existing_schedule_with_inflation(): void
     {
+        // Mid-year, so the horizon crosses exactly one year boundary.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         Carbon::useMonthsOverflow(false);
 
         /** @var User $user */

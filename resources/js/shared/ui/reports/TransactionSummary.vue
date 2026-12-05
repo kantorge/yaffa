@@ -57,7 +57,13 @@
               </td>
               <td>{{ summary.count }}</td>
               <td>
-                {{ toFormattedCurrency(summary.sum, locale, summary.currency) }}
+                {{
+                  toFormattedCurrency(
+                    displayedSum(summary),
+                    locale,
+                    summary.currency,
+                  )
+                }}
                 <span
                   v-if="
                     summary.currency_id !== 0 &&
@@ -85,7 +91,13 @@
               </td>
               <td>{{ summary.count }}</td>
               <td>
-                {{ toFormattedCurrency(summary.sum, locale, summary.currency) }}
+                {{
+                  toFormattedCurrency(
+                    displayedSum(summary),
+                    locale,
+                    summary.currency,
+                  )
+                }}
                 <span
                   v-if="
                     summary.currency_id !== 0 &&
@@ -309,6 +321,12 @@
     },
     mounted() {},
     methods: {
+      // Only base-currency amounts can be adjusted for inflation, and they must match the total
+      displayedSum(summary) {
+        return summary.currency_id === this.baseCurrency.id
+          ? summary.sum_base
+          : summary.sum;
+      },
       __,
       toFormattedCurrency,
     },
