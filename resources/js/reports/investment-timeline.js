@@ -1,10 +1,4 @@
-// Import AmCharts libraries
-import * as am4core from '@amcharts/amcharts4/core';
-import * as am4charts from '@amcharts/amcharts4/charts';
-import am4themes_animated from '@amcharts/amcharts4/themes/animated';
-import am4themes_kelly from '@amcharts/amcharts4/themes/kelly';
-am4core.useTheme(am4themes_animated);
-am4core.useTheme(am4themes_kelly);
+import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
 
 import { __, toFormattedCurrency, toFormattedNumber } from '@/shared/lib/i18n';
 import {
@@ -18,12 +12,20 @@ import { investmentGroupTree } from '@/shared/lib/datatable';
 window.chartData = [];
 let chart;
 
+// amCharts downloads while the timeline data is fetched
+let am4core, am4charts, am4themes_dark;
+const chartReady = loadAmCharts().then((amCharts) => {
+  ({ am4core, am4charts, am4themes_dark } = amCharts);
+  am4core.useTheme(amCharts.am4themes_animated);
+  am4core.useTheme(amCharts.am4themes_kelly);
+});
+
 function initializeChart() {
   if (chart) {
     chart.dispose();
   }
 
-  applyAmChartsColorTheme(am4core);
+  applyAmChartsColorTheme(am4core, am4themes_dark);
 
   chart = am4core.create('chart', am4charts.XYChart);
   applyAmChartsLocalization(
@@ -189,7 +191,7 @@ fetch('/api/v1/investments/timeline')
       return item;
     });
 
-    initializeChart();
+    return chartReady.then(initializeChart);
   })
   .then(() => {
     document.getElementById('chart-placeholder').style.display = 'none';
@@ -199,7 +201,8 @@ fetch('/api/v1/investments/timeline')
     toastHelpers.showErrorToast(__('Error: :error', { error: error.message }));
   });
 
-document.addEventListener(COLOR_MODE_EVENT, () => {
+document.addEventListener(COLOR_MODE_EVENT, async () => {
+  await chartReady;
   initializeChart();
   if (window.chartData && window.chartData.length > 0) {
     filterData();

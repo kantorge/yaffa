@@ -1,5 +1,7 @@
 @extends('template.layouts.page')
 
+@section('page_module', 'payee/index')
+
 @section('title_postfix',  __('Payees'))
 
 @section('content_container_classes', 'container-fluid')

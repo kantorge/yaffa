@@ -19,7 +19,7 @@ A detail page for a **payee** and for a **category**, built from the same report
 
 `categories.merge.form` / `.submit` are registered **before** the `categories` resource so `merge` is not parsed as `{category}`.
 
-Data reaches Vue via `JavaScriptFacade::put()` (`window.payee`, `overview`, `categorySuggestion`, `baseCurrency` for payees; `window.category`, `overview`, `budgets`, `learningEntries`, `baseCurrency` for categories). `resources/js/app.js` picks `payee/show` instead of `account/show` when `#payeeShow` exists.
+Data reaches Vue via `JavaScriptFacade::put()` (`window.payee`, `overview`, `categorySuggestion`, `baseCurrency` for payees; `window.category`, `overview`, `budgets`, `learningEntries`, `baseCurrency` for categories). `payees/show.blade.php` declares `@section('page_module', 'payee/show')`, so `app.js` loads `payee/show` instead of `account/show` (see `App\Support\PageModules`).
 
 ## Lifetime overview — `App\Services\AssetOverviewService`
 

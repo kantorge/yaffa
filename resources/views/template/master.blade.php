@@ -39,8 +39,16 @@
         })();
     </script>
 
+    {{-- Translations for __() in JS: a cached file, run (deferred) before app.js. High priority because app.js waits for it. --}}
+    @if ($translationsLocale = \App\Http\View\Composers\JavaScriptVariablesComposer::translationsLocale())
+        <script defer fetchpriority="high" src="{{ Vite::asset("translations/{$translationsLocale}.js") }}"></script>
+    @endif
+
     {{-- Vite preload tags to prevent FOUC --}}
     @vite(['resources/js/app.js'])
+
+    {{-- Page modules app.js will load, preloaded so they download in parallel with it --}}
+    {{ \App\Support\PageModules::tags(View::yieldContent('page_module')) }}
 
     {{-- Disable animations during testing --}}
     @env('testing')

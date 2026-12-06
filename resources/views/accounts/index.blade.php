@@ -1,5 +1,7 @@
 @extends('template.layouts.page')
 
+@section('page_module', 'account/index')
+
 @section('title_postfix',  __('Accounts'))
 
 @section('content_container_classes', 'container-fluid')

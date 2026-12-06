@@ -1,12 +1,8 @@
-import * as am4core from '@amcharts/amcharts4/core';
-import * as am4charts from '@amcharts/amcharts4/charts';
-import am4themes_animated from '@amcharts/amcharts4/themes/animated';
+import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
 import {
   applyAmChartsLocalization,
   AMCHARTS_NUMBER_FORMAT_DEFAULTS,
 } from '@/shared/lib/i18n/amcharts';
-
-am4core.useTheme(am4themes_animated);
 
 import { __ } from '@/shared/lib/i18n';
 import { createRemoteSelect, setSelected } from '@/shared/lib/tom-select';
@@ -41,7 +37,7 @@ let cachedChartData = null;
 function initChart() {
   if (chart) chart.dispose();
 
-  applyAmChartsColorTheme(am4core);
+  applyAmChartsColorTheme(am4core, am4themes_dark);
 
   chart = am4core.create('chartdiv', am4charts.XYChart);
   applyAmChartsLocalization(
@@ -134,7 +130,13 @@ function initChart() {
   chart.cursor = new am4charts.XYCursor();
 }
 
-initChart();
+// amCharts downloads while the report data is fetched; everything touching the chart waits for it
+let am4core, am4charts, am4themes_dark;
+const chartReady = loadAmCharts().then((amCharts) => {
+  ({ am4core, am4charts, am4themes_dark } = amCharts);
+  am4core.useTheme(amCharts.am4themes_animated);
+  initChart();
+});
 
 function reloadData() {
   const url = window.route('api.v1.reports.cashflow', {
@@ -151,7 +153,7 @@ function reloadData() {
 
       toastHelpers.showWarningToast(message);
     },
-    onReady: onCashflowDataReady,
+    onReady: (data) => chartReady.then(() => onCashflowDataReady(data)),
     onError: function (error) {
       console.error(error);
       document.getElementById('btnReload').disabled = false;
@@ -262,17 +264,19 @@ const accountSelect = createRemoteSelect(accountElement, {
 });
 
 // Input event listeners
-document.getElementById('singleAxis').addEventListener('change', function () {
-  if (seriesTotal.yAxis == valueAxis) {
-    seriesTotal.yAxis = valueAxisTotal;
+document.getElementById('singleAxis').addEventListener('change', () =>
+  chartReady.then(() => {
+    if (seriesTotal.yAxis == valueAxis) {
+      seriesTotal.yAxis = valueAxisTotal;
 
-    valueAxisTotal.disabled = false;
-  } else {
-    seriesTotal.yAxis = valueAxis;
+      valueAxisTotal.disabled = false;
+    } else {
+      seriesTotal.yAxis = valueAxis;
 
-    valueAxisTotal.disabled = true;
-  }
-});
+      valueAxisTotal.disabled = true;
+    }
+  }),
+);
 document.getElementById('withForecast').addEventListener('change', rebuildUrl);
 document.getElementById('btnReload').addEventListener('click', reloadData);
 
@@ -345,7 +349,8 @@ if (document.readyState === 'loading') {
   initializeRateNoteAlert();
 }
 
-document.addEventListener(COLOR_MODE_EVENT, () => {
+document.addEventListener(COLOR_MODE_EVENT, async () => {
+  await chartReady;
   const singleAxisChecked = document.getElementById('singleAxis').checked;
   initChart();
   if (singleAxisChecked) {

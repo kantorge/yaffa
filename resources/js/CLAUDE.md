@@ -10,6 +10,18 @@ See [.ai/agents/frontend.agent.md](../../.ai/agents/frontend.agent.md) for full 
 - No global state management (no Vuex/Pinia) — components do not share state
 - UI framework: Bootstrap 5.3 utilities + CoreUI component patterns
 
+## Page Modules
+
+- Each page's JS entry module (e.g. `dashboard/index.js`) is chosen on the server, not in `app.js`:
+  map the route name to the module in `page-modules.json`, or, when the module depends on what the
+  view renders, declare it in the Blade view with `@section('page_module', 'transactions/' . $type)`.
+- `App\Support\PageModules` prints the list as `<meta name="yaffa-page-modules">` and preloads the
+  modules with their static imports and CSS, so they download in parallel with `app.js`. `app.js`
+  loads them via its `import.meta.glob` map after the DataTables language file is ready.
+- Never import amCharts statically: get `am4core`/`am4charts`/themes from `loadAmCharts()`
+  (`shared/lib/charts/loadAmCharts.js`) when a chart is about to be drawn, so pages download it
+  only when needed and in parallel with their data.
+
 ## Vue Conventions
 
 - **Options API** — use `export default { data(), methods:, computed:, ... }` inside `<script>`

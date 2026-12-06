@@ -17,9 +17,7 @@
 <script>
   import Decimal from 'decimal.js';
   import { applyMatchingItemsOnly } from '@/shared/lib/reports';
-  import * as am4core from '@amcharts/amcharts4/core';
-  import * as am4charts from '@amcharts/amcharts4/charts';
-  import am4themes_animated from '@amcharts/amcharts4/themes/animated';
+  import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
     applyAmChartsLocalization,
     AMCHARTS_NUMBER_FORMAT_DEFAULTS,
@@ -29,7 +27,11 @@
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
 
-  am4core.useTheme(am4themes_animated);
+  // Set by mounted() once amCharts is loaded
+  let am4core = null;
+  let am4charts = null;
+  let am4themes_animated = null;
+  let am4themes_dark = null;
 
   export default {
     name: 'MonthlyTimelineChart',
@@ -85,7 +87,17 @@
         immediate: true,
       },
     },
-    mounted() {
+    async mounted() {
+      const amCharts = await loadAmCharts();
+      if (!am4core) {
+        ({ am4core, am4charts, am4themes_animated, am4themes_dark } = amCharts);
+        am4core.useTheme(am4themes_animated);
+      }
+      // Unmounted while amCharts was loading
+      if (this.$.isUnmounted) {
+        return;
+      }
+
       this.createChart();
       this.chart.data = this.chartData;
       this._colorModeHandler = () => {
@@ -103,7 +115,7 @@
     },
     methods: {
       createChart() {
-        applyAmChartsColorTheme(am4core);
+        applyAmChartsColorTheme(am4core, am4themes_dark);
 
         let chart = am4core.create(
           this.$refs.chartContainer,
