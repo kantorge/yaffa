@@ -1,0 +1,125 @@
+<template>
+  <ai-document-table
+    v-if="documents.length > 0"
+    ref="table"
+    :documents="documents"
+    :status-labels="statusLabels"
+    :source-labels="sourceLabels"
+    :finalize-in-place="true"
+    @finalize="finalize"
+  >
+    <template #header>
+      <div class="card-title">
+        {{ __('Open AI documents for this account') }}
+      </div>
+    </template>
+  </ai-document-table>
+</template>
+
+<script>
+  import AiDocumentTable from '@/ai-documents/components/AiDocumentTable.vue';
+  import { fetchAllDocuments } from '@/ai-documents/lib/fetchAllDocuments';
+  import { openFinalizeForm } from '@/ai-documents/lib/openFinalizeForm';
+  import * as toastHelpers from '@/shared/lib/toast';
+
+  // Where a draft's identified account is, depending on its transaction type
+  const ACCOUNT_KEYS = ['account', 'account_from', 'account_to'];
+
+  /**
+   * Open AI documents whose identified account is the given account. Hidden while loading and when there are none.
+   * Drafts are finalized in the transaction form modals of the page.
+   */
+  export default {
+    components: { AiDocumentTable },
+    props: {
+      accountId: { type: Number, required: true },
+      // Free text filter of the account page, shared with the other tables
+      search: { type: String, default: '' },
+    },
+    data() {
+      return {
+        documents: [],
+        statusLabels: window.aiDocumentStatusLabels || {},
+        sourceLabels: window.aiDocumentSourceLabels || {},
+        isOpeningFinalizeForm: false,
+      };
+    },
+    watch: {
+      search() {
+        this.applySearch();
+      },
+    },
+    mounted() {
+      // Any new transaction may have finalized or closed (as a duplicate) one of the documents
+      window.addEventListener('transaction-created', this.load);
+      this.load();
+    },
+    beforeUnmount() {
+      window.removeEventListener('transaction-created', this.load);
+    },
+    methods: {
+      async load() {
+        try {
+          const documents = await fetchAllDocuments({ status: 'unprocessed' });
+
+          this.documents = documents.filter((document) =>
+            ACCOUNT_KEYS.some(
+              (key) =>
+                document.processed_transaction_data?.matched_entities?.[key]
+                  ?.id === this.accountId,
+            ),
+          );
+
+          // The table only mounts once there are documents
+          await this.$nextTick();
+          this.applySearch();
+        } catch (error) {
+          this.showLoadError(error);
+        }
+      },
+      applySearch() {
+        this.$refs.table?.applyFilters({ search: this.search });
+      },
+      showLoadError(error) {
+        toastHelpers.showErrorToast(
+          this.__('Error while loading AI documents: :errorMessage', {
+            errorMessage: error.response?.data?.message || error.message,
+          }),
+        );
+      },
+      // The list only has the draft's matched entities; the form needs the fully enriched draft
+      async finalize(documentId) {
+        if (this.isOpeningFinalizeForm) {
+          return;
+        }
+
+        this.isOpeningFinalizeForm = true;
+
+        try {
+          const response = await window.axios.get(
+            window.route('api.v1.documents.show', { aiDocument: documentId }),
+          );
+          const document = response.data.document;
+
+          // The list may be outdated
+          if (
+            document.status !== 'ready_for_review' ||
+            !document.processed_transaction_data
+          ) {
+            toastHelpers.showErrorToast(
+              this.__('Document cannot be finalized from current status'),
+            );
+            this.load();
+            return;
+          }
+
+          openFinalizeForm(document.processed_transaction_data, document.id);
+        } catch (error) {
+          this.showLoadError(error);
+        } finally {
+          this.isOpeningFinalizeForm = false;
+        }
+      },
+    },
+  };
+</script>
