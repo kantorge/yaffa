@@ -20,7 +20,7 @@
             :transaction="transactionData"
             :simplified="true"
             :from-modal="true"
-            :ai-document-id="aiDocumentId"
+            :ai-document-id="draftAiDocumentId ?? aiDocumentId"
             :transaction-template-id="templateId"
             :swal-target-selector="'#modal-transaction-form-standard'"
             @cancel="onCancel"
@@ -77,6 +77,8 @@
         action: 'create',
         // The template the draft comes from, if any (see transaction-templates/useTemplate.js)
         templateId: null,
+        // The AI document a draft event asks to finalize; overrides the aiDocumentId prop until the next draft
+        draftAiDocumentId: null,
         // Set right before a programmatic hide() so the hide.coreui.modal listener
         // lets it through once without re-running the dirty check.
         forceClose: false,
@@ -236,6 +238,7 @@
       },
       onInitiateEnterInstance(transaction) {
         this.templateId = null;
+        this.draftAiDocumentId = null;
         this.action = 'enter';
         this.transactionData = transaction;
 
@@ -262,6 +265,7 @@
         }
 
         this.templateId = event.detail.templateId ?? null;
+        this.draftAiDocumentId = event.detail.aiDocumentId ?? null;
         this.onInitiateCreateDraft(event.detail.transaction);
       },
     },

@@ -102,14 +102,17 @@
             </div>
         </div>
 
-        <h2>{{ __('Transaction filters') }}</h2>
-
         <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between">
-                <div class="card-title">
-                    {{ __('Reconciled') }}
+            <div class="card-header">
+                <div class="card-title collapse-control" data-coreui-toggle="collapse"
+                    data-coreui-target="#cardTransactionFilters">
+                    <i class="fa fa-angle-down"></i>
+                    {{ __('Transaction filters') }}
                 </div>
-                <div>
+            </div>
+            <ul class="list-group list-group-flush collapse show" aria-expanded="true" id="cardTransactionFilters">
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ __('Reconciled') }}</span>
                     <div class="btn-group" role="group" aria-label="Toggle button group for reconciled state">
                         <input type="radio" class="btn-check" name="reconciled" id="reconciled_yes"
                             value="{{ __('Reconciled') }}">
@@ -129,8 +132,16 @@
                             <span class="fa fa-fw fa-close"></span>
                         </label>
                     </div>
-                </div>
-            </div>
+                </li>
+                <li class="list-group-item">
+                    <div class="input-group">
+                        <input type="text" id="accountSearch" class="form-control"
+                            placeholder="{{ __('Search...') }}" aria-label="{{ __('Search') }}" autocomplete="off">
+                        <button type="button" id="accountSearchClear" class="btn btn-outline-secondary"
+                            title="{{ __('Clear search') }}"><i class="fa fa-times"></i></button>
+                    </div>
+                </li>
+            </ul>
         </div>
         <div id="account-date-range-filter">
             <date-range-filter-card
@@ -178,7 +189,7 @@
                             title="{{ __('New investment transaction') }}"><i class="fa fa-line-chart"></i></button>
                     </div>
                 </div>
-                <div class="card-body">
+                <div class="card-body no-datatable-search">
                     <table class="table table-bordered table-hover no-footer" id="historyTable"></table>
                 </div>
             </div>
@@ -214,10 +225,12 @@
                     </a>
                 </div>
             </div>
-            <div class="card-body">
+            <div class="card-body no-datatable-search">
                 <table class="table table-bordered table-hover no-footer" id="scheduleTable"></table>
             </div>
         </div>
+
+        <div id="accountAiDocuments"></div>
     </div>
 </div>
 
