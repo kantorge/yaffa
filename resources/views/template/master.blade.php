@@ -39,9 +39,9 @@
         })();
     </script>
 
-    {{-- Translations for __() in JS: a cached file, run (deferred) before app.js --}}
+    {{-- Translations for __() in JS: a cached file, run (deferred) before app.js. High priority because app.js waits for it. --}}
     @if ($translationsLocale = \App\Http\View\Composers\JavaScriptVariablesComposer::translationsLocale())
-        <script defer src="{{ Vite::asset("translations/{$translationsLocale}.js") }}"></script>
+        <script defer fetchpriority="high" src="{{ Vite::asset("translations/{$translationsLocale}.js") }}"></script>
     @endif
 
     {{-- Vite preload tags to prevent FOUC --}}

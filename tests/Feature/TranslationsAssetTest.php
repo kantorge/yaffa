@@ -49,7 +49,7 @@ it('loads the user\'s translations as a deferred script instead of embedding the
 
     $html = $this->actingAs($user)->get(route('user.settings'))->assertOk()->getContent();
 
-    $script = '<script defer src="' . asset('build/' . builtManifest()['translations/hu.js']['file']) . '"></script>';
+    $script = '<script defer fetchpriority="high" src="' . asset('build/' . builtManifest()['translations/hu.js']['file']) . '"></script>';
     expect($html)->toContain($script)
         ->and(mb_strpos($html, $script))->toBeLessThan(mb_strpos($html, '/build/assets/app-'))
         ->and($html)->not->toContain('"translations":')
