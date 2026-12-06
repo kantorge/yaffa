@@ -24,6 +24,7 @@ beforeEach(function () {
         'resources/js/transactions/investment.js' => ['file' => 'assets/investment.js'],
         'node_modules/datatables.net-plugins/i18n/en-GB.mjs' => ['file' => 'assets/en-GB.js'],
         'node_modules/datatables.net-plugins/i18n/hu.mjs' => ['file' => 'assets/hu.js'],
+        'translations/en.js' => ['file' => 'assets/translations-en.js'],
     ]));
     $this->app->usePublicPath($this->publicPath);
 });
@@ -120,7 +121,7 @@ it('declares only existing modules in views', function () {
 });
 
 it('tells app.js which module the rendered view needs', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['language' => 'en']);
     $payee = AccountEntity::factory()->asPayee($user)->create();
 
     // account-entity.show serves both accounts and payees; the view decides

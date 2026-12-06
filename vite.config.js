@@ -2,6 +2,49 @@ import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import vue from '@vitejs/plugin-vue';
 import path from 'path';
+import fs from 'fs';
+
+/**
+ * Turns each lang/*.json into a content-hashed classic script that sets
+ * window.YAFFA.config.translations (manifest key "translations/<lang>.js"). template/master.blade.php
+ * loads it with `defer` before app.js, so pages don't embed the translations and browsers cache them.
+ */
+function translations() {
+    const langDir = path.resolve(__dirname, 'lang');
+    const script = (lang) => {
+        const json = JSON.stringify(
+            JSON.parse(fs.readFileSync(`${langDir}/${lang}.json`, 'utf8')),
+        );
+        // JSON.parse of a string literal is faster for the browser to parse than an object literal
+        return `window.YAFFA.config.translations=JSON.parse(${JSON.stringify(json)});\n`;
+    };
+
+    return {
+        name: 'yaffa-translations',
+        generateBundle() {
+            for (const file of fs.readdirSync(langDir)) {
+                if (!file.endsWith('.json')) continue;
+                const lang = file.slice(0, -'.json'.length);
+                this.emitFile({
+                    type: 'asset',
+                    name: `translations-${lang}.js`,
+                    originalFileName: `translations/${lang}.js`,
+                    source: script(lang),
+                });
+            }
+        },
+        configureServer(server) {
+            server.middlewares.use((req, res, next) => {
+                const lang = req.url.match(/^\/translations\/([\w-]+)\.js$/)?.[1];
+                if (!lang || !fs.existsSync(`${langDir}/${lang}.json`)) {
+                    return next();
+                }
+                res.setHeader('Content-Type', 'text/javascript');
+                res.end(script(lang));
+            });
+        },
+    };
+}
 
 export default defineConfig({
     plugins: [
@@ -9,6 +52,7 @@ export default defineConfig({
             input: ['resources/js/app.js'],
             refresh: true,
         }),
+        translations(),
         vue({
             template: {
                 transformAssetUrls: {

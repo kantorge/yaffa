@@ -28,7 +28,7 @@ class JavaScriptVariablesComposer
                     'transactionTypes' => TransactionType::all(),
                     // Date presets for date range pickers
                     'datePresets' => config('yaffa.account_date_presets', []),
-                    'translations' => $this->getTranslations(),
+                    // Translations are loaded from a cached file, see translationsLocale()
                 ],
                 'userSettings' => [],
             ],
@@ -52,35 +52,19 @@ class JavaScriptVariablesComposer
         JavaScriptFacade::put($payload);
     }
 
-    private function getTranslations(): array
+    /**
+     * The language whose lang/*.json the frontend gets as window.YAFFA.config.translations
+     * (from the "translations/<lang>.js" build asset, see vite.config.js): the app locale's
+     * file, otherwise the fallback locale's, otherwise none.
+     */
+    public static function translationsLocale(): ?string
     {
-        $locale = app()->getLocale();
-        $fallback = config('app.fallback_locale');
-
-        $candidates = [];
-        $candidates[] = lang_path($locale . '.json');
-        $candidates[] = lang_path($fallback . '.json');
-
-        $translationFile = null;
-        foreach ($candidates as $candidate) {
-            if ($candidate && is_readable($candidate)) {
-                $translationFile = $candidate;
-                break;
+        foreach ([app()->getLocale(), config('app.fallback_locale')] as $locale) {
+            if ($locale && is_readable(lang_path($locale . '.json'))) {
+                return $locale;
             }
         }
 
-        if (!$translationFile) {
-            // No translations file found — return empty array so frontend code can handle it.
-            return [];
-        }
-
-        $contents = file_get_contents($translationFile);
-        $decoded = json_decode($contents, true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
-            return [];
-        }
-
-        return $decoded;
+        return null;
     }
 }

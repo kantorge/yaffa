@@ -39,6 +39,11 @@
         })();
     </script>
 
+    {{-- Translations for __() in JS: a cached file, run (deferred) before app.js --}}
+    @if ($translationsLocale = \App\Http\View\Composers\JavaScriptVariablesComposer::translationsLocale())
+        <script defer src="{{ Vite::asset("translations/{$translationsLocale}.js") }}"></script>
+    @endif
+
     {{-- Vite preload tags to prevent FOUC --}}
     @vite(['resources/js/app.js'])
 
