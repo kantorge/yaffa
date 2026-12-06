@@ -19,6 +19,13 @@ export function closeHelpPopover(trigger = open?.trigger) {
   clearTimeout(closeTimer);
   const { popover, describedBy } = open;
   open = null;
+
+  // Disposing a popover that holds the focus would drop it to the body; when the focus is
+  // elsewhere, leave it alone
+  if (popover.tip?.contains(document.activeElement)) {
+    trigger.focus();
+  }
+
   popover.dispose();
 
   trigger.setAttribute('aria-expanded', 'false');
@@ -29,6 +36,11 @@ export function closeHelpPopover(trigger = open?.trigger) {
 }
 
 function openHelpPopover(trigger, pinned) {
+  // Bootstrap shows nothing for empty content, so there is nothing to track either
+  if (!trigger.dataset.helpContent) {
+    return;
+  }
+
   const describedBy = trigger.getAttribute('aria-describedby');
   const popover = new window.bootstrap.Popover(trigger, {
     content: trigger.dataset.helpContent,
@@ -128,10 +140,6 @@ export function installHelpPopovers() {
     (event) => {
       if (event.key === 'Escape' && open) {
         event.stopPropagation();
-        // Disposing a popover that holds the focus would drop it to the body
-        if (open.popover.tip?.contains(document.activeElement)) {
-          open.trigger.focus();
-        }
         closeHelpPopover();
       }
     },
