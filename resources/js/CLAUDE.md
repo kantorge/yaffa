@@ -18,6 +18,9 @@ See [.ai/agents/frontend.agent.md](../../.ai/agents/frontend.agent.md) for full 
 - `App\Support\PageModules` prints the list as `<meta name="yaffa-page-modules">` and preloads the
   modules with their static imports and CSS, so they download in parallel with `app.js`. `app.js`
   loads them via its `import.meta.glob` map after the DataTables language file is ready.
+- Never import amCharts statically: get `am4core`/`am4charts`/themes from `loadAmCharts()`
+  (`shared/lib/charts/loadAmCharts.js`) when a chart is about to be drawn, so pages download it
+  only when needed and in parallel with their data.
 
 ## Vue Conventions
 

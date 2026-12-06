@@ -1,8 +1,5 @@
 // Chart components
-import * as am4core from '@amcharts/amcharts4/core';
-import * as am4charts from '@amcharts/amcharts4/charts';
-import am4themes_animated from '@amcharts/amcharts4/themes/animated';
-import am4themes_kelly from '@amcharts/amcharts4/themes/kelly';
+import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
 
 // DataTables
 import 'datatables.net-bs5';
@@ -183,7 +180,7 @@ let chart,
 function initChart() {
   if (chart) chart.dispose();
 
-  applyAmChartsColorTheme(am4core);
+  applyAmChartsColorTheme(am4core, am4themes_dark);
   am4core.useTheme(am4themes_animated);
   am4core.useTheme(am4themes_kelly);
 
@@ -350,12 +347,21 @@ function initChart() {
   chart.cursor = new am4charts.XYCursor();
 }
 
-initChart();
+// amCharts downloads while the report data is fetched; everything touching the chart waits for it
+let am4core, am4charts, am4themes_animated, am4themes_kelly, am4themes_dark;
+const chartReady = loadAmCharts().then((amCharts) => {
+  ({ am4core, am4charts, am4themes_animated, am4themes_kelly, am4themes_dark } =
+    amCharts);
+  initChart();
+});
 
 // Set AmCharts zoom in functionality for button (set up once; dateAxis is module-level)
 const btnZoomIn = document.getElementById('btnZoomIn');
 if (btnZoomIn) {
   btnZoomIn.addEventListener('click', function () {
+    if (!dateAxis) {
+      return;
+    }
     // Zoom to current month +/- 13 months
     const currentDate = new Date();
     dateAxis.zoomToDates(
@@ -529,6 +535,11 @@ function showsRecommended() {
 }
 
 function updateChart(rawData) {
+  if (!chart) {
+    chartReady.then(() => updateChart(rawData));
+    return;
+  }
+
   const spreadNote = document.getElementById('budget-spread-note');
 
   if (rawData.length === 0) {
@@ -1328,7 +1339,8 @@ if ($('input[name=table_filter_account_scope]:checked').val() !== 'selected') {
   accountSelect.disable();
 }
 
-document.addEventListener(COLOR_MODE_EVENT, () => {
+document.addEventListener(COLOR_MODE_EVENT, async () => {
+  await chartReady;
   initChart();
   if (rawData && rawData.length > 0) {
     updateChart(rawData);

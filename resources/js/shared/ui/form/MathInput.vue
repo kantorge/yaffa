@@ -10,7 +10,8 @@
 </template>
 
 <script>
-  import { evaluate } from 'mathjs';
+  // Number-only build: same parser and arithmetic, without units/matrices/BigNumber (see mathInput.test.js)
+  import { evaluate } from 'mathjs/number';
   import Decimal from 'decimal.js';
   import { __ } from '@/shared/lib/i18n';
   import * as toastHelpers from '@/shared/lib/toast';
