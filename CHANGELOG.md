@@ -1,5 +1,29 @@
 # Changelog
 
+## [4.8.0](https://github.com/kantorge/yaffa/compare/v4.7.1...v4.8.0) (2026-12-06)
+
+
+### 🛠️ Chores
+
+* **deps:** bump the npm_and_yarn group across 1 directory with 3 updates ([#618](https://github.com/kantorge/yaffa/issues/618)) ([b750464](https://github.com/kantorge/yaffa/commit/b75046451630217e16767f012368c562ba0d9523))
+
+
+### ✨ Features
+
+* historical inflation rates and inflation-adjusted reports ([#617](https://github.com/kantorge/yaffa/issues/617)) ([069dc93](https://github.com/kantorge/yaffa/commit/069dc9370c5c3cda7af89287ff0e2f5765f64b32))
+
+
+### 🐛 Bug Fixes
+
+* API token expiry lasts through the chosen day; compact token table ([#619](https://github.com/kantorge/yaffa/issues/619)) ([c94edf2](https://github.com/kantorge/yaffa/commit/c94edf2433564f2269bc7c0e458f385a4b7c3137))
+* keep calendar dates in JSON when the app timezone is ahead of UTC ([#616](https://github.com/kantorge/yaffa/issues/616)) ([ad3c9ae](https://github.com/kantorge/yaffa/commit/ad3c9aef87e9d7beeac19a264635481e16aea99e))
+* read category and account filters from validated input only ([#621](https://github.com/kantorge/yaffa/issues/621)) ([bd493c3](https://github.com/kantorge/yaffa/commit/bd493c3ca0698d6375a7ae16703bbd069aaa725d))
+
+
+### 🔨 Code Refactoring
+
+* unify form help text across the app ([#620](https://github.com/kantorge/yaffa/issues/620)) ([a4a31db](https://github.com/kantorge/yaffa/commit/a4a31db93e0423401192c0c4431e5e6d59105b9a))
+
 ## [4.7.1](https://github.com/kantorge/yaffa/compare/v4.7.0...v4.7.1) (2026-11-29)
 
 
