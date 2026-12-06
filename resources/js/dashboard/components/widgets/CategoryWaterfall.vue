@@ -3,14 +3,12 @@
     <div class="card-header d-flex justify-content-between">
       <div class="card-title">
         {{ __('widget.categoryWaterfall.cardTitle') }}
-        <i
+        <info-popover
           v-if="missingRateCurrencies.length > 0"
-          class="fa fa-triangle-exclamation text-warning ms-2"
-          :title="missingRatesTooltip"
-          data-bs-toggle="tooltip"
-          role="img"
-          :aria-label="missingRatesTooltip"
-        ></i>
+          icon="fa-triangle-exclamation text-warning"
+          :subject="__('widget.categoryWaterfall.cardTitle')"
+          :content="missingRatesTooltip"
+        ></info-popover>
       </div>
       <div v-show="ready">
         <button
@@ -59,8 +57,8 @@
 </template>
 
 <script>
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import { __, toFormattedDate } from '@/shared/lib/i18n';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
   import { toIsoDateString } from '@/shared/lib/helpers';
   import * as toastHelpers from '@/shared/lib/toast';
   import WaterfallChart from '@/shared/ui/charts/WaterfallChart.vue';
@@ -68,6 +66,7 @@
 
   export default {
     components: {
+      InfoPopover,
       'waterfall-chart': WaterfallChart,
       'waterfall-group-toggles': WaterfallGroupToggles,
     },
@@ -128,9 +127,7 @@
       this.available = true;
       this.refreshData();
     },
-    updated() {
-      initializeBootstrapTooltips(this.$el);
-    },
+    updated() {},
     methods: {
       previousMonth: function () {
         this.month--;

@@ -69,6 +69,18 @@ If API behavior or UI requirements are unclear, STOP and ask for clarification.
 
 ---
 
+## Form Help Text
+
+Every form field follows one of three tiers (details and markup: `.ai/docs/features/form-help/overview.md`):
+
+1. Self-evident field: no help. A placeholder is never help.
+2. Default: label plus a help button that opens a popover — `FieldLabel` / `InfoPopover` in Vue, `<x-help-popover>` in Blade.
+3. Non-obvious or consequential choice: one short visible `.form-text` sentence under the field; a popover only if it adds different detail.
+
+Never repeat a text in both places, never put long text in `.form-text`, and use tooltips only to label icon-only action buttons.
+
+---
+
 ## State Management
 
 - As this is not a SPA, avoid global state management

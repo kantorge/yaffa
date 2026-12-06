@@ -1,10 +1,7 @@
 import { createApp, h, ref } from 'vue';
 import MathInput from '@/shared/ui/form/MathInput.vue';
-import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
 import { warnOnCurrencyChange } from '@/shared/lib/ui/currencyChangeWarning';
 import { __ } from '@/shared/lib/i18n';
-
-initializeBootstrapTooltips();
 
 const currencySelect = document.getElementById('currency_id');
 if (currencySelect) {

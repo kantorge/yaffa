@@ -8,210 +8,164 @@
     >
       <div class="card-header">
         <div class="card-title">
-          {{ __('Update user settings') }}
+          {{ __('Application settings and behavior') }}
         </div>
       </div>
       <div class="card-body">
         <div class="row">
-          <label for="language" class="col-form-label col-sm-3">
-            {{ __('Language') }}
-          </label>
-          <div class="col-sm-9">
-            <div class="input-group">
-              <select
-                id="language"
-                v-model="form.language"
-                class="form-select"
-                name="language"
+          <field-label
+            for="language"
+            class="col-form-label col-sm-6"
+            :text="__('Language')"
+            :help="__('Controls the language used in YAFFA.')"
+          ></field-label>
+          <div class="col-sm-6">
+            <select
+              id="language"
+              v-model="form.language"
+              aria-describedby="language-help"
+              class="form-select"
+              name="language"
+            >
+              <option
+                v-for="(language, code) in languages"
+                :key="code"
+                :value="code"
               >
-                <option
-                  v-for="(language, code) in languages"
-                  :key="code"
-                  :value="code"
-                >
-                  {{ language }}
-                </option>
-              </select>
-              <span
-                class="input-group-text btn btn-outline-input-info"
-                data-coreui-toggle="tooltip"
-                data-coreui-placement="top"
-                :title="__('Controls the language used in YAFFA.')"
-              >
-                <i class="fa fa-info-circle"></i>
-              </span>
-            </div>
+                {{ language }}
+              </option>
+            </select>
             <HasError field="language" :form="form" />
           </div>
         </div>
         <div class="row">
-          <label for="locale" class="col-form-label col-sm-3">
-            {{ __('Locale') }}
-          </label>
-          <div class="col-sm-9">
-            <div class="input-group">
-              <select
-                id="locale"
-                v-model="form.locale"
-                class="form-select"
-                name="locale"
+          <field-label
+            for="locale"
+            class="col-form-label col-sm-6"
+            :text="__('Locale')"
+            :help="__('Controls how numbers, dates, currencies are formatted.')"
+          ></field-label>
+          <div class="col-sm-6">
+            <select
+              id="locale"
+              v-model="form.locale"
+              aria-describedby="locale-help"
+              class="form-select"
+              name="locale"
+            >
+              <option
+                v-for="(locale, code) in locales"
+                :key="code"
+                :value="code"
               >
-                <option
-                  v-for="(locale, code) in locales"
-                  :key="code"
-                  :value="code"
-                >
-                  {{ locale }}
-                </option>
-              </select>
-              <span
-                class="input-group-text btn btn-outline-input-info"
-                data-coreui-toggle="tooltip"
-                data-coreui-placement="top"
-                :title="
-                  __('Controls how numbers, dates, currencies are formatted.')
-                "
-              >
-                <i class="fa fa-info-circle text-info"></i>
-              </span>
-            </div>
+                {{ locale }}
+              </option>
+            </select>
             <HasError field="locale" :form="form" />
           </div>
         </div>
         <div class="row">
-          <label for="start_date" class="col-form-label col-sm-3">
-            {{ __('Start date for YAFFA') }}
-          </label>
-          <div class="col-sm-9">
-            <div class="input-group">
-              <input
-                id="start_date"
-                v-model="startDateInput"
-                type="date"
-                class="form-control"
-                required
-              />
-              <span
-                class="input-group-text btn btn-outline-input-info"
-                data-coreui-toggle="tooltip"
-                data-coreui-placement="top"
-                :title="
-                  __(
-                    'The earliest date YAFFA uses to retrieve currency exchange rates and investment prices. You can record transactions to earlier dates, if needed.',
-                  )
-                "
-              >
-                <i class="fa fa-info-circle"></i>
-              </span>
-            </div>
+          <field-label
+            for="start_date"
+            class="col-form-label col-sm-6"
+            :text="__('Start date for YAFFA')"
+            :help="
+              __(
+                'The earliest date YAFFA uses to retrieve currency exchange rates and investment prices. You can record transactions to earlier dates, if needed.',
+              )
+            "
+          ></field-label>
+          <div class="col-sm-6">
+            <input
+              id="start_date"
+              v-model="startDateInput"
+              aria-describedby="start_date-help"
+              type="date"
+              class="form-control"
+              required
+            />
             <HasError field="start_date" :form="form" />
           </div>
         </div>
         <div class="row">
-          <label for="end_date" class="col-form-label col-sm-3">
-            {{ __('End date for YAFFA') }}
-          </label>
-          <div class="col-sm-9">
-            <div class="input-group">
-              <input
-                id="end_date"
-                v-model="endDateInput"
-                type="date"
-                class="form-control"
-                required
-              />
-              <span
-                class="input-group-text btn btn-outline-input-info"
-                data-coreui-toggle="tooltip"
-                data-coreui-placement="top"
-                :title="
-                  __('How long would you like YAFFA to calculate forecasts.')
-                "
-              >
-                <i class="fa fa-info-circle"></i>
-              </span>
-            </div>
+          <field-label
+            for="end_date"
+            class="col-form-label col-sm-6"
+            :text="__('End date for YAFFA')"
+            :help="__('How long would you like YAFFA to calculate forecasts.')"
+          ></field-label>
+          <div class="col-sm-6">
+            <input
+              id="end_date"
+              v-model="endDateInput"
+              aria-describedby="end_date-help"
+              type="date"
+              class="form-control"
+              required
+            />
             <HasError field="end_date" :form="form" />
           </div>
         </div>
         <div class="row">
-          <label
+          <field-label
             for="account_details_date_range"
-            class="col-form-label col-sm-3"
-          >
-            {{ __('Default date range for transaction history') }}
-          </label>
-          <div class="col-sm-9">
-            <div class="input-group">
-              <select
-                id="account_details_date_range"
-                v-model="form.account_details_date_range"
-                class="form-select"
-                name="account_details_date_range"
+            class="col-form-label col-sm-6"
+            :text="__('Default date range for transaction history')"
+            :help="
+              __(
+                'The default date range to load transactions from when opening account, payee or category details. This can be changed on the fly in the details view.',
+              )
+            "
+          ></field-label>
+          <div class="col-sm-6">
+            <select
+              id="account_details_date_range"
+              v-model="form.account_details_date_range"
+              aria-describedby="account_details_date_range-help"
+              class="form-select"
+              name="account_details_date_range"
+            >
+              <option value="none">
+                {{ __("Don't load data by default") }}
+              </option>
+              <optgroup
+                v-for="group in datePresets"
+                :key="group.label"
+                :label="__(group.label)"
               >
-                <option value="none">
-                  {{ __("Don't load data by default") }}
-                </option>
-                <optgroup
-                  v-for="group in datePresets"
-                  :key="group.label"
-                  :label="__(group.label)"
+                <option
+                  v-for="option in group.options"
+                  :key="option.value"
+                  :value="option.value"
                 >
-                  <option
-                    v-for="option in group.options"
-                    :key="option.value"
-                    :value="option.value"
-                  >
-                    {{ __(option.label) }}
-                  </option>
-                </optgroup>
-              </select>
-              <span
-                class="input-group-text btn btn-outline-input-info"
-                data-coreui-toggle="tooltip"
-                data-coreui-placement="top"
-                :title="
-                  __(
-                    'The default date range to load transactions from when opening account, payee or category details. This can be changed on the fly in the details view.',
-                  )
-                "
-              >
-                <i class="fa fa-info-circle"></i>
-              </span>
-            </div>
+                  {{ __(option.label) }}
+                </option>
+              </optgroup>
+            </select>
             <HasError field="account_details_date_range" :form="form" />
           </div>
         </div>
         <div class="row">
-          <label
+          <field-label
             for="auto_merge_standard_transaction_items"
-            class="col-form-label col-sm-3"
-          >
-            {{ __('Auto-merge transaction items') }}
-          </label>
-          <div class="col-sm-9">
-            <div class="input-group">
-              <div class="input-group-text">
-                <input
-                  id="auto_merge_standard_transaction_items"
-                  v-model="form.auto_merge_standard_transaction_items"
-                  class="form-check-input mt-0"
-                  type="checkbox"
-                  name="auto_merge_standard_transaction_items"
-                />
-              </div>
-              <span
-                class="input-group-text btn btn-outline-input-info"
-                data-coreui-toggle="tooltip"
-                data-coreui-placement="top"
-                :title="
-                  __(
-                    'When enabled, YAFFA automatically merges transaction items that share the same category and tags (or no tags) and have no comment into a single item, summing their amounts.',
-                  )
-                "
-              >
-                <i class="fa fa-info-circle"></i>
-              </span>
+            class="col-form-label col-sm-6"
+            :text="__('Auto-merge transaction items')"
+            :help="
+              __(
+                'When enabled, YAFFA automatically merges transaction items that share the same category and tags (or no tags) and have no comment into a single item, summing their amounts.',
+              )
+            "
+          ></field-label>
+          <div class="col-sm-6">
+            <div class="form-check form-switch col-form-label">
+              <input
+                id="auto_merge_standard_transaction_items"
+                v-model="form.auto_merge_standard_transaction_items"
+                class="form-check-input"
+                type="checkbox"
+                name="auto_merge_standard_transaction_items"
+                aria-describedby="auto_merge_standard_transaction_items-help"
+              />
             </div>
             <HasError
               field="auto_merge_standard_transaction_items"
@@ -246,10 +200,8 @@
 </script>
 <script>
   import { __ } from '@/shared/lib/i18n';
-  import {
-    initializeBootstrapTooltips,
-    toDateInputValue,
-  } from '@/shared/lib/helpers';
+  import { toDateInputValue } from '@/shared/lib/helpers';
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import * as toastHelpers from '@/shared/lib/toast';
   import Form from 'vform';
   import {
@@ -262,6 +214,7 @@
     components: {
       SubmitButton,
       HasError,
+      FieldLabel,
     },
     data: () => ({
       form: new Form({
@@ -293,10 +246,6 @@
           this.form.end_date = value || null;
         },
       },
-    },
-    mounted() {
-      // Finally, initialize tooltips
-      initializeBootstrapTooltips(this.$el);
     },
     methods: {
       onSubmit: function () {

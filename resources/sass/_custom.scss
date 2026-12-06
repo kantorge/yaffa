@@ -504,3 +504,44 @@ button[type="submit"] .spinner-border {
     height: 300px;
   }
 }
+
+// Field help (see shared/lib/help/popover.js): a quiet icon with a 24px target that does not grow the line
+.help-popover-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-block: -0.25rem;
+  margin-inline-start: 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cui-info);
+  vertical-align: middle;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--cui-secondary-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cui-primary);
+    outline-offset: 1px;
+  }
+}
+
+.field-label label {
+  display: inline; // keeps the help button right after the last word
+  margin-bottom: 0;
+}
+
+// Appended to the body (or the modal). Inverted colors, same as tooltips.
+.help-popover {
+  --cui-popover-bg: var(--cui-emphasis-color);
+  --cui-popover-body-color: var(--cui-body-bg);
+  --cui-popover-border-color: var(--cui-emphasis-color);
+  --cui-popover-arrow-border: var(--cui-emphasis-color);
+  --cui-popover-max-width: min(20rem, calc(100vw - 2rem));
+}

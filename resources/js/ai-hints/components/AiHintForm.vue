@@ -53,13 +53,13 @@
           type="text"
         />
         <HasError field="trigger_text" :form="form" />
-        <small class="form-text text-muted">
+        <div class="form-text">
           {{
             __(
               'Case-insensitive text to look for in the document. Leave empty to always use this hint.',
             )
           }}
-        </small>
+        </div>
       </div>
     </div>
 

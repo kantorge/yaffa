@@ -24,18 +24,16 @@
     </div>
 
     <div class="row mb-3">
-      <label :for="accountSelectId" class="form-label col-sm-3">
-        {{ __('Account') }}
-        <i
-          class="fa fa-info-circle text-info"
-          :title="
-            __(
-              'Optional. Leave empty for an account-agnostic budget, calculated in your base currency.',
-            )
-          "
-          data-bs-toggle="tooltip"
-        ></i>
-      </label>
+      <field-label
+        class="form-label col-sm-3"
+        :for="accountSelectId"
+        :text="__('Account')"
+        :help="
+          __(
+            'Optional. Leave empty for an account-agnostic budget, calculated in your base currency.',
+          )
+        "
+      ></field-label>
       <div class="col-sm-9">
         <select
           :id="accountSelectId"
@@ -145,6 +143,7 @@
 </template>
 
 <script>
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import { markRaw } from 'vue';
   import Form from 'vform';
 
@@ -164,6 +163,7 @@
 
   export default {
     components: {
+      FieldLabel,
       FormModal,
       TransactionSchedule,
     },
