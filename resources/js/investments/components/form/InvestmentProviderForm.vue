@@ -24,15 +24,12 @@
               {{ optionLabel(provider) }}
             </option>
           </select>
-          <span
-            v-if="selectedProvider"
-            :key="selectedProviderStatusTooltip"
-            class="input-group-text"
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-            :title="selectedProviderStatusTooltip"
-          >
-            <i class="fa" :class="selectedProviderStatusIconClass"></i>
+          <span v-if="selectedProvider" class="input-group-text">
+            <info-popover
+              :icon="selectedProviderStatusIconClass"
+              :subject="__('Price provider')"
+              :content="selectedProviderStatusTooltip"
+            ></info-popover>
           </span>
         </div>
       </div>
@@ -74,9 +71,12 @@
               :key="field.key"
               class="col-12"
             >
-              <label :for="fieldId(field.key)" class="form-label">
-                {{ field.schema.label || humanizeField(field.key) }}
-              </label>
+              <field-label
+                class="form-label"
+                :for="fieldId(field.key)"
+                :text="field.schema.label || humanizeField(field.key)"
+                :help="field.schema.helpText"
+              ></field-label>
               <input
                 :id="fieldId(field.key)"
                 v-model="selectedProviderSettings[field.key]"
@@ -84,9 +84,6 @@
                 class="form-control"
                 :required="isRequiredField(field.key)"
               />
-              <div v-if="field.schema.helpText" class="form-text">
-                {{ field.schema.helpText }}
-              </div>
             </div>
           </div>
 
@@ -116,12 +113,14 @@
 </template>
 
 <script>
-  import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
+  import { computed, onMounted, reactive, ref } from 'vue';
   import { __ } from '@/shared/lib/i18n';
 
   export default {
     name: 'InvestmentProviderForm',
+    components: { InfoPopover, FieldLabel },
     props: {
       providerOptions: {
         type: Object,
@@ -445,15 +444,8 @@
 
       onMounted(() => {
         initializeSettingsForProvider(selectedProvider.value);
-        initializeBootstrapTooltips();
         loadProviderAvailability();
       });
-
-      watch(selectedProviderStatusTooltip, async () => {
-        await nextTick();
-        initializeBootstrapTooltips();
-      });
-
       return {
         fieldId,
         fieldInputType,

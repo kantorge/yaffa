@@ -166,11 +166,11 @@ class TransactionApiController extends Controller
 
         // Get list of requested categories
         // Ensure, that child categories are loaded for all parents
-        $categories = $this->categoryService->getChildCategories($request);
+        $categories = $this->categoryService->getChildCategories($request->validated('categories') ?? []);
 
         // Get the account selection properties
-        $accountSelection = $request->query('accountSelection');
-        $accountEntity = $request->query('accountEntity');
+        $accountSelection = $request->validated('accountSelection');
+        $accountEntity = $request->validated('accountEntity');
 
         // Category/tag breakdown per item is only rendered by the account-show and
         // schedules-report tables (via processTransaction()'s transaction_items -> categories/tags
@@ -366,7 +366,7 @@ class TransactionApiController extends Controller
 
         // Get list of requested categories
         // This also ensures that child categories are loaded for all parents
-        $categories = $this->categoryService->getChildCategories($request);
+        $categories = $this->categoryService->getChildCategories($request->validated('categories') ?? []);
 
         // Get standard transactions matching any provided criteria
         $standardQuery = Transaction::where('user_id', $user->id)

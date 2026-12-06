@@ -34,7 +34,7 @@ The investment detail page (`resources/js/investments/show.js` → `components/d
 ## Project rules that apply to all parts
 - Sail prefix for all commands; rebuild assets (`sail npm run dev`) before UI testing; Pint + PHPStan before finishing PHP; ESLint for JS.
 - Vue Options API, no `<script setup>`; Bootstrap utilities first; handle loading/error/empty states; no new dependencies.
-- New/changed strings → update **every** `/lang/*.json` (en = source; raw translations of the others, remind the user a native speaker must review). See `.ai/docs/features/i18n/translation-process.md`.
+- New/changed strings → update **every** `/lang/*.json` (en = source; raw translations of the others, remind the user a native speaker must review).
 - New API controller action → add to the `abilities:read|write` `only:` list and to `tests/Feature/API/ApiAbilityEnforcementTest.php`.
 - Any `routes/web.php` change needs a matching `routes/breadcrumbs.php` entry (no web route changes planned).
 - New tests in Pest 5; run only the minimal affected tests, ask before the full suite.

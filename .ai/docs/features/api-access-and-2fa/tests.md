@@ -7,7 +7,7 @@
 | Token creation — unknown ability | `permissions.md` §Ability Scope Model | Value outside `ApiTokenAbility::values()` rejected with 422 | `ApiTokenRequest.php:29-31` | integration | existing |
 | Token creation — `expires_at` in the past | `flows.md` §1 step 3 | Rejected with 422 | `ApiTokenRequest.php:32-37` | integration | existing |
 | Token creation — `expires_at` beyond max lifetime | `flows.md` §1 step 3 / `variables.md` `API_TOKEN_MAX_LIFETIME_DAYS` | Rejected with 422 | `ApiTokenRequest.php:32-37` | integration | existing |
-| Token creation — no `expires_at` given | `variables.md`, SPECIFICATION.md §Token Lifecycle | Clamped to `now()+api_token_max_lifetime_days` | `ApiTokenServiceTest.php:40-55` | unit | existing |
+| Token creation — no `expires_at` given | `variables.md`, SPECIFICATION.md §Token Lifecycle | Clamped to the end of the day `now()+api_token_max_lifetime_days` falls on | `ApiTokenServiceTest.php:40-55` | unit | existing |
 | Token creation — `expires_at` beyond max, service layer | SPECIFICATION.md §Token Lifecycle | Clamped, not rejected, at the service layer (Form Request already blocks this at the HTTP layer — this pins the service's own defense-in-depth clamp) | `ApiTokenServiceTest.php:26-38` | unit | existing |
 | Token creation — empty abilities, service layer | `permissions.md` §Ability Scope Model | `InvalidArgumentException` | `ApiTokenServiceTest.php:16-24` | unit | existing |
 | Token revocation — owner | `flows.md` §2 | Row deleted, 204 | `ApiTokenApiControllerTest.php:99-108`, `ApiTokenServiceTest.php:73-82` | integration + unit | existing |

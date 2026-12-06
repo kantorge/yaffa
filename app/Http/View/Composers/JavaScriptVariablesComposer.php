@@ -4,6 +4,7 @@ namespace App\Http\View\Composers;
 
 use App\Enums\TransactionType;
 use App\Http\Traits\CurrencyTrait;
+use App\Services\InflationAdjustmentService;
 use Illuminate\Support\Facades\Auth;
 use Laracasts\Utilities\JavaScript\JavaScriptFacade;
 
@@ -21,6 +22,8 @@ class JavaScriptVariablesComposer
                 'config' => [
                     // This type of restriction is implemented primarily on server-side, but the UI can also adapt in some cases
                     'sandbox_mode' => config('yaffa.sandbox_mode'),
+                    // Server-side dates (e.g. token expiry) are interpreted in this timezone
+                    'timezone' => config('app.timezone'),
                     // Transaction types for frontend usage
                     'transactionTypes' => TransactionType::all(),
                     // Date presets for date range pickers
@@ -41,6 +44,8 @@ class JavaScriptVariablesComposer
                 'end_date' => $user->end_date,
                 'account_details_date_range' => $user->account_details_date_range,
                 'auto_merge_standard_transaction_items' => $user->auto_merge_standard_transaction_items,
+                // Yearly factors for showing past amounts in recent prices (null without recorded rates)
+                'inflation' => app(InflationAdjustmentService::class)->forUser($user),
             ];
         }
 

@@ -528,6 +528,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
      */
     public function test_account_balance_forecast_compounds_at_the_next_calendar_year_boundary(): void
     {
+        // Mid-year, so the horizon crosses exactly one year boundary.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         Carbon::useMonthsOverflow(false);
 
         /** @var User $user */
@@ -685,6 +687,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
      */
     public function test_account_balance_budget_compounds_at_the_next_calendar_year_boundary(): void
     {
+        // Mid-year, so the 14-month horizon crosses exactly one year boundary.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         Carbon::useMonthsOverflow(false);
 
         /** @var User $user */
@@ -724,7 +728,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
 
         $this->assertGreaterThan(0, $records->count());
         $records->each(function ($record) use ($budgetStart) {
-            $expectedMultiplier = $record->date->year > $budgetStart->year ? 1.1 : 1.0;
+            // Once per calendar-year boundary crossed (a run started in December reaches two of them)
+            $expectedMultiplier = 1.1 ** ($record->date->year - $budgetStart->year);
             $this->assertEqualsWithDelta(-100 * $expectedMultiplier, $record->amount->getAmount()->toFloat(), 0.001);
         });
 

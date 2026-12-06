@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDatesWithOffset;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -97,6 +98,8 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @property-read int|null $category_learning_count
  * @property-read Collection<int, GoogleDriveConfig> $googleDriveConfigs
  * @property-read int|null $google_drive_configs_count
+ * @property-read Collection<int, InflationRate> $inflationRates
+ * @property-read int|null $inflation_rates_count
  * @property-read Collection<int, InvestmentProviderConfig> $investmentProviderConfigs
  * @property-read int|null $investment_provider_configs_count
  * @property-read Collection<int, ReceivedMail> $receivedMails
@@ -114,6 +117,7 @@ class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoF
     use HasFactory;
     use HasFlags;
     use Notifiable;
+    use SerializesDatesWithOffset;
     use TwoFactorAuthentication;
 
     /**
@@ -268,6 +272,14 @@ class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoF
     public function aiHints(): HasMany
     {
         return $this->hasMany(AiHint::class);
+    }
+
+    /**
+     * @return HasMany<InflationRate, $this>
+     */
+    public function inflationRates(): HasMany
+    {
+        return $this->hasMany(InflationRate::class);
     }
 
     /**

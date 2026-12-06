@@ -115,6 +115,11 @@ Breadcrumbs::for('ai-hints.index', function (BreadcrumbTrail $trail) {
     $trail->push(__('AI hints'), route('ai-hints.index'));
 });
 
+Breadcrumbs::for('inflation-rates.index', function (BreadcrumbTrail $trail) {
+    $trail->parent('home');
+    $trail->push(__('Historical inflation rates'), route('inflation-rates.index'));
+});
+
 // Currency resource views (index, create, edit)
 Breadcrumbs::for('currencies.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');

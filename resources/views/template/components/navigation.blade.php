@@ -25,6 +25,11 @@
                 text="{{ __('Currencies') }}"
             />
             <x-nav-link
+                href="{{ route('inflation-rates.index') }}"
+                iconClasses="fa-solid fa-percent"
+                text="{{ __('Historical inflation rates') }}"
+            />
+            <x-nav-link
                 href="{{ route('account-groups.index') }}"
                 iconClasses="fa-solid fa-layer-group"
                 text="{{ __('Account groups') }}"

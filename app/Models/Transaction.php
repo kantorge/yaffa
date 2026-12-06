@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDatesWithOffset;
 use App\Casts\MoneyCast;
 use App\Enums\TransactionType as TransactionTypeEnum;
 use App\Http\Traits\CurrencyTrait;
@@ -99,6 +100,7 @@ class Transaction extends Model
     use Cloneable;
     use CurrencyTrait;
     use HasFactory;
+    use SerializesDatesWithOffset;
 
     protected $cloneable_relations = [
         'config',

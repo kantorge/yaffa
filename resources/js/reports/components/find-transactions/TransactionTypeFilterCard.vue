@@ -1,30 +1,25 @@
 <template>
   <div id="findTransactionsTypeCard" class="card mb-3">
-    <div class="card-header d-flex justify-content-between">
+    <div class="card-header">
       <div class="card-title">
         {{ __('Transaction type') }}
       </div>
-      <span
-        v-if="currentSelectedTypes.length === 0"
-        class="fa fa-info-circle text-info"
-        data-bs-toggle="tooltip"
-        data-bs-placement="right"
-        :title="
-          __(
-            'No type is selected, so transactions of all types will be searched.',
-          )
-        "
-      ></span>
     </div>
     <div class="card-body">
       <div id="find-transactions-type-tree-container" ref="tree"></div>
+      <div v-if="currentSelectedTypes.length === 0" class="form-text">
+        {{
+          __(
+            'No type is selected, so transactions of all types will be searched.',
+          )
+        }}
+      </div>
     </div>
   </div>
 </template>
 
 <script>
   import { __ } from '@/shared/lib/i18n';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
   import 'jstree/src/themes/default/style.css';
   import 'jstree';
 
@@ -134,9 +129,6 @@
       this.currentSelectedTypes = this.initialSelectedTypes;
       this.$emit('update', this.initialSelectedTypes);
       this.$emit('preset-ready', 'types');
-    },
-    updated() {
-      initializeBootstrapTooltips(this.$el);
     },
     beforeUnmount() {
       if ($(this.$refs.tree).jstree(true)) {

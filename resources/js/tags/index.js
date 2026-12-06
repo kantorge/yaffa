@@ -44,13 +44,6 @@ window.table = $(dataTableSelector).DataTable({
       title: __('Actions'),
       render: function (data) {
         return (
-          `<a
-                                class="btn btn-xs btn-success"
-                                href="${route('reports.transactions', { tags: [data] })}"
-                                title="${__('View associated transactions')}"
-                        >
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                        </a> ` +
           genericDataTablesActionButton(data, 'edit', 'tags.edit') +
           genericDataTablesActionButton(data, 'delete')
         );

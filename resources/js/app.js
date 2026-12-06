@@ -4,6 +4,7 @@ import { initializeDataTablesI18n } from '@/shared/lib/i18n/datatables';
 import { initializeSidebarVisibilityPersistence } from '@/shared/lib/ui/sidebarVisibilityPersistence';
 import { initializeColorMode } from '@/shared/lib/ui/colorMode';
 import { confirmAction } from '@/shared/lib/confirm';
+import { installHelpPopovers } from '@/shared/lib/help/popover';
 
 // One glob map for all .js files under resources/js
 // Exclude files that are statically imported to avoid redundant dynamic imports
@@ -18,7 +19,11 @@ const modules = import.meta.glob([
   '!./shared/lib/notifications/displayNotifications.js',
   '!./shared/lib/ui/colorMode.js',
   '!./shared/lib/ui/sidebarVisibilityPersistence.js',
+  '!./shared/lib/help/**/*.js',
 ]);
+
+// Delegated listeners on document: safe to install before the DOM is ready
+installHelpPopovers();
 
 const dataTablesI18nReady = initializeDataTablesI18n(
   window.YAFFA?.userSettings?.language || window.YAFFA?.language,
@@ -50,6 +55,7 @@ const routeMap = new Map([
   ['categories.merge.form', 'categories/merge'],
   ['currencies.index', 'currencies/index'],
   ['currency-rate.index', 'currency-rates/index'],
+  ['inflation-rates.index', 'inflation-rates/index'],
   ['investment-groups.index', 'investment-groups/index'],
   ['investments.index', 'investments/index'],
   ['investments.create', 'investments/form'],
@@ -65,7 +71,6 @@ const routeMap = new Map([
   ['import.index', 'import/index'],
   ['ai-documents.index', 'ai-documents/index'],
   ['ai-documents.show', 'ai-documents/show'],
-  ['register', 'auth/register'],
   ['login', 'auth/login'],
   ['tags.index', 'tags/index'],
   ['transaction-templates.index', 'transaction-templates/index'],

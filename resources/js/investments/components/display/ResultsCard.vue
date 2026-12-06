@@ -133,7 +133,11 @@
 <script>
   import { toFormattedCurrency, toFormattedNumber } from '@/shared/lib/i18n';
   import * as toastHelpers from '@/shared/lib/toast';
-  import { getTransactionTypeConfig } from '@/shared/lib/helpers';
+  import {
+    getTransactionTypeConfig,
+    parseIsoDate,
+    toIsoDateString,
+  } from '@/shared/lib/helpers';
   import { computeInvestmentReturn } from '@/investments/lib/investmentReturn';
 
   // The default/reset range starts at the earliest recorded transaction and always ends today -
@@ -174,12 +178,12 @@
       dateFromString: {
         get() {
           return this.internalDateFrom
-            ? this.internalDateFrom.toISOString().slice(0, 10)
+            ? toIsoDateString(this.internalDateFrom)
             : '';
         },
         set(val) {
           if (!val) return;
-          const d = new Date(val);
+          const d = parseIsoDate(val);
           // If the new date is after internalDateTo, revert to previous valid value and show warning
           if (this.internalDateTo && d > this.internalDateTo) {
             toastHelpers.showWarningToast(
@@ -190,8 +194,7 @@
             this.$nextTick(() => {
               // Find the input and set its value back to the valid one
               const input = this.$el.querySelector('input[type="date"]');
-              if (input)
-                input.value = this.internalDateFrom.toISOString().slice(0, 10);
+              if (input) input.value = toIsoDateString(this.internalDateFrom);
             });
             return;
           }
@@ -202,13 +205,13 @@
       dateToString: {
         get() {
           return this.internalDateTo
-            ? this.internalDateTo.toISOString().slice(0, 10)
+            ? toIsoDateString(this.internalDateTo)
             : '';
         },
         set(val) {
           if (!val) return;
 
-          const d = new Date(val);
+          const d = parseIsoDate(val);
           if (this.internalDateFrom && d < this.internalDateFrom) {
             toastHelpers.showWarningToast(
               this.__('The end date cannot be before the start date.'),
@@ -218,9 +221,7 @@
               // Find the second input and set its value back to the valid one
               const inputs = this.$el.querySelectorAll('input[type="date"]');
               if (inputs && inputs[1])
-                inputs[1].value = this.internalDateTo
-                  .toISOString()
-                  .slice(0, 10);
+                inputs[1].value = toIsoDateString(this.internalDateTo);
             });
             return;
           }

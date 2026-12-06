@@ -104,6 +104,12 @@
   import TransactionHistoryCard from './TransactionHistoryCard.vue';
   import PriceHistoryCard from './PriceHistoryCard.vue';
   import QuantityHistoryCard from './QuantityHistoryCard.vue';
+  import { parseIsoDate } from '@/shared/lib/helpers';
+
+  // Every calendar date on this page is a local-midnight Date (transactions, prices, the selected
+  // range), so the return calculation compares like with like in every browser timezone
+  const parsePriceDates = (prices) =>
+    prices.map((price) => ({ ...price, date: parseIsoDate(price.date) }));
 
   export default {
     components: {
@@ -161,11 +167,11 @@
       // Convert date strings to Date objects once
       this.processedTransactions = this.transactions.map((tx) => ({
         ...tx,
-        date: tx.date ? new Date(tx.date) : null,
+        date: parseIsoDate(tx.date),
       }));
 
       // Initialize processed prices from prop
-      this.processedPrices = this.prices || [];
+      this.processedPrices = parsePriceDates(this.prices || []);
 
       this.processedQuantities = this.localInvestment.quantities.map((qty) => ({
         ...qty,
@@ -198,9 +204,9 @@
     methods: {
       onSetDateRange({ type, date }) {
         if (type === 'from') {
-          this.dateFrom = new Date(date);
+          this.dateFrom = parseIsoDate(date);
         } else if (type === 'to') {
-          this.dateTo = new Date(date);
+          this.dateTo = parseIsoDate(date);
         }
       },
       /** Reflect the selected account in the page URL. */
@@ -248,13 +254,13 @@
           Object.assign(this.localInvestment, data.investment);
           this.processedTransactions = (data.transactions || []).map((tx) => ({
             ...tx,
-            date: tx.date ? new Date(tx.date) : null,
+            date: parseIsoDate(tx.date),
           }));
           if (data.accounts) {
             this.localAccounts = data.accounts;
           }
           if (data.prices) {
-            this.processedPrices = data.prices;
+            this.processedPrices = parsePriceDates(data.prices);
           }
           this.loadedAccountId = this.selectedAccountId;
           // The processedTransactions watcher recalculates processedQuantities

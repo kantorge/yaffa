@@ -29,18 +29,15 @@
               <div class="card-title">
                 {{ __('Settings') }}
               </div>
-              <span
-                class="fa fa-info-circle text-info"
-                data-bs-toggle="tooltip"
-                data-bs-placement="right"
-                :title="
+            </div>
+            <div class="card-body">
+              <div class="form-text mt-0 mb-2">
+                {{
                   __(
                     'These settings cannot be changed after saving the transaction.',
                   )
-                "
-              ></span>
-            </div>
-            <div class="card-body">
+                }}
+              </div>
               <div class="row">
                 <div class="col-9 btn-group">
                   <button
@@ -178,42 +175,11 @@
                   v-if="action === 'enter'"
                   class="col-12 col-sm-2 col-md-4 col-lg-2 mb-3 mb-sm-0 mb-md-3 mb-lg-0"
                 >
-                  <div class="form-check">
-                    <input
-                      id="checkbox-standard-catch-up-schedule"
-                      v-model="form.catch_up_schedule"
-                      class="form-check-input"
-                      type="checkbox"
-                      value="1"
-                    />
-                    <label
-                      class="form-check-label"
-                      for="checkbox-standard-catch-up-schedule"
-                    >
-                      {{ __('Skip to nearest future occurrence') }}
-                      <i
-                        class="fa fa-info-circle text-info"
-                        data-bs-toggle="tooltip"
-                        data-bs-placement="top"
-                        :title="
-                          __(
-                            'Instead of the next date, also advances the schedule past any other occurrences still due, so its next occurrence is today or later.',
-                          )
-                        "
-                      ></i>
-                      <i
-                        v-if="catchUpMayCloseSchedule"
-                        class="fa fa-triangle-exclamation text-warning ms-1"
-                        data-bs-toggle="tooltip"
-                        data-bs-placement="top"
-                        :title="
-                          __(
-                            'May close this schedule if no occurrences remain.',
-                          )
-                        "
-                      ></i>
-                    </label>
-                  </div>
+                  <catch-up-schedule-option
+                    id="checkbox-standard-catch-up-schedule"
+                    v-model="form.catch_up_schedule"
+                    :may-close="catchUpMayCloseSchedule"
+                  ></catch-up-schedule-option>
                 </div>
                 <div
                   class="col-12 col-sm-6 col-md-12 col-lg-6 col-sm-6 mb-0"
@@ -682,6 +648,7 @@
 </template>
 
 <script>
+  import CatchUpScheduleOption from './CatchUpScheduleOption.vue';
   import { RRule } from 'rrule';
   import {
     processTransaction,
@@ -734,6 +701,7 @@
 
   export default {
     components: {
+      CatchUpScheduleOption,
       TemplateFields,
       TransactionItemContainer,
       TransactionSchedule,
@@ -1197,13 +1165,6 @@
       // On change of new schedule start date, adjust original schedule end date to previous day
       'form.schedule_config.start_date': function (newDate) {
         this.syncScheduleStartDate(newDate);
-      },
-
-      // The catch-up warning icon is only rendered when this is true (v-if), so a
-      // newly-mounted icon needs its own tooltip initialization - the one in
-      // mounted() only covers icons already in the DOM at that point.
-      catchUpMayCloseSchedule() {
-        this.$nextTick(() => initializeBootstrapTooltips(this.$el));
       },
 
       transaction(transaction) {
