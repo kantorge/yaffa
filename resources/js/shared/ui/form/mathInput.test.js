@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import Decimal from 'decimal.js';
 import { evaluate as evaluateFull } from 'mathjs';
 import { evaluate as evaluateNumber } from 'mathjs/number';
+import { evaluateAmount } from './evaluateAmount.js';
 
 // MathInput.vue uses the number-only build of mathjs (about 100 KB gzipped smaller). Its result goes
 // through the same steps as in MathInput: undefined -> null, then Decimal cleanup; anything else is
@@ -129,5 +130,24 @@ test('differs from the full build only for units, big numbers, matrices and comp
   for (const [input, [full, number]] of Object.entries(differences)) {
     assert.deepStrictEqual(outcome(evaluateFull, input), full, input);
     assert.deepStrictEqual(outcome(evaluateNumber, input), number, input);
+  }
+});
+
+test('MathInput rejects results that are not a number, so the field keeps its previous value', () => {
+  assert.deepStrictEqual(evaluateAmount('sqrt(16)'), {
+    amount: 4,
+    rounded: false,
+  });
+  assert.deepStrictEqual(evaluateAmount('19.99*3'), {
+    amount: 59.97,
+    rounded: false,
+  });
+  assert.deepStrictEqual(evaluateAmount('1.123456789012'), {
+    amount: 1.123456789,
+    rounded: true,
+  });
+  assert.deepStrictEqual(evaluateAmount(''), { amount: null, rounded: false });
+  for (const input of ['sqrt(-1)', '0/0', 'abc']) {
+    assert.throws(() => evaluateAmount(input), input);
   }
 });

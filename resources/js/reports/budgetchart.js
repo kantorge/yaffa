@@ -358,17 +358,16 @@ const chartReady = loadAmCharts().then((amCharts) => {
 // Set AmCharts zoom in functionality for button (set up once; dateAxis is module-level)
 const btnZoomIn = document.getElementById('btnZoomIn');
 if (btnZoomIn) {
-  btnZoomIn.addEventListener('click', function () {
-    if (!dateAxis) {
-      return;
-    }
-    // Zoom to current month +/- 13 months
-    const currentDate = new Date();
-    dateAxis.zoomToDates(
-      new Date(currentDate.setMonth(currentDate.getMonth() - 13)),
-      new Date(currentDate.setMonth(currentDate.getMonth() + 26)),
-    );
-  });
+  btnZoomIn.addEventListener('click', () =>
+    chartReady.then(() => {
+      // Zoom to current month +/- 13 months
+      const currentDate = new Date();
+      dateAxis.zoomToDates(
+        new Date(currentDate.setMonth(currentDate.getMonth() - 13)),
+        new Date(currentDate.setMonth(currentDate.getMonth() + 26)),
+      );
+    }),
+  );
 }
 
 let rawData = [];

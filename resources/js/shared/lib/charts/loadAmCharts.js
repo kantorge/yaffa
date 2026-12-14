@@ -17,13 +17,19 @@ export function loadAmCharts() {
     import('@amcharts/amcharts4/themes/animated'),
     import('@amcharts/amcharts4/themes/dark'),
     import('@amcharts/amcharts4/themes/kelly'),
-  ]).then(([am4core, am4charts, animated, dark, kelly]) => ({
-    am4core,
-    am4charts,
-    am4themes_animated: animated.default,
-    am4themes_dark: dark.default,
-    am4themes_kelly: kelly.default,
-  }));
+  ])
+    .then(([am4core, am4charts, animated, dark, kelly]) => ({
+      am4core,
+      am4charts,
+      am4themes_animated: animated.default,
+      am4themes_dark: dark.default,
+      am4themes_kelly: kelly.default,
+    }))
+    .catch((error) => {
+      // A failed chunk download is not cached: the next caller tries again
+      loading = null;
+      throw error;
+    });
 
   return loading;
 }

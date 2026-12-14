@@ -74,15 +74,17 @@
         return;
       }
 
-      if (!this.hasData) return;
-
-      this.createChart();
+      // Registered even without data: the prices watcher creates the chart when data arrives
       this._colorModeHandler = () => {
         if (!this.hasData) return;
         if (this.chart) this.chart.dispose();
         this.createChart();
       };
       document.addEventListener(COLOR_MODE_EVENT, this._colorModeHandler);
+
+      if (!this.hasData) return;
+
+      this.createChart();
     },
     beforeUnmount() {
       document.removeEventListener(COLOR_MODE_EVENT, this._colorModeHandler);

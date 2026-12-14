@@ -92,6 +92,11 @@ ${__('Estimated end value')}: {formatted_value}`;
 }
 
 function filterData() {
+  // Filters changed before the chart was created
+  if (!chart) {
+    return;
+  }
+
   const filterActive = document.querySelector(
     'input[name="table_filter_active"]:checked',
   ).value;
