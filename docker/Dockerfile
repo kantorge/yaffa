@@ -5,6 +5,8 @@ WORKDIR /app
 
 COPY package.json package-lock.json vite.config.js ./
 COPY resources ./resources
+# vite.config.js builds the translation scripts from lang/*.json
+COPY lang ./lang
 COPY public ./public
 
 RUN npm ci
