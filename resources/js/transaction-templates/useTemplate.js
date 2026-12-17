@@ -1,9 +1,7 @@
 import { __ } from '@/shared/lib/i18n';
 import * as toastHelpers from '@/shared/lib/toast';
 import { toIsoDateString } from '@/shared/lib/helpers';
-
-// Same limit as for AI drafts: longer item lists do not fit in the modal
-const MAX_ITEMS_IN_MODAL = 3;
+import { MAX_ITEMS_IN_MODAL } from '@/ai-documents/lib/openFinalizeForm';
 
 function openStandalone(draft, templateId) {
   const csrfToken =

@@ -27,7 +27,7 @@ A template is a saved, partial transaction **without a date**. Using one opens t
 ## Frontend
 
 - `TransactionFormStandard/Investment.vue` get an action `template` through the `transaction-templates/templateForm.js` mixin: no date, reconciled, schedule or *action after saving*; a `TemplateFields.vue` card (name, featured, stale-reference notices); submit serializes **only the filled fields** to a v2 draft and POSTs/PATCHes the template API. There is no required-field client validation to switch off: the transaction form relies on server validation.
-- **Using a template:** `transaction-templates/useTemplate.js` loads the template and dispatches `initiateCreateFromDraft` with `detail.templateId`. The modal passes it on as `transaction_template_id` and focuses the first empty required field. Templates with more than 3 items, and every *use* from the list page (which has no modal), POST to `transactions.createFromDraft` instead.
+- **Using a template:** `transaction-templates/useTemplate.js` loads the template and dispatches `initiateCreateFromDraft` with `detail.templateId`. The modal passes it on as `transaction_template_id` and focuses the first empty required field. Templates with more than 5 items (the AI draft limit, `MAX_ITEMS_IN_MODAL`), and every *use* from the list page (which has no modal), POST to `transactions.createFromDraft` instead.
 - Dashboard widget `widgets/TransactionTemplates.vue` (up to 6 featured), list page `resources/js/transaction-templates/index.js`, *Save as template* in `ActionButtonBar.vue` and the shared `TransactionTable` action buttons.
 
 ## Rules worth remembering
