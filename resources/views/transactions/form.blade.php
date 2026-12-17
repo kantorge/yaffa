@@ -1,5 +1,7 @@
 @extends('template.layouts.page')
 
+@section('page_module', 'transactions/' . $type)
+
 @section('title_postfix', __('Transaction'))
 
 @section('content_container_classes', 'container-fluid')

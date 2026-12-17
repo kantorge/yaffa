@@ -8,8 +8,8 @@
  * @param {Function} fetcher - returns a Promise resolving to the parsed JSON response.
  * @param {Object} callbacks
  * @param {Function} callbacks.onBusy - called with the busy message on each busy response.
- * @param {Function} callbacks.onReady - called with the response data once it is not busy.
- * @param {Function} [callbacks.onError] - called with the error on fetch/network failure.
+ * @param {Function} callbacks.onReady - called with the response data once it is not busy; may return a Promise.
+ * @param {Function} [callbacks.onError] - called with the error on fetch/network failure, or when onReady throws or rejects.
  * @param {number} [initialInterval=5000] - delay in ms before the first retry; doubles after each subsequent busy response.
  * @returns {Function} cancel - stops any pending retry.
  */
@@ -33,7 +33,8 @@ export function pollUntilReady(
           return;
         }
 
-        onReady(data);
+        // Returned, so a rejected promise from onReady also reaches onError
+        return onReady(data);
       })
       .catch((error) => {
         if (onError) {

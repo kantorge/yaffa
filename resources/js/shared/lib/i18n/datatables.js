@@ -1,15 +1,11 @@
+import { dataTablesLanguages } from '@/page-modules.json';
+
+// Keyed by file name; the language → file map is shared with the server's preload tags
 const dataTablesLocaleLoaders = {
-  en_GB: () => import('datatables.net-plugins/i18n/en-GB.mjs'),
-  fr_FR: () => import('datatables.net-plugins/i18n/fr-FR.mjs'),
+  'en-GB': () => import('datatables.net-plugins/i18n/en-GB.mjs'),
+  'fr-FR': () => import('datatables.net-plugins/i18n/fr-FR.mjs'),
   hu: () => import('datatables.net-plugins/i18n/hu.mjs'),
   pl: () => import('datatables.net-plugins/i18n/pl.mjs'),
-};
-
-const dataTablesLanguageFallbackLocales = {
-  en: 'en_GB',
-  fr: 'fr_FR',
-  hu: 'hu',
-  pl: 'pl',
 };
 
 export function resolveDataTablesLocaleCandidates(language) {
@@ -17,8 +13,8 @@ export function resolveDataTablesLocaleCandidates(language) {
     typeof language === 'string' ? language.toLowerCase() : null;
 
   return [
-    dataTablesLanguageFallbackLocales[normalizedLanguage],
-    dataTablesLanguageFallbackLocales.en,
+    dataTablesLanguages[normalizedLanguage],
+    dataTablesLanguages.en,
   ].filter(
     (candidate, index, list) => candidate && list.indexOf(candidate) === index,
   );
