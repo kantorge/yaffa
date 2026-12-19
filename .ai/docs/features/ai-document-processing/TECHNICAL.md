@@ -195,22 +195,19 @@ This file contains the implementation-oriented material extracted from the main 
     - `SendAiDocumentProcessingFailedNotification` - Queued listener for failure emails with error details
     - Google Drive import success and failure notifications are sent directly from `ProcessGoogleDriveConfigJob` using user notifications, not AI-document events
   - **Notification Details:**
-    - **Processing success (ready for review)**
+    - **Privacy rule for all AI document and import emails:** no amount, payee, account, file name or raw error text. Emails name the document kind, how it arrived (`AiDocumentSource::label()`), the date it arrived and the transaction type, and say what to do. Everything else is on the linked page. Shared details list: `resources/views/emails/partials/ai-document-details.blade.php`
+    - **Processing success (ready for review or auto-recorded)**
       - Mailable: `App\Mail\AiDocumentProcessed`
-      - Subject: "Document processed - Review your transaction"
-      - Content: Document ID, source type, extracted amount/payee, link to review page
+      - Subject: "A document is waiting for your review" / "A transaction was recorded for you to check"
+      - Content: details list; for review, why it needs the person, mapped from `processed_transaction_data.auto_record.failed_gate` (or a `conflicts_with` origin) to a fixed sentence per gate (the gate's own reason text names the payee, so it is never used); a button to the document; when more than one document is waiting for the same action, the total and a link to the list filtered by `status=ready_for_review` or `review=auto-recorded`
       - View: `resources/views/emails/ai-document-processed.blade.php`
-    - **Processing failure (AI error, after depleting retries)**
+    - **Dismissed as not financial**
+      - Mailable: `App\Mail\AiDocumentDismissedNonFinancial`; details list, "no action needed", a button to the document to reprocess it if wrong
+    - **Processing failure (after depleting retries)**
       - Mailable: `App\Mail\AiDocumentProcessingFailed`
-      - Subject: "Document processing failed"
-      - Content: Document ID, error type (auth/quota/model/network/ocr_unavailable), suggested action, link to AI config settings
+      - Subject: "A document could not be processed"
+      - Content: details list and one next step for the error category, classified from the error message with the same patterns `AiProcessingJob` uses to stop retrying: `credentials` (adds an AI settings button), `limit`, `other`. The raw message stays in the log only, because provider errors can quote the document
       - View: `resources/views/emails/ai-document-processing-failed.blade.php`
-      - **OCR Unavailable Error:** If document contains images but neither Tesseract nor Vision AI is available/enabled:
-        - Error type: `ocr_unavailable`
-        - Suggested actions:
-          - Enable Tesseract OCR (see Docker setup instructions)
-          - Enable Vision AI in AI Provider settings (requires vision-capable model like gpt-5.6-terra or gemini-1.5-pro)
-          - Upload text-based PDF instead of images
     - **Old unprocessed documents reminder (retention cleanup)**
       - Mailable: `App\Mail\AiDocumentsAwaitingAction`, sent from `CleanupOldAiDocuments` (not via an event)
       - Subject: "Old AI documents are waiting for you"
@@ -221,7 +218,10 @@ This file contains the implementation-oriented material extracted from the main 
       - Sent from `ProcessGoogleDriveConfigJob` via user notifications
       - Success path uses `GoogleDriveImportSuccess`
       - Failure path uses `GoogleDriveImportFailed`
-      - On authentication or permission failures, the configuration is disabled before the failure notification is sent
+      - On authentication or permission failures, the configuration is disabled before the failure notification is sent; the failure mail then says the import was turned off, otherwise that it will be retried. The raw error is shown only on the Google Drive settings page (`last_error`)
+      - The success mail lists only non-zero skip counts and the number of files that could not be removed from the folder, not their names
+    - All of these are sent in the user's `language`: mailables via `Mail::to()->locale()`, notifications through `User::preferredLocale()`
+    - To look at them: `vendor/bin/sail artisan app:mail:preview hu` (`App\Console\Commands\PreviewMails`) sends every variant to the local MailHog with sample data that is rolled back. It refuses to run outside a local environment that sends to MailHog. Add new AI document or import mails to it
 
 ## Frontend Scope (Vue + Bootstrap)
 

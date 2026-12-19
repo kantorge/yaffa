@@ -27,7 +27,6 @@ class GoogleDriveImportFailed extends Notification
             ->markdown('emails.google-drive-import-failed', [
                 'user' => $notifiable,
                 'config' => $this->config,
-                'error' => $this->error,
             ]);
     }
 }

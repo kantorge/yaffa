@@ -2,14 +2,15 @@
 
 {{ __('mail.common.greeting', ['name' => $user->name]) }}
 
-{{ __('mail.google_drive_import_failed.intro') }}
+{{ $config->folder_name ? __('mail.google_drive_import_failed.intro', ['folder' => $config->folder_name]) : __('mail.google_drive_import_failed.intro_unnamed_folder', ['url' => 'https://drive.google.com/drive/folders/' . rawurlencode($config->folder_id)]) }}
 
-**{{ __('mail.labels.reason') }}**
-{{ __('mail.google_drive_import_failed.error', ['error' => $error]) }}
+@if($config->enabled)
+{{ __('mail.google_drive_import_failed.will_retry', ['count' => (int) $config->error_count]) }}
+@else
+{{ __('mail.google_drive_import_failed.disabled') }}
+@endif
 
-**{{ __('mail.ai_document_processing_failed.document_details') }}**
-- {{ $config->folder_name ? __('mail.google_drive_import_failed.folder', ['folder' => $config->folder_name]).' ('.$config->folder_id.')' : $config->folder_id }}
-- {{ __('mail.google_drive_import_failed.error_count', ['count' => (int) $config->error_count]) }}
+{{ __('mail.google_drive_import_failed.details_hint') }}
 
 @component('mail::button', ['url' => route('user.ai-settings')])
 {{ __('mail.google_drive_import_failed.button_open_settings') }}
