@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\SerializesDatesWithOffset;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -110,7 +111,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  */
 #[Fillable('name', 'email', 'password', 'language', 'locale', 'start_date', 'end_date', 'account_details_date_range', 'auto_merge_standard_transaction_items')]
 #[Hidden('password', 'remember_token')]
-class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoFactorAuthenticatable
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, Onboardable, TwoFactorAuthenticatable
 {
     use GetsOnboarded;
     use HasApiTokens;
@@ -304,5 +305,13 @@ class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoF
     public function investmentProviderConfigs(): HasMany
     {
         return $this->hasMany(InvestmentProviderConfig::class);
+    }
+
+    /**
+     * Notifications sent with notify() are rendered in the person's language.
+     */
+    public function preferredLocale(): string
+    {
+        return $this->language;
     }
 }

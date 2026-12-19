@@ -1966,5 +1966,6 @@
     "Time interval": "Intervalle de temps",
     "Search tables": "Rechercher dans les tableaux",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "Les filtres ont changé depuis le dernier chargement des données - rechargez pour voir la sélection actuelle.",
-    "Error while saving inflation rate": "Erreur lors de l'enregistrement du taux d'inflation"
+    "Error while saving inflation rate": "Erreur lors de l'enregistrement du taux d'inflation",
+    "All rights reserved.": "Tous droits réservés."
 }

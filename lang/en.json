@@ -1966,5 +1966,6 @@
     "Time interval": "Time interval",
     "Search tables": "Search tables",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "Filters have changed since the data was last loaded - reload to see the current selection.",
-    "Error while saving inflation rate": "Error while saving inflation rate"
+    "Error while saving inflation rate": "Error while saving inflation rate",
+    "All rights reserved.": "All rights reserved."
 }

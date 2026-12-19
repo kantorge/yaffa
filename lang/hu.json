@@ -1966,5 +1966,6 @@
     "Time interval": "Időintervallum",
     "Search tables": "Keresés a táblázatokban",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "A szűrők megváltoztak az adatok legutóbbi betöltése óta - töltse be újra az aktuális kiválasztás megtekintéséhez.",
-    "Error while saving inflation rate": "Hiba az inflációs ráta mentésekor"
+    "Error while saving inflation rate": "Hiba az inflációs ráta mentésekor",
+    "All rights reserved.": "Minden jog fenntartva."
 }

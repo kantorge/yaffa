@@ -1968,5 +1968,6 @@
     "Time interval": "Przedział czasu",
     "Search tables": "Szukaj w tabelach",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "Filtry zmieniły się od ostatniego wczytania danych - wczytaj ponownie, aby zobaczyć bieżący wybór.",
-    "Error while saving inflation rate": "Błąd podczas zapisywania stopy inflacji"
+    "Error while saving inflation rate": "Błąd podczas zapisywania stopy inflacji",
+    "All rights reserved.": "Wszelkie prawa zastrzeżone."
 }
