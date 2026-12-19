@@ -4,25 +4,18 @@
 
 {{ __('mail.google_drive_import_success.intro') }}
 
-**{{ __('mail.ai_document_processed.what_happened') }}**
-- {{ $config->folder_name ? __('mail.google_drive_import_success.folder', ['folder' => $config->folder_name]).' ('.$config->folder_id.')' : $config->folder_id }}
+- {{ $config->folder_name ? __('mail.google_drive_import_success.folder', ['folder' => $config->folder_name]) : __('mail.google_drive_import_success.folder_unnamed', ['url' => 'https://drive.google.com/drive/folders/' . rawurlencode($config->folder_id)]) }}
 - {{ __('mail.google_drive_import_success.imported', ['count' => $stats['imported']]) }}
-- {{ __('mail.google_drive_import_success.skipped_existing', ['count' => $stats['skipped_existing']]) }}
-- {{ __('mail.google_drive_import_success.skipped_unsupported', ['count' => $stats['skipped_unsupported']]) }}
-- {{ __('mail.google_drive_import_success.skipped_too_large', ['count' => $stats['skipped_too_large']]) }}
-- {{ __('mail.google_drive_import_success.failed_downloads', ['count' => $stats['failed_downloads']]) }}
-
-@if(!empty($stats['disposition_failures']))
-**{{ __('mail.google_drive_import_success.disposition_warning') }}**
-@foreach($stats['disposition_failures'] as $failure)
-@php
-    $reasonText = collect($failure['reasons'] ?? [])
-        ->map(fn ($reason, $key) => is_string($key) ? $key.': '.$reason : $reason)
-        ->filter(fn ($reason) => filled($reason))
-        ->implode(', ');
-@endphp
-- {{ $failure['file'] }}@if($reasonText !== '') ({{ $reasonText }})@endif
+@foreach(['skipped_existing', 'skipped_unsupported', 'skipped_too_large', 'failed_downloads'] as $stat)
+@if(!empty($stats[$stat]))
+- {{ Lang::get('mail.google_drive_import_success.' . $stat, ['count' => $stats[$stat]]) }}
+@endif
 @endforeach
+
+{{ __($aiEnabled ? 'mail.google_drive_import_success.next_action_text' : 'mail.google_drive_import_success.next_action_text_ai_disabled') }}
+
+@if(!empty($stats['cleanup_failures']))
+{{ __('mail.google_drive_import_success.disposition_warning', ['count' => $stats['cleanup_failures']]) }}
 {{ __('mail.google_drive_import_success.disposition_warning_detail') }}
 @endif
 

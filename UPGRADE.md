@@ -14,6 +14,11 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### AI document and Google Drive import emails
+
+- **Source code users: run `php artisan view:clear` after upgrading.** The email templates changed, and without this Laravel can keep sending the old plain-text version of an email next to the new HTML one. The Docker image clears this cache on every start, so Docker users have nothing to do.
+- Emails sent to a user as notifications, including password reset and Google Drive import emails, now use the language set in the user's profile instead of the app's default language.
+
 ### Dates in JSON keep the app timezone
 
 If `APP_TIMEZONE` is not `UTC`, dates in API responses and in the data passed to the pages now keep the app timezone and its UTC offset (`2024-01-01T00:00:00.000000+01:00`) instead of being converted to UTC (`2023-12-31T23:00:00.000000Z`). This fixes dates shown a day early in every timezone ahead of UTC, for example transaction dates and the months of the budget chart. The moment in time is unchanged, so ISO 8601 parsers get the same value. With `APP_TIMEZONE=UTC` (the default) the output is unchanged.
