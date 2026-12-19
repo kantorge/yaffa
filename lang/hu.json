@@ -1376,6 +1376,8 @@
     "user.googleDriveSettings.fields.jsonKeyFile.label": "JSON kulcsfájl feltöltése",
     "user.googleDriveSettings.fields.jsonKeyFile.uploadInfo": "Válaszd ki a letöltött GCP szolgáltatásfiók JSON kulcsfájlt. A tartalma helyben, a böngésződben lesz beolvasva, és az alábbi mezőbe kerül beillesztésre — a fájl nem kerül közvetlenül elküldésre a szervernek. Ezt a lépést ki is hagyhatod, és manuálisan is beillesztheted a JSON-t.",
     "user.googleDriveSettings.fields.lastError.label": "Utolsó hiba",
+    "user.googleDriveSettings.fields.cleanupFailures.label": "A mappában maradt fájlok",
+    "user.googleDriveSettings.fields.cleanupFailures.help": "Ezeket a fájlokat importáltuk, de nem sikerült eltávolítani őket az import mappából. Helyezd át vagy töröld őket a Google Drive-ban. A lista akkor frissül, amikor erről az oldalról indítasz szinkronizálást.",
     "user.googleDriveSettings.fields.lastSync.label": "Utolsó szinkronizálás",
     "user.googleDriveSettings.fields.processedFolderId.label": "Feldolgozott mappa azonosító",
     "user.googleDriveSettings.fields.processedFolderId.placeholder": "Add meg a feldolgozott fájlok Google Drive mappaazonosítóját. A teljes mappa URL-t is beillesztheted.",
@@ -1966,5 +1968,6 @@
     "Time interval": "Időintervallum",
     "Search tables": "Keresés a táblázatokban",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "A szűrők megváltoztak az adatok legutóbbi betöltése óta - töltse be újra az aktuális kiválasztás megtekintéséhez.",
-    "Error while saving inflation rate": "Hiba az inflációs ráta mentésekor"
+    "Error while saving inflation rate": "Hiba az inflációs ráta mentésekor",
+    "All rights reserved.": "Minden jog fenntartva."
 }

@@ -127,6 +127,7 @@ class GoogleDriveConfigApiControllerTest extends TestCase
             'last_sync_at',
             'last_error',
             'error_count',
+            'cleanup_failures',
             'created_at',
             'updated_at',
         ]);

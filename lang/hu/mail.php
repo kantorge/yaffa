@@ -2,35 +2,44 @@
 
 return [
     "ai_document_processed" => [
-        "button_open_documents" => "AI dokumentumok megnyitása",
+        "button_check_transaction" => "Tranzakció ellenőrzése",
+        "button_open_waiting" => "Lista megnyitása",
         "button_review_document" => "Dokumentum ellenőrzése",
-        "extracted_summary" => "Kinyert összefoglaló",
-        "intro" => "Az AI dokumentum feldolgozása elkészült, ellenőrzésre kész.",
-        "next_action_text" => "Ellenőrizd a kinyert adatokat, szükség esetén módosítsd, majd véglegesítsd a tranzakciót.",
-        "next_action_title" => "Következő lépés",
-        "intro_auto_recorded" => "Az AI dokumentumodat automatikusan tranzakcióként rögzítettük.",
-        "next_action_text_auto_recorded" => "Ellenőrizd a tranzakciót az AI dokumentumok Ellenőrzés szűrőjével, javítsd, ami nem stimmel, majd jelöld ellenőrzöttnek.",
-        "subject_auto_recorded" => "Dokumentum automatikusan rögzítve",
-        "subject" => "Dokumentum feldolgozva - ellenőrzésre kész",
-        "what_happened" => "Mi történt"
+        "intro" => "Egy általad beküldött dokumentumot feldolgoztunk, és egy tranzakciótervezet vár rá, hogy ellenőrizd és véglegesítsd.",
+        "intro_auto_recorded" => "Egy általad beküldött dokumentumot automatikusan tranzakcióként rögzítettünk. Nézd meg gyorsan, hogy minden stimmel-e, majd jelöld ellenőrzöttnek.",
+        "review_reasons" => [
+            "account" => "A számlát nem sikerült egyértelműen azonosítani.",
+            "amount" => "Az összeg eltér az ennél a partnernél megszokott tartománytól.",
+            "conflict" => "A tételei eltérnek egy már automatikusan rögzített tranzakcióétól.",
+            "duplicates" => "Már létezik hasonló tranzakció vagy dokumentum.",
+            "extraction" => "A dokumentum néhány adatát meg kell erősítened.",
+            "history" => "Ezzel a partnerrel még nincs elég előzmény az automatikus rögzítéshez.",
+            "payee" => "A partnert nem sikerült egyik meglévő partneredhez sem párosítani.",
+            "policy" => "Ennél a partnernél ki van kapcsolva az automatikus rögzítés."
+        ],
+        "subject" => "Egy dokumentum ellenőrzésre vár",
+        "subject_auto_recorded" => "Automatikusan rögzített tranzakció ellenőrzésre vár",
+        "waiting_count" => "Összesen :count dokumentum vár ellenőrzésre.",
+        "waiting_count_auto_recorded" => "Összesen :count automatikusan rögzített tranzakció vár ellenőrzésre.",
+        "why_review" => "Miért van rád szükség"
     ],
     "ai_document_dismissed_non_financial" => [
         "button_open_document" => "Dokumentum megnyitása",
-        "button_open_dismissed" => "Elvetett dokumentumok megnyitása",
-        "intro" => "Az AI dokumentumodat automatikusan elvetettük.",
-        "next_action_text" => "Nem pénzügyi dokumentumként ismertük fel, ezért nem rögzítettünk semmit. Ha tévedtünk, nyisd meg az elvetett dokumentumokat, és dolgozd fel újra.",
-        "subject" => "AI dokumentum elvetve - nem pénzügyi"
+        "intro" => "Egy általad beküldött dokumentum nem tűnt pénzügyi bizonylatnak (például belépési kód vagy hírlevél), ezért félretettük, és nem rögzítettünk semmit.",
+        "next_action_text" => "Nincs teendőd. Ha mégis tranzakciót tartalmaz, nyisd meg, és dolgozd fel újra.",
+        "subject" => "Egy dokumentumot nem pénzügyiként félretettünk"
     ],
     "ai_document_processing_failed" => [
         "button_open_settings" => "AI beállítások megnyitása",
-        "button_review_reprocess" => "Ellenőrzés és újrafeldolgozás",
-        "document_details" => "Dokumentum részletei",
-        "fallback_reason" => "Ismeretlen hiba történt a feldolgozás során.",
-        "intro" => "Az AI dokumentum feldolgozása nem sikerült.",
-        "next_action_text" => "Nyisd meg a dokumentumot, szükség esetén módosítsd az egyéni promptot, majd indítsd újra a feldolgozást.",
-        "next_action_title" => "Következő lépés",
-        "settings_hint" => "Ha a hiba továbbra is fennáll, ellenőrizd az AI modell és a szolgáltatói hitelesítő adatok beállítását.",
-        "subject" => "A dokumentum feldolgozása sikertelen"
+        "button_review_reprocess" => "Megnyitás és újrafeldolgozás",
+        "intro" => "Egy általad beküldött dokumentumot nem sikerült feldolgozni, ezért nem készült tervezet.",
+        "reasons" => [
+            "credentials" => "Az AI szolgáltató elutasította a kérést. Ellenőrizd a szolgáltatót, a modellt és a hitelesítő adatokat az AI beállításokban, majd dolgozd fel újra a dokumentumot.",
+            "limit" => "Elérted az AI szolgáltató használati vagy sebességkorlátját. Várj egy kicsit, vagy ellenőrizd az előfizetésedet a szolgáltatónál, majd dolgozd fel újra a dokumentumot.",
+            "other" => "A dokumentumot nem sikerült beolvasni, vagy az AI válasza nem volt használható. Dolgozd fel újra; gyakran segít egy rövid egyéni prompt a dokumentumról."
+        ],
+        "subject" => "Egy dokumentumot nem sikerült feldolgozni",
+        "what_to_do" => "Teendő"
     ],
     "ai_documents_awaiting_action" => [
         "button_review_documents" => "Feldolgozatlan dokumentumok megtekintése",
@@ -40,44 +49,47 @@ return [
     ],
     "common" => [
         "greeting" => "Kedves :name,",
-        "na" => "N/A",
         "thanks" => "Köszönettel,"
     ],
+    "document_kinds" => [
+        "bank_notification" => "Banki értesítő",
+        "invoice" => "Számla",
+        "other" => "Egyéb dokumentum",
+        "other_financial" => "Egyéb pénzügyi dokumentum",
+        "other_non_financial" => "Nem pénzügyi",
+        "receipt" => "Nyugta"
+    ],
     "google_drive_import_failed" => [
-        "button_open_settings" => "Profilbeállítások megnyitása",
-        "error" => "Hiba: :error",
-        "error_count" => "Egymást követő hibák száma: :count",
-        "folder" => "Mappa: :folder",
-        "intro" => "A Google Drive importálási folyamat sikertelen volt.",
-        "subject" => "Google Drive import sikertelen"
+        "button_open_settings" => "Google Drive beállítások megnyitása",
+        "details_hint" => "A legutóbbi hiba a következő sikeres importálásig látható a Google Drive beállításaidban.",
+        "disabled" => "A mappához való hozzáférést megtagadták, ezért az importálást kikapcsoltuk. Ellenőrizd, hogy a mappa meg van-e osztva a szolgáltatásfiókkal, majd kapcsold vissza az importálást.",
+        "intro" => "A(z) „:folder” Google Drive mappából történő importálás sikertelen volt.",
+        "intro_unnamed_folder" => "[A Google Drive mappádból](:url) történő importálás sikertelen volt.",
+        "restart_manual" => "Ezt a szinkronizálást kézzel indítottad. Ha az automatikus újrapróbálások után is sikertelen, indítsd el újra a Google Drive beállításokból: az ütemezett importálás kihagyhat olyan régebbi fájlokat, amelyeket ez a szinkronizálás feldolgozott volna.",
+        "subject" => "Google Drive import sikertelen",
+        "will_retry" => "A következő ütemezett futáskor automatikusan újrapróbáljuk. Egymást követő hibák eddig: :count."
     ],
     "google_drive_import_success" => [
         "button_open_documents" => "AI dokumentumok megnyitása",
+        "disposition_warning" => ":count importált fájlt nem sikerült eltávolítani az import mappából.",
+        "disposition_warning_detail" => "A fájlok importálása sikeresen megtörtént. A Google Drive beállításaidban megtalálod a listájukat, így te magad áthelyezheted vagy törölheted őket a mappából.",
         "failed_downloads" => "Letöltési hibák: :count",
         "folder" => "Mappa: :folder",
+        "folder_unnamed" => "Mappa: [a Google Drive mappád](:url)",
         "imported" => "Importált dokumentumok: :count",
         "intro" => "A Google Drive import sikeresen befejeződött.",
+        "next_action_text" => "Az új dokumentumokat a háttérben dolgozzuk fel. Mindegyikről, amelyikkel teendőd van, külön e-mailt kapsz.",
+        "next_action_text_ai_disabled" => "Az AI feldolgozás ki van kapcsolva a beállításaidban, ezért az új dokumentumok a listában várnak, amíg be nem kapcsolod.",
         "skipped_existing" => "Kihagyva (már importálva): :count",
         "skipped_too_large" => "Kihagyva (túl nagy fájl): :count",
         "skipped_unsupported" => "Kihagyva (nem támogatott típus): :count",
-        "subject" => "Google Drive import befejezve",
-        "disposition_warning" => "Néhány fájlt nem sikerült eltávolítani az import mappából:",
-        "disposition_warning_detail" => "A fájlok importálása sikeresen megtörtént. Érdemes manuálisan törölni őket a Google Drive import mappájából."
+        "subject" => "Google Drive import befejezve"
     ],
     "labels" => [
-        "amount" => "Összeg",
-        "date" => "Dátum",
-        "document_id" => "Dokumentum azonosító",
-        "processed" => "Feldolgozva",
-        "reason" => "Ok",
-        "source_type" => "Forrás",
-        "submitted" => "Beküldve",
-        "type" => "Típus"
-    ],
-    "source_types" => [
-        "google_drive" => "Google Drive",
-        "manual_upload" => "Kézi feltöltés",
-        "received_email" => "Beérkezett e-mail"
+        "document_kind" => "Dokumentum",
+        "source_type" => "Beérkezés módja",
+        "submitted" => "Beérkezett",
+        "type" => "Tranzakció típusa"
     ],
     "transaction_types" => [
         "add_shares" => "Részvény hozzáadása",

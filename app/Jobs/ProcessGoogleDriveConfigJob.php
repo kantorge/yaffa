@@ -8,6 +8,7 @@ use App\Models\AiDocumentFile;
 use App\Models\GoogleDriveConfig;
 use App\Notifications\GoogleDriveImportFailed;
 use App\Notifications\GoogleDriveImportSuccess;
+use App\Services\AiUserSettingsResolver;
 use App\Services\GoogleDriveService;
 use Exception;
 use Illuminate\Bus\Queueable;
@@ -54,13 +55,22 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
 
         try {
             $newFiles = $driveService->listNewFiles($config, !$this->isManual);
+
+            // A full listing shows which of the earlier cleanup failures the owner has dealt with since
+            if ($this->isManual || $config->last_sync_at === null) {
+                $config->cleanup_failures = array_values(array_filter(
+                    $config->cleanup_failures ?? [],
+                    fn (array $failure) => in_array($failure['id'], array_column($newFiles, 'id'), true),
+                ));
+            }
+
             $stats = [
                 'imported' => 0,
                 'skipped_existing' => 0,
                 'skipped_unsupported' => 0,
                 'skipped_too_large' => 0,
                 'failed_downloads' => 0,
-                'disposition_failures' => [],
+                'cleanup_failures' => 0,
             ];
 
             foreach ($newFiles as $file) {
@@ -134,18 +144,12 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
                         );
 
                         if (! $dispositionResult->success) {
-                            $stats['disposition_failures'][] = [
-                                'file' => $file['name'],
-                                'reasons' => $dispositionResult->failureReasons,
-                            ];
+                            $stats['cleanup_failures']++;
+                            $this->recordCleanupFailure($config, $file, $dispositionResult->failureReasons);
                         }
                     } catch (Throwable $e) {
-                        $stats['disposition_failures'][] = [
-                            'file' => $file['name'],
-                            'reasons' => [
-                                'exception' => $e->getMessage(),
-                            ],
-                        ];
+                        $stats['cleanup_failures']++;
+                        $this->recordCleanupFailure($config, $file, ['exception' => $e->getMessage()]);
                     }
                 }
             }
@@ -157,7 +161,7 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
             $config->save();
 
             if ($stats['imported'] > 0) {
-                $user->notify(new GoogleDriveImportSuccess($config, $stats));
+                $user->notify(new GoogleDriveImportSuccess($config, $stats, app(AiUserSettingsResolver::class)->isEnabledForUser($user)));
             }
         } catch (Throwable $e) {
             // Error: increment counter and potentially disable
@@ -170,12 +174,27 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
 
             $config->save();
 
-            $user->notify(new GoogleDriveImportFailed($config, $e->getMessage()));
+            $user->notify(new GoogleDriveImportFailed($config, $e->getMessage(), $this->isManual));
 
             Log::error('Google Drive config processing failed', ['config_id' => $config->id, 'error' => $e->getMessage()]);
 
             throw $e;
         }
+    }
+
+    /**
+     * Kept on the config for the Drive settings page: the email only tells how many files there are. Saved
+     * together with the outcome of the run.
+     *
+     * @param  array{id: string, name: string}  $file
+     * @param  array<string, string>  $reasons
+     */
+    private function recordCleanupFailure(GoogleDriveConfig $config, array $file, array $reasons): void
+    {
+        $config->cleanup_failures = [
+            ...($config->cleanup_failures ?? []),
+            ['id' => $file['id'], 'name' => $file['name'], 'reasons' => $reasons],
+        ];
     }
 
     /**
