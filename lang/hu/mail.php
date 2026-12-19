@@ -71,8 +71,8 @@ return [
     ],
     "google_drive_import_success" => [
         "button_open_documents" => "AI dokumentumok megnyitása",
-        "disposition_warning" => ":count importált fájlt nem sikerült eltávolítani az import mappából.",
-        "disposition_warning_detail" => "A fájlok importálása sikeresen megtörtént. Érdemes manuálisan törölni őket a Google Drive import mappájából.",
+        "disposition_warning" => "A beállított utólagos művelet (törlés, áthelyezés vagy átnevezés) :count importált fájlnál nem sikerült.",
+        "disposition_warning_detail" => "A fájlok importálása sikeresen megtörtént, de változatlanul az import mappádban maradtak. Érdemes ott kézzel rendet tenned.",
         "failed_downloads" => "Letöltési hibák: :count",
         "folder" => "Mappa: :folder",
         "folder_unnamed" => "Mappa: [a Google Drive mappád](:url)",

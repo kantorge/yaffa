@@ -71,8 +71,8 @@ return [
     ],
     "google_drive_import_success" => [
         "button_open_documents" => "Ouvrir les documents IA",
-        "disposition_warning" => ":count fichier(s) importé(s) n'ont pas pu être supprimés du dossier d'importation.",
-        "disposition_warning_detail" => "Les fichiers ont été importés avec succès. Vous pouvez les nettoyer manuellement depuis votre dossier d'importation Google Drive.",
+        "disposition_warning" => "L'action de suivi que vous avez définie (supprimer, déplacer ou renommer) a échoué pour :count fichier(s) importé(s).",
+        "disposition_warning_detail" => "Les fichiers ont été importés avec succès, mais ils sont restés inchangés dans votre dossier d'importation. Vous pouvez y faire le rangement vous-même.",
         "failed_downloads" => "Échecs de téléchargement : :count",
         "folder" => "Dossier : :folder",
         "folder_unnamed" => "Dossier : [votre dossier Google Drive](:url)",

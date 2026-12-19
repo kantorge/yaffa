@@ -8,7 +8,7 @@
 - {{ __('mail.google_drive_import_success.imported', ['count' => $stats['imported']]) }}
 @foreach(['skipped_existing', 'skipped_unsupported', 'skipped_too_large', 'failed_downloads'] as $stat)
 @if(!empty($stats[$stat]))
-- {{ __('mail.google_drive_import_success.' . $stat, ['count' => $stats[$stat]]) }}
+- {{ Lang::get('mail.google_drive_import_success.' . $stat, ['count' => $stats[$stat]]) }}
 @endif
 @endforeach
 

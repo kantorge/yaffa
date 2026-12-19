@@ -152,7 +152,8 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
             $config->save();
 
             if ($stats['imported'] > 0) {
-                $user->notify(new GoogleDriveImportSuccess($config, $stats, app(AiUserSettingsResolver::class)->isEnabledForUser($user)));
+                // The sync is already complete and saved: a mail problem is reported, but must not turn it into a failed one
+                rescue(fn () => $user->notify(new GoogleDriveImportSuccess($config, $stats, app(AiUserSettingsResolver::class)->isEnabledForUser($user))));
             }
         } catch (Throwable $e) {
             // Error: increment counter and potentially disable

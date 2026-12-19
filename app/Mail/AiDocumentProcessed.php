@@ -42,8 +42,8 @@ class AiDocumentProcessed extends Mailable
     {
         $draft = $this->document->processed_transaction_data ?? [];
         $autoRecorded = $this->isAutoRecorded();
-        $waiting = $this->waiting($autoRecorded);
-        $oldestWaiting = $waiting->min('created_at');
+        // One query, so the total and the start date of the link describe the same documents
+        $waiting = $this->waiting($autoRecorded)->toBase()->selectRaw('count(*) as total, min(created_at) as oldest')->first();
 
         return new Content(
             markdown: 'emails.ai-document-processed',
@@ -52,11 +52,11 @@ class AiDocumentProcessed extends Mailable
                 'autoRecorded' => $autoRecorded,
                 'transactionType' => $draft['transaction_type'] ?? $draft['raw']['transaction_type'] ?? null,
                 'reviewReason' => $autoRecorded ? null : $this->reviewReason(),
-                'waitingCount' => $waiting->count(),
+                'waitingCount' => (int) $waiting->total,
                 // The list shows the last 90 days by default, which could hide some of the counted documents
                 'waitingUrl' => route('ai-documents.index', [
                     ...($autoRecorded ? ['review' => 'auto-recorded'] : ['status' => AiDocumentStatus::ReadyForReview->value]),
-                    'date_from' => Carbon::parse($oldestWaiting ?? $this->document->created_at)->toDateString(),
+                    'date_from' => Carbon::parse($waiting->oldest ?? $this->document->created_at)->toDateString(),
                 ]),
             ],
         );

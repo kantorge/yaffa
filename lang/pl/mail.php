@@ -71,8 +71,8 @@ return [
     ],
     "google_drive_import_success" => [
         "button_open_documents" => "Otwórz dokumenty AI",
-        "disposition_warning" => "Nie udało się usunąć z folderu importu zaimportowanych plików: :count.",
-        "disposition_warning_detail" => "Pliki zostały zaimportowane pomyślnie. Możesz je usunąć ręcznie z folderu importu na Dysku Google.",
+        "disposition_warning" => "Ustawiona czynność końcowa (usunięcie, przeniesienie lub zmiana nazwy) nie powiodła się. Liczba zaimportowanych plików, których to dotyczy: :count.",
+        "disposition_warning_detail" => "Pliki zostały zaimportowane pomyślnie, ale pozostały bez zmian w folderze importu. Możesz uporządkować je tam samodzielnie.",
         "failed_downloads" => "Błędy pobierania: :count",
         "folder" => "Folder: :folder",
         "folder_unnamed" => "Folder: [Twój folder Google Drive](:url)",
