@@ -91,8 +91,11 @@ ${__('Estimated end value')}: {formatted_value}`;
   chart.scrollbarY = new am4core.Scrollbar();
 }
 
+// Filters changed while the data or amCharts was loading are applied once the chart is created
+let filtersChanged = false;
+
 function filterData() {
-  // Filters changed before the chart was created
+  filtersChanged = true;
   if (!chart) {
     return;
   }
@@ -196,7 +199,12 @@ fetch('/api/v1/investments/timeline')
       return item;
     });
 
-    return chartReady.then(initializeChart);
+    return chartReady.then(() => {
+      initializeChart();
+      if (filtersChanged) {
+        filterData();
+      }
+    });
   })
   .then(() => {
     document.getElementById('chart-placeholder').style.display = 'none';
