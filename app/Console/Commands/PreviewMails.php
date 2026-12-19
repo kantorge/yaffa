@@ -15,6 +15,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -30,7 +31,13 @@ class PreviewMails extends Command
 {
     public function handle(): int
     {
-        if (! app()->isLocal() || config('mail.default') !== 'smtp' || config('mail.mailers.smtp.host') !== 'mailhog') {
+        // MAIL_URL overrides the transport and the host, so check what the mailer ends up with
+        $mailer = (new ConfigurationUrlParser())->parseConfiguration(config('mail.mailers.smtp'));
+
+        if (! app()->isLocal()
+            || config('mail.default') !== 'smtp'
+            || ($mailer['driver'] ?? $mailer['transport']) !== 'smtp'
+            || $mailer['host'] !== 'mailhog') {
             $this->error('This command only runs in a local environment that sends its mails to MailHog.');
 
             return self::FAILURE;
@@ -102,15 +109,18 @@ class PreviewMails extends Command
 
         /** @var GoogleDriveConfig $config */
         $config = GoogleDriveConfig::factory()->for($user)->create(['enabled' => true, 'error_count' => 2]);
-        $user->notify(new GoogleDriveImportSuccess($config, [
+        $stats = [
             'imported' => 3,
             'skipped_existing' => 5,
             'skipped_unsupported' => 0,
             'skipped_too_large' => 1,
             'failed_downloads' => 0,
-            'disposition_failures' => [['file' => 'sample.pdf', 'reasons' => []]],
-        ]));
+            'cleanup_failures' => 1,
+        ];
+        $user->notify(new GoogleDriveImportSuccess($config, $stats));
+        $user->notify(new GoogleDriveImportSuccess($config, $stats, aiEnabled: false));
         $user->notify(new GoogleDriveImportFailed($config, 'sample error'));
+        $user->notify(new GoogleDriveImportFailed($config, 'sample error', isManual: true));
         $config->enabled = false;
         $user->notify(new GoogleDriveImportFailed($config, 'sample error'));
     }

@@ -11,7 +11,7 @@ class GoogleDriveImportFailed extends Notification
 {
     use Queueable;
 
-    public function __construct(public GoogleDriveConfig $config, public string $error)
+    public function __construct(public GoogleDriveConfig $config, public string $error, public bool $isManual = false)
     {
     }
 
@@ -27,6 +27,7 @@ class GoogleDriveImportFailed extends Notification
             ->markdown('emails.google-drive-import-failed', [
                 'user' => $notifiable,
                 'config' => $this->config,
+                'isManual' => $this->isManual,
             ]);
     }
 }

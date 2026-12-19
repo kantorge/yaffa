@@ -37,11 +37,14 @@ class AiDocumentProcessingFailed extends Mailable
 
     public function content(): Content
     {
+        $reason = $this->reason();
+
         return new Content(
             markdown: 'emails.ai-document-processing-failed',
             with: [
                 'document' => $this->document,
-                'reason' => $this->reason(),
+                'reason' => $reason,
+                'reasonKey' => "mail.ai_document_processing_failed.reasons.{$reason}",
             ],
         );
     }

@@ -7,7 +7,7 @@
 @include('emails.partials.ai-document-details')
 
 **{{ __('mail.ai_document_processing_failed.what_to_do') }}**
-{{ __('mail.ai_document_processing_failed.reasons.' . $reason) }}
+{{ __($reasonKey) }}
 
 @if($reason === 'credentials')
 @component('mail::button', ['url' => route('user.ai-settings'), 'color' => 'error'])

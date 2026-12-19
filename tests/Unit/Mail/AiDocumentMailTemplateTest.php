@@ -52,13 +52,14 @@ class AiDocumentMailTemplateTest extends TestCase
     {
         /** @var AiDocument $document */
         $document = AiDocument::factory()->create(['status' => 'ready_for_review', 'source_type' => 'mobile_scan']);
-        AiDocument::factory()->create(['status' => 'ready_for_review', 'user_id' => $document->user_id]);
+        // Older than the 90 days the list shows by default, so the link has to widen the range
+        $oldest = AiDocument::factory()->create(['status' => 'ready_for_review', 'user_id' => $document->user_id, 'created_at' => now()->subDays(200)]);
 
         $mailable = new AiDocumentProcessed($document);
 
         $mailable->assertSeeInHtml('Mobile scan');
         $mailable->assertSeeInHtml('You have 2 documents waiting for review in total.');
-        $mailable->assertSeeInHtml(e(route('ai-documents.index', ['status' => 'ready_for_review'])));
+        $mailable->assertSeeInHtml(route('ai-documents.index', ['status' => 'ready_for_review', 'date_from' => $oldest->created_at->toDateString()]));
     }
 
     public function test_auto_recorded_email_asks_to_check_the_transaction(): void

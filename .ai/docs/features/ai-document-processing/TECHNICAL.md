@@ -59,6 +59,7 @@ This file contains the implementation-oriented material extracted from the main 
     - `last_sync_at` (timestamp, nullable)
     - `last_error` (text, nullable - stores last error message)
     - `error_count` (integer, default 0 - future use for tracking failures)
+    - `cleanup_failures` (json, nullable - imported files that could not be removed from the folder: `id`, `name`, `reasons`)
     - `sync_interval_minutes` (integer) — per-config polling cadence; replaces global `AI_GOOGLE_DRIVE_SYNC_INTERVAL_MINUTES` env var
   - `AiUserSettings`
     - One row per user (`user_id` FK, unique); rows eagerly created for all users at migration time
@@ -199,7 +200,7 @@ This file contains the implementation-oriented material extracted from the main 
     - **Processing success (ready for review or auto-recorded)**
       - Mailable: `App\Mail\AiDocumentProcessed`
       - Subject: "A document is waiting for your review" / "A transaction was recorded for you to check"
-      - Content: details list; for review, why it needs the person, mapped from `processed_transaction_data.auto_record.failed_gate` (or a `conflicts_with` origin) to a fixed sentence per gate (the gate's own reason text names the payee, so it is never used); a button to the document; when more than one document is waiting for the same action, the total and a link to the list filtered by `status=ready_for_review` or `review=auto-recorded`
+      - Content: details list; for review, why it needs the person, mapped from `processed_transaction_data.auto_record.failed_gate` (or a `conflicts_with` origin) to a fixed sentence per gate (the gate's own reason text names the payee, so it is never used); a button to the document; when more than one document is waiting for the same action, the total and a link to the list filtered by `status=ready_for_review` or `review=auto-recorded`, with `date_from` set to the oldest counted document, because the list shows only the last 90 days by default
       - View: `resources/views/emails/ai-document-processed.blade.php`
     - **Dismissed as not financial**
       - Mailable: `App\Mail\AiDocumentDismissedNonFinancial`; details list, "no action needed", a button to the document to reprocess it if wrong
@@ -218,8 +219,8 @@ This file contains the implementation-oriented material extracted from the main 
       - Sent from `ProcessGoogleDriveConfigJob` via user notifications
       - Success path uses `GoogleDriveImportSuccess`
       - Failure path uses `GoogleDriveImportFailed`
-      - On authentication or permission failures, the configuration is disabled before the failure notification is sent; the failure mail then says the import was turned off, otherwise that it will be retried. The raw error is shown only on the Google Drive settings page (`last_error`)
-      - The success mail lists only non-zero skip counts and the number of files that could not be removed from the folder, not their names
+      - On authentication or permission failures, the configuration is disabled before the failure notification is sent; the failure mail then says the import was turned off, otherwise that the scheduler will retry it. After a failed manual (full-folder) sync it asks to start it again instead, because the scheduled import only looks at files changed since the last sync. The latest raw error is shown only on the Google Drive settings page (`last_error`) until the next successful import
+      - The success mail lists only non-zero skip counts and the number of files that could not be removed from the folder. Their names and reasons are stored in `cleanup_failures` and listed on the Google Drive settings page; a manual sync drops the ones no longer in the folder. If AI processing is off, the mail says the documents wait until it is turned on
     - All of these are sent in the user's `language`: mailables via `Mail::to()->locale()`, notifications through `User::preferredLocale()`
     - To look at them: `vendor/bin/sail artisan app:mail:preview hu` (`App\Console\Commands\PreviewMails`) sends every variant to the local MailHog with sample data that is rolled back. It refuses to run outside a local environment that sends to MailHog. Add new AI document or import mails to it
 

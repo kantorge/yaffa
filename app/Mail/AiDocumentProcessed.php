@@ -6,11 +6,13 @@ use App\Enums\AiDocumentStatus;
 use App\Models\AiDocument;
 use App\Models\TransactionOrigin;
 use Illuminate\Bus\Queueable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -40,6 +42,8 @@ class AiDocumentProcessed extends Mailable
     {
         $draft = $this->document->processed_transaction_data ?? [];
         $autoRecorded = $this->isAutoRecorded();
+        $waiting = $this->waiting($autoRecorded);
+        $oldestWaiting = $waiting->min('created_at');
 
         return new Content(
             markdown: 'emails.ai-document-processed',
@@ -48,8 +52,12 @@ class AiDocumentProcessed extends Mailable
                 'autoRecorded' => $autoRecorded,
                 'transactionType' => $draft['transaction_type'] ?? $draft['raw']['transaction_type'] ?? null,
                 'reviewReason' => $autoRecorded ? null : $this->reviewReason(),
-                'waitingCount' => $this->waitingCount($autoRecorded),
-                'waitingUrl' => route('ai-documents.index', $autoRecorded ? ['review' => 'auto-recorded'] : ['status' => AiDocumentStatus::ReadyForReview->value]),
+                'waitingCount' => $waiting->count(),
+                // The list shows the last 90 days by default, which could hide some of the counted documents
+                'waitingUrl' => route('ai-documents.index', [
+                    ...($autoRecorded ? ['review' => 'auto-recorded'] : ['status' => AiDocumentStatus::ReadyForReview->value]),
+                    'date_from' => Carbon::parse($oldestWaiting ?? $this->document->created_at)->toDateString(),
+                ]),
             ],
         );
     }
@@ -76,15 +84,16 @@ class AiDocumentProcessed extends Mailable
 
     /**
      * Documents waiting for the same action as this one, this one included.
+     *
+     * @return Builder<AiDocument>
      */
-    private function waitingCount(bool $autoRecorded): int
+    private function waiting(bool $autoRecorded): Builder
     {
         $query = AiDocument::where('user_id', $this->document->user_id);
 
         return $autoRecorded
             ? $query->where('status', AiDocumentStatus::AutoRecorded->value)
                 ->whereHas('origins', fn ($origins) => $origins->where('relation', TransactionOrigin::RELATION_CREATED)->whereNull('reviewed_at'))
-                ->count()
-            : $query->where('status', AiDocumentStatus::ReadyForReview->value)->count();
+            : $query->where('status', AiDocumentStatus::ReadyForReview->value);
     }
 }

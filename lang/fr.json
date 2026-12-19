@@ -1377,6 +1377,8 @@
     "user.googleDriveSettings.fields.jsonKeyFile.label": "Téléverser le fichier de clé JSON",
     "user.googleDriveSettings.fields.jsonKeyFile.uploadInfo": "Sélectionnez votre fichier de clé JSON de compte de service GCP téléchargé. Son contenu sera lu localement dans votre navigateur et collé dans le champ ci-dessous — aucun fichier n'est envoyé directement au serveur. Vous pouvez aussi ignorer cette étape et coller le JSON manuellement.",
     "user.googleDriveSettings.fields.lastError.label": "Dernière erreur",
+    "user.googleDriveSettings.fields.cleanupFailures.label": "Fichiers restés dans le dossier",
+    "user.googleDriveSettings.fields.cleanupFailures.help": "Ces fichiers ont été importés, mais n'ont pas pu être supprimés du dossier d'importation. Déplacez-les ou supprimez-les dans Google Drive. La liste est actualisée lorsque vous lancez une synchronisation depuis cette page.",
     "user.googleDriveSettings.fields.lastSync.label": "Dernière synchronisation",
     "user.googleDriveSettings.fields.processedFolderId.label": "ID du dossier traité",
     "user.googleDriveSettings.fields.processedFolderId.placeholder": "Saisissez l'ID du dossier Google Drive pour les fichiers traités. Vous pouvez aussi coller l'URL complète du dossier.",

@@ -28,3 +28,23 @@ it('shows the folder name when there is one', function () {
         expect($html)->toContain('Receipts')->not->toContain('folder123');
     }
 });
+
+it('only promises processing when AI is enabled', function () {
+    $user = User::factory()->make(['language' => 'en']);
+    $config = GoogleDriveConfig::factory()->make(['user_id' => 1]);
+
+    $mail = fn (bool $aiEnabled) => (string) (new GoogleDriveImportSuccess($config, ['imported' => 1], $aiEnabled))->toMail($user)->render();
+
+    expect($mail(true))->toContain('processed in the background')->not->toContain('turned off')
+        ->and($mail(false))->toContain('AI processing is turned off')->not->toContain('processed in the background');
+});
+
+it('asks to restart a failed manual sync instead of waiting for the scheduler', function () {
+    $user = User::factory()->make(['language' => 'en']);
+    $config = GoogleDriveConfig::factory()->make(['user_id' => 1, 'enabled' => true]);
+
+    $mail = fn (bool $isManual) => (string) (new GoogleDriveImportFailed($config, 'error', $isManual))->toMail($user)->render();
+
+    expect($mail(true))->toContain('start it again')->not->toContain('next scheduled run')
+        ->and($mail(false))->toContain('next scheduled run');
+});

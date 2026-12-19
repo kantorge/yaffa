@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon|null $last_sync_at
  * @property string|null $last_error
  * @property int $error_count
+ * @property list<array{id: string, name: string, reasons: array<string, string>}>|null $cleanup_failures Imported files that could not be removed from the folder
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read User $user
@@ -65,6 +66,7 @@ class GoogleDriveConfig extends Model
             'sync_interval_minutes' => 'integer',
             'last_sync_at' => 'datetime',
             'error_count' => 'integer',
+            'cleanup_failures' => 'array',
         ];
     }
 
