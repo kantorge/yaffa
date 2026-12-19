@@ -9,6 +9,7 @@
         <div class="col-12 col-md-8 col-xl-6 col-xxl-4">
             <div id="onboarding-card">
                 <onboarding-card
+                    class="mb-3"
                     card-title="{{ __('Getting started with import') }}"
                     completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
                     topic="Import"

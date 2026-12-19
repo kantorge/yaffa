@@ -1,26 +1,10 @@
 <template>
-  <div v-if="state !== 'hidden'" id="widgetAiDocumentSummary" class="card mb-4">
-    <div class="card-header">
-      <div class="card-title">
-        {{ __('widget.aiDocumentSummary.cardTitle') }}
-      </div>
-    </div>
-    <ul v-if="state === 'loading'" class="list-group list-group-flush">
-      <li
-        v-for="i in 4"
-        :key="i"
-        aria-hidden="true"
-        class="list-group-item placeholder-glow"
-      >
-        <span class="placeholder col-12"></span>
-      </li>
-    </ul>
-    <ul v-if="state === 'error'" class="list-group list-group-flush">
-      <li class="list-group-item list-group-item-danger">
-        {{ __('widget.aiDocumentSummary.loadError') }}
-      </li>
-    </ul>
-    <ul v-if="state === 'data-available'" class="list-group list-group-flush">
+  <widget-card
+    id="widgetAiDocumentSummary"
+    :title="__('widget.aiDocumentSummary.cardTitle')"
+    :state="state"
+  >
+    <ul class="list-group list-group-flush">
       <li
         class="list-group-item d-flex justify-content-between align-items-center"
       >
@@ -111,24 +95,32 @@
         </span>
       </li>
     </ul>
-    <div v-if="state === 'data-available'" class="card-footer text-end">
-      <a :href="indexUrl()" class="btn btn-sm btn-outline-primary">
-        {{ __('widget.aiDocumentSummary.viewDocuments') }}
-      </a>
-    </div>
-  </div>
+
+    <template v-if="state === 'ready'" #footer>
+      <div class="text-end">
+        <a :href="indexUrl()" class="btn btn-sm btn-outline-primary">
+          {{ __('widget.aiDocumentSummary.viewDocuments') }}
+        </a>
+      </div>
+    </template>
+  </widget-card>
 </template>
 
 <script>
   import { __, toFormattedDate } from '@/shared/lib/i18n';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
 
   export default {
     name: 'AiDocumentSummary',
 
+    components: {
+      WidgetCard,
+    },
+
     data() {
       return {
-        // Expected values: loading, data-available, error, hidden
-        state: 'hidden',
+        // State of WidgetCard
+        state: 'loading',
         summary: {
           total: 0,
           ready_for_review: 0,
@@ -168,23 +160,19 @@
     },
 
     created() {
-      this.state = 'loading';
-
       axios
         .get(window.route('api.v1.documents.summary'))
         .then((response) => {
           if (!response.data.active_provider) {
-            this.state = 'hidden';
+            this.state = 'unavailable';
             return;
           }
 
           this.summary = response.data;
-          this.state = 'data-available';
+          this.state = 'ready';
         })
         .catch(() => {
-          if (this.summary.total !== 0 || this.state !== 'hidden') {
-            this.state = 'error';
-          }
+          this.state = 'error';
         });
     },
 

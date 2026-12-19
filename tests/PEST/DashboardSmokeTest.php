@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\TransactionSchedule;
 use App\Models\User;
 
 it('shows the dashboard to the logged-in demo user', function () {
@@ -10,3 +11,59 @@ it('shows the dashboard to the logged-in demo user', function () {
         ->assertNoJavaScriptErrors()
         ->assertNoConsoleLogs();
 })->group('critical');
+
+it('hides a closed widget until reload, and a dismissed onboarding card for good', function () {
+    $this->actingAs(User::where('email', 'demo@yaffa.cc')->firstOrFail());
+
+    $page = visit(route('home'));
+    $this->waitUntil($page, "document.querySelector('[data-testid=\"dismiss-onboarding\"]')");
+
+    $page->click('#widgetScheduleCalendar .card-header .btn-close');
+    $this->waitUntil($page, "!document.querySelector('#widgetScheduleCalendar')");
+
+    $page->click('[data-testid="dismiss-onboarding"]');
+    $this->waitUntil($page, "!document.querySelector('[data-testid=\"dismiss-onboarding\"]')");
+
+    $page = visit(route('home'));
+    $this->waitUntil($page, "document.querySelector('#widgetScheduleCalendar[aria-busy=\"false\"]')");
+    $this->waitUntil($page, "performance.getEntriesByType('resource').some((entry) => entry.name.includes('/onboarding/') && entry.responseEnd > 0)");
+    $page->assertNotPresent('[data-testid="dismiss-onboarding"]')
+        ->assertNoJavaScriptErrors();
+})->group('extended');
+
+it('stays on the viewed calendar month after a schedule instance is skipped', function () {
+    $user = User::where('email', 'demo@yaffa.cc')->firstOrFail();
+    $this->actingAs($user);
+
+    // One instance in the current month, one in the next (to be skipped), and the rest later
+    $start = now()->startOfMonth()->addDays(14);
+    TransactionSchedule::whereIn('transaction_id', $user->transactions()->select('id'))
+        ->orderBy('id')
+        ->get()
+        ->each(fn (TransactionSchedule $schedule, int $index) => $schedule->fill([
+            'start_date' => $start,
+            'next_date' => $start->copy()->addMonths(min($index, 1) * ($index === 1 ? 1 : 4)),
+            'frequency' => 'MONTHLY',
+            'interval' => 1,
+            'count' => null,
+            'end_date' => null,
+        ])->save());
+
+    $calendar = '#widgetScheduleCalendar .custom-calendar';
+    $viewedMonth = $start->copy()->addMonth()->format('Y-m');
+    $dayCell = "document.querySelector('{$calendar} .fc-day:not(.fc-day-other)[data-date^=\"{$viewedMonth}\"]')";
+
+    $page = visit(route('home'));
+    $this->waitUntil($page, "document.querySelector('{$calendar} .fc-next-button')");
+    $page->click("{$calendar} .fc-next-button");
+    $this->waitUntil($page, "{$dayCell} && document.querySelector('{$calendar} .fc-event')");
+
+    $page->click("{$calendar} .fc-event");
+    $this->waitUntil($page, "document.querySelector('[data-schedule-calendar-action=\"skip\"]')");
+    $page->click('[data-schedule-calendar-action="skip"]');
+
+    // The skipped instance has left the month, and the month is still shown
+    $this->waitUntil($page, "document.querySelector('{$calendar}') && !document.querySelector('{$calendar} .fc-event')");
+    $this->waitUntil($page, $dayCell);
+    $page->assertNoJavaScriptErrors();
+})->group('extended');

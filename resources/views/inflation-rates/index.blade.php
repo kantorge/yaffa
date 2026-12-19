@@ -36,6 +36,7 @@
                 </div>
 
                 <onboarding-card
+                    class="mb-3"
                     card-title="{{ __('Guided tour') }}"
                     completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
                     topic="InflationRates"
