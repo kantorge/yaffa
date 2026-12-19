@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DashboardLayoutRequest;
 use App\Http\Requests\UserRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rules\Password;
 #[Middleware('auth:sanctum')]
 #[Middleware('verified')]
 #[Middleware('abilities:settings', only: [
-    'updateSettings', 'changePassword', 'getPreference', 'setPreference',
+    'updateSettings', 'changePassword', 'getPreference', 'setPreference', 'updateDashboardLayout',
 ])]
 class UserApiController extends Controller
 {
@@ -117,6 +118,30 @@ class UserApiController extends Controller
 
         return response()->json([
             'value' => true,
+        ]);
+    }
+
+    /**
+     * Save the dashboard layout
+     *
+     * An ordered list of widgets with their column and width. `null` restores the default layout.
+     */
+    public function updateDashboardLayout(DashboardLayoutRequest $request): JsonResponse
+    {
+        $layout = $request->layout();
+
+        /** @var User $user */
+        $user = $request->user();
+        $user->dashboard_layout = $layout;
+        $user->save();
+
+        // A dismissed onboarding card is in the layout only if the user has just added it again
+        if (in_array('onboarding', array_column($layout ?? [], 'type'), true)) {
+            $user->unflag('dismissOnboardingWidgetDashboard');
+        }
+
+        return response()->json([
+            'layout' => $user->dashboard_layout,
         ]);
     }
 }

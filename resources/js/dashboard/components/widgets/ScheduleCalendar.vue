@@ -3,6 +3,7 @@
     id="widgetScheduleCalendar"
     :title="__('widget.scheduleCalendar.cardTitle')"
     :state="state"
+    :message="state === 'empty' ? __('widget.scheduleCalendar.empty') : null"
     @close="disposeActivePopover"
   >
     <div class="card-body">
@@ -123,7 +124,8 @@
           },
           firstDay: 1,
           height: 'auto',
-          fixedWeekCount: false,
+          // Always six weeks, so the height does not change with the month
+          fixedWeekCount: true,
           dayMaxEvents: false,
           dayHeaderFormat: { weekday: 'short' },
           locale: this.language,

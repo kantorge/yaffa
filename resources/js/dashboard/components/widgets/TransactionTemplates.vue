@@ -6,6 +6,7 @@
     :message="
       state === 'empty' ? __('widget.transactionTemplates.empty') : null
     "
+    :min-body-height="MIN_BODY_HEIGHT"
   >
     <ul class="list-group list-group-flush">
       <li
@@ -47,6 +48,8 @@
   import { useTemplate } from '@/transaction-templates/useTemplate';
 
   const LIMIT = 6;
+  // Three rows with a payee
+  const MIN_BODY_HEIGHT = 180;
 
   export default {
     name: 'TransactionTemplates',
@@ -80,6 +83,10 @@
         .catch(() => {
           this.state = 'error';
         });
+    },
+
+    beforeCreate() {
+      this.MIN_BODY_HEIGHT = MIN_BODY_HEIGHT;
     },
 
     methods: {

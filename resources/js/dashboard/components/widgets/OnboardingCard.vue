@@ -89,15 +89,22 @@
       topic: {
         type: String,
       },
+      // Show the card even if it was dismissed. The dashboard decides in advance whether it is shown.
+      // Elsewhere it appears only once it is known that it was not dismissed, so it does not flash.
+      ignoreDismissal: {
+        type: Boolean,
+        default: false,
+      },
     },
+
+    emits: ['dismissed'],
 
     data() {
       return {
         onboardingSteps: [],
         busy: false,
-        // State of WidgetCard. Not shown until it is known whether the user has dismissed the
-        // card, so it does not flash on every page that uses it.
-        state: 'unavailable',
+        // State of WidgetCard
+        state: this.ignoreDismissal ? 'loading' : 'hidden',
         tourData: undefined,
       };
     },
@@ -126,7 +133,7 @@
       axios
         .get('/api/v1/onboarding/' + this.topic)
         .then((response) => {
-          if (response.data.dismissed) {
+          if (response.data.dismissed && !vue.ignoreDismissal) {
             return;
           }
 
@@ -173,7 +180,10 @@
         this.busy = true;
         axios
           .post(`/api/v1/onboarding/${this.topic}/dismiss`)
-          .then(() => this.$refs.card.close())
+          .then(() => {
+            this.$refs.card.close();
+            this.$emit('dismissed');
+          })
           .finally(() => (this.busy = false));
       },
       __,

@@ -412,6 +412,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('users.me.preferences.get');
     Route::put('/users/me/preferences/{key}', [UserApiController::class, 'setPreference'])
         ->name('users.me.preferences.set');
+    Route::put('/users/me/dashboard-layout', [UserApiController::class, 'updateDashboardLayout'])
+        ->name('users.me.dashboard-layout');
 
     // Combined at-a-glance data for the mobile app
     Route::get('/summary', [SummaryApiController::class, 'show'])

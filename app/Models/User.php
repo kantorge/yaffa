@@ -43,6 +43,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @property Carbon $end_date
  * @property string $account_details_date_range
  * @property bool $auto_merge_standard_transaction_items
+ * @property list<array{type: string, x: int, w: int}>|null $dashboard_layout
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, AccountGroup> $accountGroups
@@ -110,7 +111,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @mixin \Eloquent
  */
 #[Fillable('name', 'email', 'password', 'language', 'locale', 'start_date', 'end_date', 'account_details_date_range', 'auto_merge_standard_transaction_items')]
-#[Hidden('password', 'remember_token')]
+#[Hidden('password', 'remember_token', 'dashboard_layout')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, Onboardable, TwoFactorAuthenticatable
 {
     use GetsOnboarded;
@@ -133,6 +134,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'start_date' => 'datetime',
             'end_date' => 'datetime',
             'auto_merge_standard_transaction_items' => 'boolean',
+            'dashboard_layout' => 'array',
         ];
     }
 

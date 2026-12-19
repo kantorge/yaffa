@@ -3,11 +3,19 @@
     id="widgetCategoryWaterfall"
     :title="__('widget.categoryWaterfall.cardTitle')"
     :state="state"
-    :message="
-      state === 'empty' ? __('widget.categoryWaterfall.noDataInMonth') : null
-    "
+    :message="emptyMessage"
+    :min-body-height="382"
   >
-    <template #toolbar>
+    <template v-if="!baseCurrency" #empty-action>
+      <a
+        :href="route('currencies.index')"
+        class="btn btn-sm btn-outline-primary"
+      >
+        {{ __('widget.card.manageCurrencies') }}
+      </a>
+    </template>
+
+    <template v-if="baseCurrency" #toolbar>
       <div
         class="waterfall-toolbar d-flex justify-content-between align-items-center"
       >
@@ -57,7 +65,7 @@
       ></waterfall-chart>
     </div>
 
-    <template #footer>
+    <template v-if="baseCurrency" #footer>
       <div class="text-end">
         <waterfall-group-toggles
           v-model="include"
@@ -111,6 +119,16 @@
       };
     },
     computed: {
+      emptyMessage() {
+        if (this.state !== 'empty') {
+          return null;
+        }
+
+        return this.baseCurrency
+          ? __('widget.categoryWaterfall.noDataInMonth')
+          : __('widget.card.noBaseCurrency');
+      },
+
       missingRatesTooltip() {
         const currencyList = this.missingRateCurrencies
           .map((currency) => `${currency.name} (${currency.iso_code})`)
@@ -133,9 +151,9 @@
       },
     },
     created() {
-      // Verify if base currency is set. Without this, the widget cannot be displayed.
+      // Verify if base currency is set. Without this, there is nothing to calculate.
       if (!this.baseCurrency) {
-        this.state = 'unavailable';
+        this.state = 'empty';
         return;
       }
 

@@ -4,6 +4,10 @@
     ref="card"
     :title="__('widget.payeeCategoryRecommendation.cardTitle')"
     :state="state"
+    :message="
+      state === 'empty' ? __('widget.payeeCategoryRecommendation.empty') : null
+    "
+    :min-body-height="suggestion ? null : 148"
   >
     <div class="card-body">
       <p v-html="paragraph"></p>
@@ -117,7 +121,7 @@
         .then((response) => {
           // The response is empty if there is nothing to suggest
           this.payeeSuggestion = response.data || null;
-          this.state = this.payeeSuggestion ? 'ready' : 'unavailable';
+          this.state = this.payeeSuggestion ? 'ready' : 'empty';
         })
         .catch(() => {
           this.state = 'error';

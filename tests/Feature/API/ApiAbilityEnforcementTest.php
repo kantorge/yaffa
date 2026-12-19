@@ -124,6 +124,7 @@ class ApiAbilityEnforcementTest extends TestCase
             'investment-provider-configs.index' => ['api.v1.investment-provider-configs.index', 'get', 'settings', []],
             'investment-provider-configs.update' => ['api.v1.investment-provider-configs.update', 'patch', 'settings', ['providerKey' => 'alpha_vantage']],
             'users.me.settings' => ['api.v1.users.me.settings', 'patch', 'settings', []],
+            'users.me.dashboard-layout' => ['api.v1.users.me.dashboard-layout', 'put', 'settings', []],
             'users.me.password' => ['api.v1.users.me.password', 'patch', 'settings', []],
 
             // settings (maintenance-route overrides - NOT their controller's domain default)
