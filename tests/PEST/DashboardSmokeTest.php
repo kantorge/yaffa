@@ -60,7 +60,20 @@ it('stays on the viewed calendar month after a schedule instance is skipped', fu
 
     $page->click("{$calendar} .fc-event");
     $this->waitUntil($page, "document.querySelector('[data-schedule-calendar-action=\"skip\"]')");
+
+    // Hold back the reload that follows the skip: the outdated item must not be usable meanwhile
+    $page->script(<<<'JS'
+        () => {
+            const get = window.axios.get;
+            window.axios.get = (...args) => new Promise((resolve) => { window.releaseReload = resolve; })
+                .then(() => get(...args));
+        }
+    JS);
     $page->click('[data-schedule-calendar-action="skip"]');
+    $this->waitUntil($page, 'window.releaseReload');
+    $page->click("{$calendar} .fc-event")
+        ->assertNotPresent('.schedule-calendar-popover');
+    $page->script('() => window.releaseReload()');
 
     // The skipped instance has left the month, and the month is still shown
     $this->waitUntil($page, "document.querySelector('{$calendar}') && !document.querySelector('{$calendar} .fc-event')");

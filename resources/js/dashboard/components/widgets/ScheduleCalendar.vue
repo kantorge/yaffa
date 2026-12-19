@@ -66,6 +66,7 @@
       return {
         // State of WidgetCard
         state: 'loading',
+        pendingLoads: 0,
         transactions: [],
         minDate: null,
         maxDate: null,
@@ -315,7 +316,8 @@
         this.activePopoverTrigger = null;
       },
       showPopover(triggerElement, transaction) {
-        if (!triggerElement || !transaction) {
+        // While the list is reloading, the items on screen can be outdated (e.g. just skipped)
+        if (!triggerElement || !transaction || this.pendingLoads > 0) {
           return;
         }
 
@@ -574,15 +576,13 @@
       // Also used to refresh the list after a change. The calendar stays mounted meanwhile (no
       // `loading` state), because that is what keeps it on the month the user is looking at.
       async loadTransactions() {
+        this.pendingLoads++;
         this.disposeActivePopover();
 
         try {
           const response = await axios.get(
             '/api/v1/transactions/scheduled-items?type=schedule&includeItemDetails=0',
           );
-
-          // A popover opened during the request would lose its trigger element
-          this.disposeActivePopover();
 
           this.transactions = response.data.transactions
             .filter(
@@ -602,6 +602,8 @@
           this.state = this.transactions.length ? 'ready' : 'empty';
         } catch (_error) {
           this.state = 'error';
+        } finally {
+          this.pendingLoads--;
         }
       },
       handleTransactionCreated() {
