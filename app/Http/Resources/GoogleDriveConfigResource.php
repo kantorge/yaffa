@@ -29,7 +29,6 @@ class GoogleDriveConfigResource extends JsonResource
             'last_sync_at' => $this->last_sync_at,
             'last_error' => $this->last_error,
             'error_count' => $this->error_count,
-            'cleanup_failures' => $this->cleanup_failures ?? [],
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

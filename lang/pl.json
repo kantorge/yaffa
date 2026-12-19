@@ -1378,8 +1378,6 @@
     "user.googleDriveSettings.fields.jsonKeyFile.label": "Prześlij plik klucza JSON",
     "user.googleDriveSettings.fields.jsonKeyFile.uploadInfo": "Wybierz pobrany plik klucza JSON konta usługi GCP. Jego zawartość zostanie odczytana lokalnie w Twojej przeglądarce i wklejona do pola poniżej — żaden plik nie jest wysyłany bezpośrednio na serwer. Możesz też pominąć ten krok i wkleić JSON ręcznie.",
     "user.googleDriveSettings.fields.lastError.label": "Ostatni błąd",
-    "user.googleDriveSettings.fields.cleanupFailures.label": "Pliki pozostałe w folderze",
-    "user.googleDriveSettings.fields.cleanupFailures.help": "Te pliki zostały zaimportowane, ale nie udało się ich usunąć z folderu importu. Przenieś je lub usuń w Google Drive. Lista odświeża się po uruchomieniu synchronizacji z tej strony.",
     "user.googleDriveSettings.fields.lastSync.label": "Ostatnia synchronizacja",
     "user.googleDriveSettings.fields.processedFolderId.label": "Identyfikator folderu Przetworzone",
     "user.googleDriveSettings.fields.processedFolderId.placeholder": "Wprowadź identyfikator folderu Dysku Google dla przetworzonych plików. Możesz też wkleić pełny URL folderu.",

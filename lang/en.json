@@ -1377,8 +1377,6 @@
     "user.googleDriveSettings.fields.jsonKeyFile.label": "Upload JSON Key File",
     "user.googleDriveSettings.fields.jsonKeyFile.uploadInfo": "Select your downloaded GCP service account JSON key file. Its contents will be read locally in your browser and pasted into the field below — no file is sent to the server directly. You can also skip this and paste the JSON manually.",
     "user.googleDriveSettings.fields.lastError.label": "Last error",
-    "user.googleDriveSettings.fields.cleanupFailures.label": "Files left in the folder",
-    "user.googleDriveSettings.fields.cleanupFailures.help": "These files were imported, but could not be removed from the import folder. Move or remove them in Google Drive. The list is refreshed when you run a sync from this page.",
     "user.googleDriveSettings.fields.lastSync.label": "Last sync",
     "user.googleDriveSettings.fields.processedFolderId.label": "Processed Folder ID",
     "user.googleDriveSettings.fields.processedFolderId.placeholder": "Enter Google Drive folder ID for processed files. You can also paste the full folder URL.",

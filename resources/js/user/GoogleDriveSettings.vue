@@ -567,30 +567,6 @@
             </div>
           </div>
 
-          <div v-if="hasConfig && cleanupFailures.length" class="row mb-3">
-            <label class="col-form-label col-sm-3">
-              {{ __('user.googleDriveSettings.fields.cleanupFailures.label') }}
-            </label>
-            <div class="col-sm-9">
-              <p class="form-text mt-2">
-                {{ __('user.googleDriveSettings.fields.cleanupFailures.help') }}
-              </p>
-              <ul class="mb-0" data-testid="cleanup-failures">
-                <li v-for="file in cleanupFailures" :key="file.id">
-                  <a
-                    :href="`https://drive.google.com/file/d/${encodeURIComponent(file.id)}/view`"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >{{ file.name }}</a
-                  >
-                  <span class="text-muted">
-                    {{ Object.values(file.reasons).join(', ') }}
-                  </span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
           <div v-if="testResult" class="row mb-3">
             <div class="col-sm-9 offset-sm-3">
               <div
@@ -884,7 +860,6 @@
       serviceAccountEmail: null,
       lastSyncAt: null,
       lastError: null,
-      cleanupFailures: [],
       testResult: null,
       testingConnection: false,
       syncing: false,
@@ -1006,7 +981,6 @@
                 response.data.sync_interval_minutes ?? 15;
               this.lastSyncAt = response.data.last_sync_at;
               this.lastError = response.data.last_error;
-              this.cleanupFailures = response.data.cleanup_failures ?? [];
               this.hasConfig = true;
               this.showForm = true;
             }
@@ -1418,7 +1392,6 @@
                 this.serviceAccountEmail = null;
                 this.lastSyncAt = null;
                 this.lastError = null;
-                this.cleanupFailures = [];
 
                 toastHelpers.showSuccessToast(
                   __('user.googleDriveSettings.toasts.deleted'),

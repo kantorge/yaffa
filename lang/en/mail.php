@@ -72,7 +72,7 @@ return [
     "google_drive_import_success" => [
         "button_open_documents" => "Open AI Documents",
         "disposition_warning" => ":count imported file(s) could not be removed from the import folder.",
-        "disposition_warning_detail" => "The files were imported successfully. Your Google Drive settings list them, so you can move or remove them from the folder yourself.",
+        "disposition_warning_detail" => "The files were imported successfully. You may want to clean them up manually from your Google Drive import folder.",
         "failed_downloads" => "Download failures: :count",
         "folder" => "Folder: :folder",
         "folder_unnamed" => "Folder: [your Google Drive folder](:url)",

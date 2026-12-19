@@ -299,8 +299,6 @@ class ProcessGoogleDriveConfigJobTest extends TestCase
 
         // Document should still be created even if deletion fails
         $this->assertDatabaseHas('ai_documents', ['google_drive_file_id' => 'file-123']);
-        // ...and the owner can see which file was left in the folder, and why
-        $this->assertSame([['id' => 'file-123', 'name' => 'receipt.pdf', 'reasons' => ['delete' => 'Permission denied']]], $config->fresh()->cleanup_failures);
     }
 
     public function test_job_continues_after_disposition_exception(): void
@@ -330,29 +328,6 @@ class ProcessGoogleDriveConfigJobTest extends TestCase
 
         // Document should still be created even if disposition throws
         $this->assertDatabaseHas('ai_documents', ['google_drive_file_id' => 'file-123']);
-        // ...and the owner can see which file was left in the folder, and why
-        $this->assertSame([['id' => 'file-123', 'name' => 'receipt.pdf', 'reasons' => ['exception' => 'Disposition crashed']]], $config->fresh()->cleanup_failures);
-    }
-
-    public function test_only_a_full_listing_drops_cleanup_failures_no_longer_in_the_folder(): void
-    {
-        $user = $this->createUserWithAiEnabled();
-        $left = ['id' => 'left', 'name' => 'left.pdf', 'reasons' => ['delete' => 'Permission denied']];
-        $removed = ['id' => 'removed', 'name' => 'removed.pdf', 'reasons' => ['delete' => 'Permission denied']];
-        $config = GoogleDriveConfig::factory()->create(['user_id' => $user->id, 'enabled' => true, 'last_sync_at' => now()->subDay()]);
-        $config->cleanup_failures = [$left, $removed];
-        $config->save();
-        AiDocument::factory()->create(['user_id' => $user->id, 'google_drive_file_id' => 'left']);
-
-        $this->instance(GoogleDriveService::class, $this->createMockService([
-            'listNewFiles' => [['id' => 'left', 'name' => 'left.pdf', 'mimeType' => 'application/pdf', 'modifiedTime' => '2026-02-06T10:00:00Z']],
-        ]));
-
-        $this->runJob($config->id);
-        $this->assertEquals([$left, $removed], $config->fresh()->cleanup_failures);
-
-        (new ProcessGoogleDriveConfigJob($config->id, true))->handle(app(GoogleDriveService::class));
-        $this->assertEquals([$left], $config->fresh()->cleanup_failures);
     }
 
     public function test_job_handles_api_errors_gracefully(): void

@@ -59,7 +59,6 @@ This file contains the implementation-oriented material extracted from the main 
     - `last_sync_at` (timestamp, nullable)
     - `last_error` (text, nullable - stores last error message)
     - `error_count` (integer, default 0 - future use for tracking failures)
-    - `cleanup_failures` (json, nullable - imported files that could not be removed from the folder: `id`, `name`, `reasons`)
     - `sync_interval_minutes` (integer) — per-config polling cadence; replaces global `AI_GOOGLE_DRIVE_SYNC_INTERVAL_MINUTES` env var
   - `AiUserSettings`
     - One row per user (`user_id` FK, unique); rows eagerly created for all users at migration time
@@ -220,7 +219,7 @@ This file contains the implementation-oriented material extracted from the main 
       - Success path uses `GoogleDriveImportSuccess`
       - Failure path uses `GoogleDriveImportFailed`
       - On authentication or permission failures, the configuration is disabled before the failure notification is sent; the failure mail then says the import was turned off, otherwise that the scheduler will retry it. After a failed manual (full-folder) sync it asks to start it again instead, because the scheduled import only looks at files changed since the last sync. The latest raw error is shown only on the Google Drive settings page (`last_error`) until the next successful import
-      - The success mail lists only non-zero skip counts and the number of files that could not be removed from the folder. Their names and reasons are stored in `cleanup_failures` and listed on the Google Drive settings page; a manual sync drops the ones no longer in the folder. If AI processing is off, the mail says the documents wait until it is turned on
+      - The success mail lists only non-zero skip counts and the number of files that could not be removed from the folder. Their names are not shown or stored; the log has the file IDs and reasons. If AI processing is off, the mail says the documents wait until it is turned on
     - All of these are sent in the user's `language`: mailables via `Mail::to()->locale()`, notifications through `User::preferredLocale()`
     - To look at them: `vendor/bin/sail artisan app:mail:preview hu` (`App\Console\Commands\PreviewMails`) sends every variant to the local MailHog with sample data that is rolled back. It refuses to run outside a local environment that sends to MailHog. Add new AI document or import mails to it
 

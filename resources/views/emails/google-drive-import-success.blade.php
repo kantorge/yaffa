@@ -17,10 +17,6 @@
 @if(!empty($stats['cleanup_failures']))
 {{ __('mail.google_drive_import_success.disposition_warning', ['count' => $stats['cleanup_failures']]) }}
 {{ __('mail.google_drive_import_success.disposition_warning_detail') }}
-
-@component('mail::button', ['url' => route('user.ai-settings')])
-{{ __('mail.google_drive_import_failed.button_open_settings') }}
-@endcomponent
 @endif
 
 @component('mail::button', ['url' => route('ai-documents.index')])

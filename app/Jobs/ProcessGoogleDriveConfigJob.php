@@ -55,15 +55,6 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
 
         try {
             $newFiles = $driveService->listNewFiles($config, !$this->isManual);
-
-            // A full listing shows which of the earlier cleanup failures the owner has dealt with since
-            if ($this->isManual || $config->last_sync_at === null) {
-                $config->cleanup_failures = array_values(array_filter(
-                    $config->cleanup_failures ?? [],
-                    fn (array $failure) => in_array($failure['id'], array_column($newFiles, 'id'), true),
-                ));
-            }
-
             $stats = [
                 'imported' => 0,
                 'skipped_existing' => 0,
@@ -145,11 +136,11 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
 
                         if (! $dispositionResult->success) {
                             $stats['cleanup_failures']++;
-                            $this->recordCleanupFailure($config, $file, $dispositionResult->failureReasons);
+                            Log::warning('Imported file left in the Google Drive folder', ['file_id' => $file['id'], 'reasons' => $dispositionResult->failureReasons]);
                         }
                     } catch (Throwable $e) {
                         $stats['cleanup_failures']++;
-                        $this->recordCleanupFailure($config, $file, ['exception' => $e->getMessage()]);
+                        Log::warning('Imported file left in the Google Drive folder', ['file_id' => $file['id'], 'error' => $e->getMessage()]);
                     }
                 }
             }
@@ -180,21 +171,6 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
 
             throw $e;
         }
-    }
-
-    /**
-     * Kept on the config for the Drive settings page: the email only tells how many files there are. Saved
-     * together with the outcome of the run.
-     *
-     * @param  array{id: string, name: string}  $file
-     * @param  array<string, string>  $reasons
-     */
-    private function recordCleanupFailure(GoogleDriveConfig $config, array $file, array $reasons): void
-    {
-        $config->cleanup_failures = [
-            ...($config->cleanup_failures ?? []),
-            ['id' => $file['id'], 'name' => $file['name'], 'reasons' => $reasons],
-        ];
     }
 
     /**
