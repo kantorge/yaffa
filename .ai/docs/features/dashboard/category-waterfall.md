@@ -27,7 +27,7 @@ This widget shows which top-level categories had the biggest positive or negativ
 
 - Summarizes category contribution for a specific month.
 - Lets users move backward and forward across months.
-- Supports all transactions, only standard transactions, or only investment transactions.
+- Supports any combination of three groups: withdrawals and deposits, investment income, investment buy and sell. At least one stays selected.
 - Ends with an overall result bar to make the total monthly effect easy to understand.
 
 ### Conceptual Benefits
@@ -50,12 +50,13 @@ Use this widget when the user wants to answer What moved the month the most?
 - The widget reuses the waterfall reporting endpoint from the broader Reports feature.
 - It loads category contribution data for the selected year and month and renders it as a waterfall-style chart.
 - Values are sorted and color-coded to distinguish positive and negative impact.
-- The same endpoint can represent standard, investment, or combined transaction data.
+- The same endpoint can represent any combination of the groups (`include[]`).
+- If the user switches months faster than data arrives, only the latest request counts.
 
 ## Inputs
 
 - Selected month and year
-- Transaction type scope: all, standard, or investment
+- Selected groups: standard, income, trades
 - Category-aggregated waterfall data
 
 ## Outputs

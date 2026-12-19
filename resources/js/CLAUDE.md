@@ -20,7 +20,8 @@ See [.ai/agents/frontend.agent.md](../../.ai/agents/frontend.agent.md) for full 
   loads them via its `import.meta.glob` map after the DataTables language file is ready.
 - Never import amCharts statically: get `am4core`/`am4charts`/themes from `loadAmCharts()`
   (`shared/lib/charts/loadAmCharts.js`) when a chart is about to be drawn, so pages download it
-  only when needed and in parallel with their data.
+  only when needed and in parallel with their data. If the chart is mounted only after its data has
+  arrived (e.g. inside `WidgetCard`), call `loadAmCharts()` when the data request starts.
 
 ## Vue Conventions
 
