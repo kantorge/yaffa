@@ -80,3 +80,35 @@ it('stays on the viewed calendar month after a schedule instance is skipped', fu
     $this->waitUntil($page, $dayCell);
     $page->assertNoJavaScriptErrors();
 })->group('extended');
+
+it('ignores an outdated schedule list that arrives after a newer one', function () {
+    $this->actingAs(User::where('email', 'demo@yaffa.cc')->firstOrFail());
+
+    $page = visit(route('home'));
+    $this->waitUntil($page, "document.querySelector('#widgetScheduleCalendar .fc')");
+
+    // Two overlapping reloads: the newer one is answered first (nothing scheduled), then the older one
+    $page->script(<<<'JS'
+        () => {
+            const answers = [];
+            window.axios.get = () => new Promise((resolve) => answers.push(resolve));
+            window.dispatchEvent(new CustomEvent('transaction-created'));
+            window.dispatchEvent(new CustomEvent('transaction-created'));
+
+            const outdated = {
+                id: 1,
+                transaction_type: 'withdrawal',
+                transaction_schedule: { next_date: '2030-01-15' },
+            };
+            answers[1]({ data: { transactions: [] } });
+            setTimeout(() => {
+                answers[0]({ data: { transactions: [outdated] } });
+                setTimeout(() => { window.outdatedAnswerHandled = true; });
+            });
+        }
+    JS);
+    $this->waitUntil($page, 'window.outdatedAnswerHandled');
+
+    $page->assertNotPresent('#widgetScheduleCalendar .fc')
+        ->assertNoJavaScriptErrors();
+})->group('extended');

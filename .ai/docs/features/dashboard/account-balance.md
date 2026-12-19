@@ -25,7 +25,7 @@ This widget gives the user a grouped overview of total value across their accoun
 
 ### Functional Benefits
 
-- Shows a total value headline at a glance.
+- Shows the total value in the first row.
 - Groups accounts by account group for easier mental organization.
 - Allows users to include or hide closed accounts.
 - Links directly to the underlying account detail pages.
@@ -64,7 +64,7 @@ Use this widget when the user wants to quickly check net available value distrib
 - Total value display
 - Grouped account totals
 - Per-account values with optional foreign-currency display
-- Loading, unavailable, or error states
+- Loading (including the message shown while balances are recalculated), empty, or error state; not shown without a base currency
 
 ## Core Logic / Rules
 
