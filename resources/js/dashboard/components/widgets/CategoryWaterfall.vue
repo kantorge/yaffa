@@ -140,8 +140,8 @@
         return;
       }
 
-      // The chart is mounted only once its data is here, so start the download in parallel.
-      // A failure is ignored here: the chart tries again when it is mounted.
+      // Start the download in parallel with the data request.
+      // A failure is ignored here: refreshData() tries again when there is data to draw.
       loadAmCharts().catch(() => {});
       this.refreshData();
     },
@@ -185,7 +185,12 @@
           .get(
             `/api/v1/reports/waterfall/all/result/${this.year}/${this.month}?${query}`,
           )
-          .then(({ data }) => {
+          .then(async ({ data }) => {
+            // Stay in the loading state until the chart can be drawn; a failed download is an error
+            if (data.chartData.length) {
+              await loadAmCharts();
+            }
+
             if (requestId !== this.latestRequestId) {
               return;
             }
