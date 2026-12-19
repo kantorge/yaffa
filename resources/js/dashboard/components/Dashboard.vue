@@ -12,17 +12,27 @@
           __('Congratulations! Keep using YAFFA. You can dismiss this widget.')
         "
         topic="dashboard"
+        class="mb-4"
       ></onboarding-card>
-      <account-balance></account-balance>
-      <payee-category-recommendation></payee-category-recommendation>
-      <transaction-templates></transaction-templates>
-      <ai-document-summary></ai-document-summary>
+      <account-balance :usual-height="240" class="mb-4"></account-balance>
+      <payee-category-recommendation
+        :usual-height="190"
+        class="mb-4"
+      ></payee-category-recommendation>
+      <transaction-templates
+        :usual-height="170"
+        class="mb-4"
+      ></transaction-templates>
+      <ai-document-summary
+        :usual-height="315"
+        class="mb-4"
+      ></ai-document-summary>
     </div>
     <!-- /.col -->
 
     <div class="col-md-7">
-      <category-waterfall></category-waterfall>
-      <schedule-calendar></schedule-calendar>
+      <category-waterfall :usual-height="520" class="mb-4"></category-waterfall>
+      <schedule-calendar :usual-height="615" class="mb-4"></schedule-calendar>
     </div>
     <!-- /.col -->
   </div>

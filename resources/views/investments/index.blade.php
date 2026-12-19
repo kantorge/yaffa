@@ -62,7 +62,7 @@
         </div>
 
         <div id="onboarding-card">
-            <onboarding-card card-title="{{ __('Guided tour') }}"
+            <onboarding-card class="mb-3" card-title="{{ __('Guided tour') }}"
                 completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
                 topic="Investments"></onboarding-card>
         </div>

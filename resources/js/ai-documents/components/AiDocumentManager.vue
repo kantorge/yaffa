@@ -2,6 +2,7 @@
   <div class="row">
     <div class="col-12 col-lg-3">
       <onboarding-card
+        class="mb-3"
         :card-title="__('Guided tour')"
         :completed-message="
           __('You can dismiss this widget to hide it forever.')

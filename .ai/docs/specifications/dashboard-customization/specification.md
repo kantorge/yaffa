@@ -1,6 +1,6 @@
 # Customizable Dashboard Specification
 
-Status: planned, not implemented. Uses [gridstack.js](https://github.com/gridstack/gridstack.js) (checked against 14.1.1).
+Status: PR 1 (unify widgets) implemented; PR 2 and PR 3 planned. Uses [gridstack.js](https://github.com/gridstack/gridstack.js) (checked against 14.1.1).
 As-built docs of the current dashboard: `.ai/docs/features/dashboard/`.
 
 ## Context
@@ -59,7 +59,7 @@ Out of scope: multiple dashboards, layout history, per-widget settings, collapse
 In `shared/` because the onboarding card (nine other pages) and the payee suggestion (payee page) also use it.
 
 - Props: `title`, `state` (`loading | ready | empty | error | unavailable`), `message`, `editing`, `closable`
-- Slots: `title-extra`, `actions`, default, `footer`
+- Slots: `toolbar` (top of the body, shown in every state), default, `footer`. The header holds only the title and the X; totals, navigation and links go in the toolbar, body or footer
 - Emits: `close`, `unavailable`, `remove`
 - Closes itself when X is clicked, so it also works outside the dashboard.
 - `WidgetCard` is each widget's root, so `editing` and the listeners set by the grid reach it through Vue attribute fallthrough. Widgets need no code for them.
@@ -127,7 +127,7 @@ Replace each widget's card markup and drop `mb-4` (the grid provides spacing; st
 | Widget | Data | Notes |
 |---|---|---|
 | Investment portfolio | `investments.summary` | Held investments, value in base currency, share of total, link to each |
-| Free cash on investment accounts | `accounts.balance` | Active accounts with `investments != 0`, showing `cash`; total in the header; `pollUntilReady` as in `AccountBalance` |
+| Free cash on investment accounts | `accounts.balance` | Active accounts with `investments != 0`, showing `cash`; total in the top row; `pollUntilReady` as in `AccountBalance` |
 | This month | `summary` | Income, expense, result, budgeted vs spent. Handle `busy` and the 422 codes for missing base currency or rate. Hide the budget part when nothing is budgeted |
 
 **Investment portfolio needs a small API addition.** The endpoint returns price and quantity in each investment's own currency, so shares can't be added up. Add a `value_base` decimal string in `InvestmentApiController::summary`, using `allCurrencyRatesByMonth()` / `getLatestRateFromMap()` from `CurrencyTrait`. It is `null` when a price or rate is missing; the widget lists those rows but leaves them out of the total, with a warning.
@@ -154,5 +154,5 @@ Each PR adds strings to all four `lang/*.json` files and rebuilds assets. PR 2 a
 
 - The payee suggestion can appear as loading and then disappear. If that is distracting, show its `empty` state instead.
 - The dashboard may fetch account balances up to three times (total value, free cash, this month). Acceptable now; share the request if it becomes slow.
-- `accounts.balance` treats a missing exchange rate as 1. Free cash inherits this from today's "Total value" widget; not changed here.
+- `accounts.balance` treats a missing exchange rate as 1. Free cash inherits this from today's "Current account balances" widget; not changed here.
 - Sandbox users share one demo account, so one visitor's layout is seen by others until the reset. Confirm that `ResetDemoDatabase` clears it.
