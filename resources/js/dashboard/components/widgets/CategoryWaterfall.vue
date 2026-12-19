@@ -1,72 +1,85 @@
 <template>
-  <div v-if="available" class="card mb-4">
-    <div class="card-header d-flex justify-content-between">
-      <div class="card-title">
-        {{ __('widget.categoryWaterfall.cardTitle') }}
-        <info-popover
-          v-if="missingRateCurrencies.length > 0"
-          icon="fa-triangle-exclamation text-warning"
-          :subject="__('widget.categoryWaterfall.cardTitle')"
-          :content="missingRatesTooltip"
-        ></info-popover>
-      </div>
-      <div v-show="ready">
+  <widget-card
+    id="widgetCategoryWaterfall"
+    :title="__('widget.categoryWaterfall.cardTitle')"
+    :state="state"
+    :message="
+      state === 'empty' ? __('widget.categoryWaterfall.noDataInMonth') : null
+    "
+  >
+    <template #toolbar>
+      <div
+        class="waterfall-toolbar d-flex justify-content-between align-items-center"
+      >
         <button
-          class="btn btn-sm btn-outline-info me-2"
+          class="btn"
           type="button"
+          :aria-label="__('widget.categoryWaterfall.previousMonthTitle')"
           :title="__('widget.categoryWaterfall.previousMonthTitle')"
           @click="previousMonth"
         >
-          <span class="fa fa-fw fa-caret-left"></span>
+          <i class="fa fa-chevron-left"></i>
         </button>
-        {{ dateLabel }}
+        <div class="waterfall-toolbar-title" aria-live="polite">
+          {{ dateLabel }}
+          <info-popover
+            v-if="missingRateCurrencies.length > 0"
+            icon="fa-triangle-exclamation text-warning"
+            :subject="__('widget.categoryWaterfall.cardTitle')"
+            :content="missingRatesTooltip"
+          ></info-popover>
+        </div>
         <button
-          class="btn btn-sm btn-outline-info ms-2"
+          class="btn"
           type="button"
+          :aria-label="__('widget.categoryWaterfall.nextMonthTitle')"
           :title="__('widget.categoryWaterfall.nextMonthTitle')"
           @click="nextMonth"
         >
-          <span class="fa fa-fw fa-caret-right"></span>
+          <i class="fa fa-chevron-right"></i>
         </button>
       </div>
-    </div>
-    <div class="card-body">
-      <p v-if="!ready" aria-hidden="true" class="placeholder-glow">
-        <span class="placeholder col-12"></span>
-      </p>
+    </template>
+
+    <div
+      class="card-body"
+      :class="{ 'opacity-50 pe-none': refreshing }"
+      :aria-busy="refreshing"
+    >
       <waterfall-chart
-        v-show="ready"
         :raw-data="rawData"
         :result-label="__('widget.categoryWaterfall.result')"
         :base-currency="baseCurrency"
         :locale="locale"
         :language="language"
-        :no-data-message="__('widget.categoryWaterfall.noData')"
         clickable
         @column-click="handleColumnClick"
       ></waterfall-chart>
     </div>
-    <div class="card-footer text-end">
-      <waterfall-group-toggles
-        v-model="include"
-        :disabled="busy"
-        @update:model-value="refreshData"
-      ></waterfall-group-toggles>
-    </div>
-  </div>
+
+    <template #footer>
+      <div class="text-end">
+        <waterfall-group-toggles
+          v-model="include"
+          @update:model-value="refreshData"
+        ></waterfall-group-toggles>
+      </div>
+    </template>
+  </widget-card>
 </template>
 
 <script>
   import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import { __, toFormattedDate } from '@/shared/lib/i18n';
   import { toIsoDateString } from '@/shared/lib/helpers';
-  import * as toastHelpers from '@/shared/lib/toast';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
   import WaterfallChart from '@/shared/ui/charts/WaterfallChart.vue';
   import WaterfallGroupToggles from '@/shared/ui/charts/WaterfallGroupToggles.vue';
 
   export default {
     components: {
       InfoPopover,
+      WidgetCard,
       'waterfall-chart': WaterfallChart,
       'waterfall-group-toggles': WaterfallGroupToggles,
     },
@@ -83,8 +96,10 @@
     },
     data() {
       return {
-        available: false,
-        busy: false,
+        // State of WidgetCard
+        state: 'loading',
+        refreshing: false,
+        latestRequestId: 0,
         baseCurrency: window.YAFFA.userSettings.baseCurrency,
         locale: window.YAFFA.userSettings.locale,
         language: window.YAFFA.userSettings.language,
@@ -93,7 +108,6 @@
         year: new Date().getFullYear(),
         month: new Date().getMonth() + 1,
         include: [...this.initialInclude],
-        ready: false,
       };
     },
     computed: {
@@ -121,13 +135,12 @@
     created() {
       // Verify if base currency is set. Without this, the widget cannot be displayed.
       if (!this.baseCurrency) {
+        this.state = 'unavailable';
         return;
       }
 
-      this.available = true;
       this.refreshData();
     },
-    updated() {},
     methods: {
       previousMonth: function () {
         this.month--;
@@ -150,38 +163,43 @@
       },
 
       refreshData() {
-        if (this.busy) {
-          return;
+        // Keep a chart that is already shown in place until the new data arrives
+        if (this.state !== 'ready') {
+          this.state = 'loading';
         }
+        this.refreshing = true;
 
-        this.busy = true;
-        this.ready = false;
+        // Only the latest request counts, as the user can switch months faster than data arrives
+        const requestId = ++this.latestRequestId;
 
         // The path's transaction type is legacy and ignored when `include` is given
         const query = this.include
           .map((group) => `include[]=${encodeURIComponent(group)}`)
           .join('&');
-        let url = `/api/v1/reports/waterfall/all/result/${this.year}/${this.month}?${query}`;
-        let options = {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json;charset=UTF-8',
-          },
-        };
 
-        fetch(url, options)
-          .then((response) => response.json())
-          .then((data) => {
+        axios
+          .get(
+            `/api/v1/reports/waterfall/all/result/${this.year}/${this.month}?${query}`,
+          )
+          .then(({ data }) => {
+            if (requestId !== this.latestRequestId) {
+              return;
+            }
+
             this.rawData = data.chartData;
             this.missingRateCurrencies =
               data.warnings?.currenciesWithoutRates || [];
-
-            this.ready = true;
+            this.state = this.rawData.length ? 'ready' : 'empty';
           })
-          .finally(() => (this.busy = false))
-          .catch((error) => {
-            toastHelpers.showErrorToast(error.message);
+          .catch(() => {
+            if (requestId === this.latestRequestId) {
+              this.state = 'error';
+            }
+          })
+          .finally(() => {
+            if (requestId === this.latestRequestId) {
+              this.refreshing = false;
+            }
           });
       },
 
@@ -211,3 +229,28 @@
     },
   };
 </script>
+
+<style scoped>
+  /* Same look as the toolbar of the schedule calendar widget (see .custom-calendar) */
+  .waterfall-toolbar {
+    padding: var(--cui-card-spacer-y) var(--cui-card-spacer-x) 0;
+  }
+
+  .waterfall-toolbar .btn {
+    min-width: 41px;
+    --cui-btn-border-radius: 0.25em;
+    --cui-btn-border-color: var(--cui-border-color);
+    --cui-btn-color: var(--cui-body-color);
+    --cui-btn-hover-color: var(--cui-body-color);
+    --cui-btn-hover-bg: var(--cui-tertiary-bg);
+    --cui-btn-hover-border-color: var(--cui-border-color);
+    --cui-btn-active-color: var(--cui-body-color);
+    --cui-btn-active-bg: var(--cui-secondary-bg);
+    --cui-btn-active-border-color: var(--cui-border-color);
+  }
+
+  .waterfall-toolbar-title {
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+</style>
