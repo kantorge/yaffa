@@ -28,8 +28,8 @@ RUN apt-get update && apt-get install -y \
     && docker-php-ext-install \
     pdo pdo_mysql mbstring zip xml gd exif bcmath
 
-# Enable Apache mod_rewrite
-RUN a2enmod rewrite
+# Enable Apache mod_rewrite, and mod_headers for the asset cache header in apache-vhost.conf
+RUN a2enmod rewrite headers
 
 # Stream Apache logs to container stdout/stderr for centralized collection.
 COPY ./docker/apache-logging.conf /etc/apache2/conf-available/docker-logging.conf
