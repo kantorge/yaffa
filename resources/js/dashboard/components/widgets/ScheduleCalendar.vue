@@ -66,7 +66,8 @@
       return {
         // State of WidgetCard
         state: 'loading',
-        pendingLoads: 0,
+        refreshing: false,
+        latestRequestId: 0,
         transactions: [],
         minDate: null,
         maxDate: null,
@@ -317,7 +318,7 @@
       },
       showPopover(triggerElement, transaction) {
         // While the list is reloading, the items on screen can be outdated (e.g. just skipped)
-        if (!triggerElement || !transaction || this.pendingLoads > 0) {
+        if (!triggerElement || !transaction || this.refreshing) {
           return;
         }
 
@@ -576,13 +577,20 @@
       // Also used to refresh the list after a change. The calendar stays mounted meanwhile (no
       // `loading` state), because that is what keeps it on the month the user is looking at.
       async loadTransactions() {
-        this.pendingLoads++;
+        this.refreshing = true;
         this.disposeActivePopover();
+
+        // Only the latest request counts, as reloads can overlap and answers can arrive out of order
+        const requestId = ++this.latestRequestId;
 
         try {
           const response = await axios.get(
             '/api/v1/transactions/scheduled-items?type=schedule&includeItemDetails=0',
           );
+
+          if (requestId !== this.latestRequestId) {
+            return;
+          }
 
           this.transactions = response.data.transactions
             .filter(
@@ -601,9 +609,13 @@
           this.updateCalendarRange();
           this.state = this.transactions.length ? 'ready' : 'empty';
         } catch (_error) {
-          this.state = 'error';
+          if (requestId === this.latestRequestId) {
+            this.state = 'error';
+          }
         } finally {
-          this.pendingLoads--;
+          if (requestId === this.latestRequestId) {
+            this.refreshing = false;
+          }
         }
       },
       handleTransactionCreated() {
