@@ -111,12 +111,22 @@ it('reminds the user to review the rates when the base currency changes', functi
         InflationRate::factory()->for($user)->create();
     }
 
-    $this->actingAs($user)->get(route('currencies.setDefault', $newBase))->assertRedirect();
+    $this->actingAs($user)->post(route('currencies.setDefault', $newBase))->assertRedirect();
 
     expect($newBase->refresh()->base)->toBeTrue();
     $messages = json_encode(session()->all());
     expect(str_contains($messages, 'Please review your inflation rates'))->toBe($hasRates);
 })->with(['with rates' => true, 'without rates' => false]);
+
+it('does not change the base currency on a GET request', function () {
+    $user = User::factory()->create();
+    Currency::factory()->for($user)->create(['base' => true]);
+    $other = Currency::factory()->for($user)->create(['base' => null]);
+
+    $this->actingAs($user)->get(route('currencies.setDefault', $other))->assertMethodNotAllowed();
+
+    expect($other->refresh()->base)->toBeNull();
+});
 
 it('has a guided tour on the page', function () {
     $this->actingAs(User::factory()->create())

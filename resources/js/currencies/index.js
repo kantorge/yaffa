@@ -144,11 +144,14 @@ const table = $(dataTableSelector).DataTable({
               __('Rates') +
               '"><i class="fa-solid fa-fw fa-chart-line"></i></a> ' +
               genericDataTablesActionButton(data, 'delete') +
-              '<a href="' +
+              // A form, as changing the base currency must not be a GET request
+              '<form method="POST" class="d-inline" action="' +
               window.route('currencies.setDefault', data) +
-              '" class="btn btn-xs btn-primary data-set-default" title="' +
+              '"><input type="hidden" name="_token" value="' +
+              window.csrfToken +
+              '"><button type="submit" class="btn btn-xs btn-primary data-set-default" title="' +
               __('Set as default') +
-              '"><i class="fa-solid fa-fw fa-building-columns"></i></a>'
+              '"><i class="fa-solid fa-fw fa-building-columns"></i></button></form>'
             : '')
         );
       },
