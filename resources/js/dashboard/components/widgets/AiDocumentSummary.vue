@@ -3,7 +3,16 @@
     id="widgetAiDocumentSummary"
     :title="__('widget.aiDocumentSummary.cardTitle')"
     :state="state"
+    :message="
+      state === 'empty' ? __('widget.aiDocumentSummary.noProvider') : null
+    "
   >
+    <template #empty-action>
+      <a :href="settingsUrl" class="btn btn-sm btn-outline-primary">
+        {{ __('AI provider settings') }}
+      </a>
+    </template>
+
     <ul class="list-group list-group-flush">
       <li
         class="list-group-item d-flex justify-content-between align-items-center"
@@ -117,8 +126,17 @@
       WidgetCard,
     },
 
+    props: {
+      // False if it is known in advance that there is no AI provider
+      hasProvider: {
+        type: Boolean,
+        default: true,
+      },
+    },
+
     data() {
       return {
+        settingsUrl: window.route('user.ai-settings'),
         // State of WidgetCard
         state: 'loading',
         summary: {
@@ -160,11 +178,16 @@
     },
 
     created() {
+      if (!this.hasProvider) {
+        this.state = 'empty';
+        return;
+      }
+
       axios
         .get(window.route('api.v1.documents.summary'))
         .then((response) => {
           if (!response.data.active_provider) {
-            this.state = 'unavailable';
+            this.state = 'empty';
             return;
           }
 

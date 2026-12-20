@@ -63,7 +63,7 @@ It is especially useful when the user wants to:
 
 ## Dashboard Contents
 
-The current dashboard contains seven widgets:
+The default dashboard contains seven widgets, which users can remove, add back, move and resize (see [customization](customization.md)):
 
 - Welcome and onboarding checklist
 - Total account value grouped by account group
@@ -71,13 +71,14 @@ The current dashboard contains seven widgets:
 - Calendar of scheduled transaction instances
 - Payee category recommendation widget
 - Featured transaction templates (see [templates](../fast-transaction-entry/templates.md))
-- AI documents summary (only with an active AI provider)
+- AI documents summary (a setup message without an AI provider)
 
 ## Technical Description
 
 - The dashboard is the authenticated home route of the application.
 - It is implemented as a Vue-based page composed of multiple independent widgets.
-- Every widget uses the shared card `resources/js/shared/ui/WidgetCard.vue`: title, close button (hides the widget until reload), and one look for the loading, error and empty states. A widget in the `unavailable` state is not shown.
+- Every widget uses the shared card `resources/js/shared/ui/WidgetCard.vue`: title, close button (hides the widget until reload), and one look for the loading, error and empty states. A widget with nothing to show keeps its place and explains why.
+- The widgets are listed in `resources/js/dashboard/widgets.js`. Their layout is stored per user.
 - Some widgets use precomputed monthly summary data or existing report endpoints rather than recalculating everything from raw transactions on every page load.
 - This design keeps the home screen responsive while still reflecting meaningful financial information.
 
@@ -89,6 +90,7 @@ The current dashboard contains seven widgets:
 - Payee-category usage patterns
 - Onboarding completion state
 - User locale and base currency settings
+- Saved dashboard layout of the user
 
 ## Outputs
 
@@ -103,7 +105,7 @@ The current dashboard contains seven widgets:
 
 - The dashboard is optimized for quick overview rather than exhaustive detail.
 - It combines operational widgets and lightweight analytics in one place.
-- Some widgets may temporarily show loading or unavailable states while summary calculations are still running.
+- Some widgets may temporarily show loading states while summary calculations are still running.
 - The dashboard often serves as the first step before the user opens a more detailed report or editing workflow.
 
 ## Relationship to Reports

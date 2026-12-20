@@ -26,8 +26,8 @@ it('hides a closed widget until reload, and a dismissed onboarding card for good
 
     $page = visit(route('home'));
     $this->waitUntil($page, "document.querySelector('#widgetScheduleCalendar[aria-busy=\"false\"]')");
-    $this->waitUntil($page, "performance.getEntriesByType('resource').some((entry) => entry.name.includes('/onboarding/') && entry.responseEnd > 0)");
-    $page->assertNotPresent('[data-testid="dismiss-onboarding"]')
+    // The page knows about the dismissal, so the card is not even created
+    $page->assertNotPresent('[data-widget="onboarding"]')
         ->assertNoJavaScriptErrors();
 })->group('extended');
 

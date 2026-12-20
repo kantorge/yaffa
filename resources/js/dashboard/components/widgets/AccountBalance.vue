@@ -5,6 +5,15 @@
     :state="state"
     :message="message"
   >
+    <template v-if="!baseCurrency" #empty-action>
+      <a
+        :href="route('currencies.index')"
+        class="btn btn-sm btn-outline-primary"
+      >
+        {{ __('widget.card.manageCurrencies') }}
+      </a>
+    </template>
+
     <ul id="accordionAccountBalance" class="list-group list-group-flush">
       <li class="list-group-item d-flex justify-content-between fw-bold">
         <span>{{ __('widget.accountBalance.total') }}</span>
@@ -177,9 +186,10 @@
 
     methods: {
       getAccountBalanceData: function () {
-        // Verify if base currency is set. Without this, the widget cannot be displayed.
+        // Verify if base currency is set. Without this, there is nothing to calculate.
         if (!this.baseCurrency) {
-          this.state = 'unavailable';
+          this.message = __('widget.card.noBaseCurrency');
+          this.state = 'empty';
 
           return;
         }

@@ -67,7 +67,7 @@ This works because `read` is unconditionally present on every issued token (`Api
 | `AiUserSettingsApiController` | Account-level AI preferences |
 | `GoogleDriveConfigApiController` | Holds Google OAuth credentials |
 | `InvestmentProviderConfigApiController` | Holds investment-price-provider API keys |
-| `UserApiController` | `changePassword`, `updateSettings`, `getPreference`, `setPreference` — account credentials/config, not financial data |
+| `UserApiController` | `changePassword`, `updateSettings`, `getPreference`, `setPreference`, `updateDashboardLayout` — account credentials/config, not financial data |
 
 #### Cross-controller "maintenance" route overrides (→ `settings`, regardless of the controller's default)
 

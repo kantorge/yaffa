@@ -1,6 +1,6 @@
 # Customizable Dashboard Specification
 
-Status: PR 1 (unify widgets) implemented; PR 2 and PR 3 planned. Uses [gridstack.js](https://github.com/gridstack/gridstack.js) (checked against 14.1.1).
+Status: PR 1 (unify widgets) and PR 2 (customization) implemented; PR 3 planned. Uses [gridstack.js](https://github.com/gridstack/gridstack.js) (checked against 14.1.1).
 As-built docs of the current dashboard: `.ai/docs/features/dashboard/`.
 
 ## Context
@@ -12,7 +12,8 @@ The dashboard is a hardcoded 5/7 Bootstrap layout in `resources/js/dashboard/com
 | Topic | Decision |
 |---|---|
 | Layout | 12-column gridstack grid. Each widget has a minimum width; users set width and position |
-| Height | Automatic, follows content. Users cannot set it, but edit mode shows each widget's usual height |
+| Height | Automatic, follows content, and as steady as possible: it should change only when the user does something. Users cannot set it, but the gallery and the phone edit mode show each widget's usual height, and whether it grows with content |
+| Nothing to show | A widget always keeps its place and explains why it is empty, with a link to the fix if there is one. No widget hides itself |
 | Closing | Same X on every widget, hides it until reload. No collapse |
 | Permanent removal | Edit mode only |
 | Duplicates | Each widget once |
@@ -50,17 +51,17 @@ Out of scope: multiple dashboards, layout history, per-widget settings, collapse
 - Migration: `dashboard_layout` JSON, nullable, on `users`. `User`: `array` cast, `#[Hidden]`, PHPDoc.
 - `PUT /api/v1/users/me/dashboard-layout` → `UserApiController::updateDashboardLayout`, ability `settings` like its siblings. `layout: null` resets to default.
   - The existing `/users/me/preferences/{key}` cannot be used: it stores only on/off flags.
-- `DashboardLayoutRequest`: `layout` present, nullable, list, max 50; `type` required, distinct, `alpha_dash`, max 50; `x` 0–11; `w` 1–12; `x + w <= 12`. Build the stored array from validated keys only. Unknown types are ignored by the frontend, so a removed widget cannot break a page.
-- If the saved layout contains `onboarding`, call `unflag('dismissOnboardingWidgetDashboard')`. This is safe because a dismissed card is never in the edited layout unless the user just added it. A reset leaves the dismissal alone.
+- `DashboardLayoutRequest`: `layout` present, nullable, list, max 50; `type` required, distinct, `alpha_dash`, max 50; `x` 0–11; `w` 1–12; `x + w <= 12`. Build the stored array from validated keys only. Unknown types are not shown by the frontend, so a removed widget cannot break a page, but they are kept on save, except after a reset.
+- If the request has `restore_onboarding: true`, call `unflag('dismissOnboardingWidgetDashboard')` in the same transaction. The frontend sends it only if the user has just added the card. Its presence in the layout is not enough, because it may have been dismissed in another tab meanwhile. A reset leaves the dismissal alone.
 - Replace `Route::view('/')` with an invokable `DashboardController` (same name, middleware and view) that passes `dashboard: {layout, onboardingDismissed, hasAiProvider, seenWidgets}` through `JavaScriptFacade::put`, as other controllers do. No extra request and no layout flash. Breadcrumb `home` stays unchanged.
 
 ### Shared container: `resources/js/shared/ui/WidgetCard.vue`
 
 In `shared/` because the onboarding card (nine other pages) and the payee suggestion (payee page) also use it.
 
-- Props: `title`, `state` (`loading | ready | empty | error | unavailable`), `message`, `editing`, `closable`
-- Slots: `toolbar` (top of the body, shown in every state), default, `footer`. The header holds only the title and the X; totals, navigation and links go in the toolbar, body or footer
-- Emits: `close`, `unavailable`, `remove`
+- Props: `title`, `state` (`loading | ready | empty | error | hidden`), `message`, `editing`, `closable`, `usualHeight` (reserved while loading), `minBodyHeight` (reserved in every state)
+- Slots: `toolbar` (top of the body, shown in every state), default, `empty-action` (below the empty message), `footer`. The header holds only the title and the X; totals, navigation and links go in the toolbar, body or footer
+- Emits: `close`, `remove`
 - Closes itself when X is clicked, so it also works outside the dashboard.
 - `WidgetCard` is each widget's root, so `editing` and the listeners set by the grid reach it through Vue attribute fallthrough. Widgets need no code for them.
 - Edit mode: the header becomes the drag handle, X becomes "remove from dashboard", and the body is `inert` so links and charts don't react.
@@ -71,11 +72,13 @@ One set of state rules, replacing today's mix:
 |---|---|
 | `loading` | Always visible: title plus the same skeleton, at the widget's usual height, so the page moves little when data arrives |
 | `error` | Title plus the same error row. No extra toast for load errors |
-| `empty` | Title plus a muted message (e.g. no templates, no schedules) |
-| `unavailable` | Normal mode: not shown, the gap closes. Edit mode: "Nothing to show right now" at the usual height |
+| `empty` | Title plus a muted message (e.g. no templates, no suggestion, no base currency, no AI provider), and a link if the user can change it |
+| `hidden` | Not shown. Only for the onboarding card on other pages, until it is known that it was not dismissed |
 
-- Where possible, `unavailable` is known before the first render, so nothing flashes: no base currency (already in `window.YAFFA`), no AI provider and a dismissed onboarding card (from `DashboardController`).
-- The payee suggestion is the one exception: it is known only after its request, so without a suggestion the card shows as loading and then disappears.
+- What is known before the first render needs no loading state: no base currency (already in `window.YAFFA`), no AI provider and a dismissed onboarding card (from `DashboardController`).
+- The AI documents widget stays in the default layout, also for users without an AI provider. To be reconsidered if the setup message is a nuisance.
+- Steady heights (`minBodyHeight`): the waterfall keeps the height of its chart in empty months, templates reserve three rows, and the payee suggestion its usual height. The calendar always shows six weeks. Account balances grow when a group is expanded.
+- Gaps can still appear where a wide widget is below narrower ones of different heights. Fixed heights with scrolling inside the widgets would avoid it, at the price of inner scrollbars; not planned.
 - A busy calculation (`pollUntilReady`) stays in `loading` with its message.
 
 ### Charts shared with reports
@@ -84,7 +87,7 @@ Keep this split: **content component** (props in, events out, no card or fetchin
 
 ### Dashboard components (`resources/js/dashboard/`)
 
-- `widgets.js`: registry `type → {component, title, description, icon, minW, defaultW, usualHeight, announce}` plus `DEFAULT_LAYOUT`. Adding a widget = one component + one entry + translations. `usualHeight` is in pixels and is measured from the demo data. Starting `minW`: 3 for "this month", 4 for lists, 5 for the waterfall and calendar.
+- `widgets.js`: registry `type → {component, title, description, icon, minW, defaultW, usualHeight, grows, announce}` plus `DEFAULT_LAYOUT`. Adding a widget = one component + one entry + translations. `usualHeight` is in pixels and is measured from the demo data. Starting `minW`: 3 for "this month", 4 for lists, 5 for the waterfall and calendar.
 - `layout.js`: pure functions. `normalizeLayout()` drops unknown types, duplicates and a dismissed onboarding card, and enforces `minW` within 12 columns. `serializeNodes()` sorts by y, then x. Covered by `layout.test.js`.
 - `components/DashboardGrid.vue`: owns the gridstack instance, kept non-reactive.
   - Vue renders items with `v-for`; gridstack adopts them with `makeWidget()`. Use the core library, not its Vue wrapper.
@@ -92,18 +95,18 @@ Keep this split: **content component** (props in, events out, no card or fetchin
   - gridstack does not notice later content changes (data arriving, a group expanding), so one `ResizeObserver` on the cards calls `grid.resizeToContent()`.
   - Remove with `removeWidget(el, false)` so Vue keeps ownership of the DOM. Destroy the grid and observer in `beforeUnmount`.
   - gridstack has no keyboard support: a focusable move button in the edit header handles arrows (move) and Shift+arrows (width) via `grid.update()`.
-- `components/WidgetGallery.vue`: Bootstrap modal listing all widgets with icon, name, description, usual height (short / medium / tall) and a "New" badge where it applies; "Add" appends to the bottom and scrolls there, or shows "Added".
+- `components/WidgetGallery.vue`: Bootstrap modal listing all widgets with icon, name, description, usual height (short / medium / tall, and whether it grows with content) and a "New" badge where it applies; "Add" appends to the bottom and scrolls there, or shows "Added".
 - `components/DashboardStack.vue`: the phone view, without gridstack. In edit mode, each widget is a compact row (icon, title, usual height) with move up, move down and remove buttons, because dragging full-height cards on a phone is impractical.
-- `Dashboard.vue`: Customize button, edit toolbar, closed/unavailable state, and a `:key` that rebuilds the grid. `matchMedia('(min-width: 768px)')` picks grid or stack. Empty dashboard: message plus Customize button.
+- `Dashboard.vue`: Customize button, edit toolbar, closed widgets, and a `:key` that rebuilds the grid. `matchMedia('(min-width: 768px)')` picks grid or stack. Empty dashboard: message plus Customize button.
 
 ### Editing
 
 - `Dashboard.vue` holds the draft as the ordered list. Grid and stack both write to it, so rotating a device mid-edit loses nothing.
-- **Dirty** = the draft differs from the layout when editing started.
-- **Save**: sends the draft, or `null` if it equals the default, so the user keeps following the default. Compare with the default *as shown to this user* (without a dismissed onboarding card): a re-added card then counts as a difference, so the full list is sent and the dismissal is undone. On failure, show an error toast and stay in edit mode.
+- **Dirty** = the draft differs from the layout when editing started, including unknown widgets that a reset would drop.
+- **Save**: sends the draft, or `null` if it equals the default, so the user keeps following the default. Compare with the default *as shown to this user* (without a dismissed onboarding card): a re-added card then counts as a difference, so the full list is sent, with `restore_onboarding`, and the dismissal is undone. On failure, show an error toast and stay in edit mode.
 - **Cancel**: leaves at once if clean; asks for confirmation (`confirmAction()`) if dirty. A dirty draft also triggers the browser's own warning on leaving the page.
 - **Reset to default**: puts the default layout into the draft, after confirmation if dirty. It only takes effect on Save, so Cancel still undoes it.
-- **Height hint**: widgets show live content in edit mode, so their tiles have their real current height. Tiles with nothing to show, or still loading, use `usualHeight`.
+- **Height hint**: widgets show live content in edit mode, so their tiles have their real current height. Tiles still loading use `usualHeight`.
 - On phones, reordering two widgets that sit side by side on desktop has no visible effect there; reordering widgets that share a column does.
 
 ### Marking new widgets
@@ -144,7 +147,7 @@ Each PR adds strings to all four `lang/*.json` files and rebuilds assets. PR 2 a
 
 ## Verification
 
-- **Feature tests (Pest)**: save, reset, per-user isolation, invalid input (duplicate type, `x + w > 12`, unknown keys dropped), onboarding flag cleared only when the card is in the saved layout, `home` still renders. Add the route to `ApiAbilityEnforcementTest`. Extend `InvestmentSummaryTest` for `value_base`: base currency, foreign currency, missing rate, missing price.
+- **Feature tests (Pest)**: save, reset, per-user isolation, invalid input (duplicate type, `x + w > 12`, unknown keys dropped), onboarding flag cleared only on `restore_onboarding`, `home` still renders. Add the route to `ApiAbilityEnforcementTest`. Extend `InvestmentSummaryTest` for `value_base`: base currency, foreign currency, missing rate, missing price.
 - **JS**: `vendor/bin/sail npm run test:js` for `layout.js`.
 - **Browser (Pest, `tests/PEST/`)**: customize → remove one, add one → save → reload → layout kept; cancel asks only when dirty, then discards; reset then save restores the default; at phone width, reorder and remove → save → reload; "new" mark disappears after opening the gallery. Re-run `DashboardSmokeTest` and `TransactionTemplateTest`.
 - **By hand**: expand account groups (no overlap or inner scrollbars), drag and resize with mouse, touch and keyboard, calendar popovers, dark mode, narrow window, no AI provider, no base currency, the payee page and one guided-tour page.
@@ -152,7 +155,7 @@ Each PR adds strings to all four `lang/*.json` files and rebuilds assets. PR 2 a
 
 ## Risks
 
-- The payee suggestion can appear as loading and then disappear. If that is distracting, show its `empty` state instead.
+- Cards that only say there is nothing to show take up space. Users can remove them; if that is not enough, reconsider the default layout.
 - The dashboard may fetch account balances up to three times (total value, free cash, this month). Acceptable now; share the request if it becomes slow.
 - `accounts.balance` treats a missing exchange rate as 1. Free cash inherits this from today's "Current account balances" widget; not changed here.
 - Sandbox users share one demo account, so one visitor's layout is seen by others until the reset. Confirm that `ResetDemoDatabase` clears it.
