@@ -1,7 +1,9 @@
 <template>
+  <!-- Hidden, not unmounted: the table keeps the result of a row action even if the reload after it fails -->
   <ai-document-table
-    v-if="!isLoading && documents.length > 0"
+    v-show="!isLoading && documents.length > 0"
     ref="table"
+    :data-loaded="!isLoading"
     :documents="documents"
     :status-labels="statusLabels"
     :source-labels="sourceLabels"
@@ -87,14 +89,14 @@
         } finally {
           if (request === this.loadRequest) {
             this.isLoading = false;
-            // The table is mounted again after each load, without its search
+            // Once the table is visible, as this also recalculates its layout
             await this.$nextTick();
             this.applySearch();
           }
         }
       },
       applySearch() {
-        this.$refs.table?.applyFilters({ search: this.search });
+        this.$refs.table.applyFilters({ search: this.search });
       },
       showLoadError(error) {
         toastHelpers.showErrorToast(

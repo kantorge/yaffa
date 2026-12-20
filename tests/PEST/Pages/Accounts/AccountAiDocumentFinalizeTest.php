@@ -45,13 +45,21 @@ function finalizeFromAccountPage(object $test, object $page): void
     $test->waitUntil($page, "document.querySelector('.toast-container')?.textContent.includes('Transaction added')");
 }
 
+/**
+ * Waits until a finished load left the card without documents; it is also hidden while loading.
+ */
+function waitUntilCardIsHidden(object $test, object $page): void
+{
+    $test->waitUntil($page, "(() => { const card = document.querySelector('#ai-document-table').closest('[data-loaded]'); return card.dataset.loaded === 'true' && card.offsetParent === null; })()");
+}
+
 it('finalizes an open AI document from the account page and removes it from the card', function () {
     $page = visit(route('account-entity.show', $this->account->id));
 
     finalizeFromAccountPage($this, $page);
 
     // The card disappears with its only document
-    $this->waitUntil($page, "!document.querySelector('#ai-document-table')");
+    waitUntilCardIsHidden($this, $page);
 
     expect($this->document->fresh()->status)->toBe('finalized')
         ->and(Transaction::where('ai_document_id', $this->document->id)->exists())->toBeTrue();
@@ -85,7 +93,6 @@ it('reloads the card after dismissing a document, until none are left', function
     $page = visit(route('account-entity.show', $this->account->id));
 
     $rows = "document.querySelectorAll('#ai-document-table tbody .hover-icon').length";
-    // Only the menu of the current table may be used: the table is mounted again after each change
     $dismissItem = "[...document.querySelectorAll('.dropdown-menu .dropdown-item')].find((item) => item.textContent.includes('Dismiss') && item.offsetParent !== null)";
 
     foreach ([2, 1] as $remaining) {
@@ -95,10 +102,26 @@ it('reloads the card after dismissing a document, until none are left', function
         $page->script("() => {$dismissItem}.click()");
     }
 
-    $this->waitUntil($page, "!document.querySelector('#ai-document-table')");
+    waitUntilCardIsHidden($this, $page);
 
     expect($this->document->fresh()->status)->toBe('dismissed')
         ->and($other->fresh()->status)->toBe('dismissed');
+})->group('extended');
+
+it('keeps the result of a row action when the reload after it fails', function () {
+    $page = visit(route('account-entity.show', $this->account->id));
+
+    $this->waitUntil($page, "document.querySelector('#ai-document-table .hover-icon')");
+    $page->script("() => { window.axios.get = () => Promise.reject(new Error('Simulated failure')); }");
+    $page->click('#ai-document-table .hover-icon');
+
+    $dismissItem = "[...document.querySelectorAll('.dropdown-menu .dropdown-item')].find((item) => item.textContent.includes('Dismiss'))";
+    $this->waitUntil($page, "!!{$dismissItem}");
+    $page->script("() => {$dismissItem}.click()");
+
+    $this->waitUntil($page, "document.querySelector('.toast-container')?.textContent.includes('Simulated failure')");
+    $this->waitUntil($page, "document.querySelector('#ai-document-table').closest('[data-loaded=\"true\"]')?.offsetParent");
+    $this->waitForTextIn($page, '#ai-document-table tbody', 'Dismissed');
 })->group('extended');
 
 it('finalizes in the full page form on small screens', function () {
