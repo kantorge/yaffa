@@ -37,6 +37,7 @@
         <dt class="col-6">
           {{ __('History check') }}
           <info-popover
+            :subject="__('History check')"
             :content="
               __(
                 'Checks whether the history of this payee is consistent enough for automatic recording, as set in your AI settings. Your override below is not part of this check.',
@@ -50,6 +51,7 @@
           </span>
           <info-popover
             v-if="profile.reason"
+            :subject="__('History check')"
             :content="
               profile.missing && profile.history_status !== 'qualifying'
                 ? __('Missing :count transactions', {
@@ -65,6 +67,7 @@
         <dt class="col-6">
           {{ __('Auto-recording') }}
           <info-popover
+            :subject="__('Auto-recording')"
             :content="
               __(
                 'Always allow skips the history check, but the payee, account, amount and duplicate checks still apply. Never means documents of this payee always wait for your review.',

@@ -154,9 +154,7 @@
                 rows="4"
                 maxlength="500"
               ></textarea>
-              <small class="form-text text-muted">
-                {{ form.note.length }}/500
-              </small>
+              <div class="form-text">{{ form.note.length }}/500</div>
             </div>
           </div>
           <div class="modal-footer">

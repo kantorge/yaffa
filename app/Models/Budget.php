@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDatesWithOffset;
 use App\Casts\MoneyCast;
 use App\Casts\RecurrenceCountCast;
 use App\Enums\TransactionType as TransactionTypeEnum;
@@ -99,6 +100,7 @@ class Budget extends Model
     use HasFactory;
     use HasRecurrenceRule;
     use ModelOwnedByUserTrait;
+    use SerializesDatesWithOffset;
 
     protected function casts(): array
     {

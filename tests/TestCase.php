@@ -15,6 +15,17 @@ abstract class TestCase extends BaseTestCase
 
     protected $base_model = null;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Opt-in: run the suite "on" a given date to surface tests that depend on today's calendar
+        // position (year/month boundaries, leap days). E.g. TEST_NOW=2026-12-31 artisan test
+        if ($now = env('TEST_NOW')) {
+            $this->travelTo(\Illuminate\Support\Carbon::parse($now));
+        }
+    }
+
     protected function setBaseRoute($route)
     {
         $this->base_route = $route;

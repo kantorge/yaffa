@@ -20,6 +20,15 @@ Most 4.x upgrades do not require any special manual steps beyond the usual appli
 - Custom endpoints must resolve to a public host by default. To allow private/LAN hosts (for example a local Ollama), set `AI_ALLOW_PRIVATE_ENDPOINTS=true`. This is an instance-wide operator setting; link-local and cloud-metadata addresses stay blocked either way. In Docker, `localhost` is the container itself: use the host's LAN IP or `host.docker.internal`.
 - Structured output uses JSON mode for custom models, and Vision AI only works if the chosen model accepts images.
 
+### AI document and Google Drive import emails
+
+- **Source code users: run `php artisan view:clear` after upgrading.** The email templates changed, and without this Laravel can keep sending the old plain-text version of an email next to the new HTML one. The Docker image clears this cache on every start, so Docker users have nothing to do.
+- Emails sent to a user as notifications, including password reset and Google Drive import emails, now use the language set in the user's profile instead of the app's default language.
+
+### Dates in JSON keep the app timezone
+
+If `APP_TIMEZONE` is not `UTC`, dates in API responses and in the data passed to the pages now keep the app timezone and its UTC offset (`2024-01-01T00:00:00.000000+01:00`) instead of being converted to UTC (`2023-12-31T23:00:00.000000Z`). This fixes dates shown a day early in every timezone ahead of UTC, for example transaction dates and the months of the budget chart. The moment in time is unchanged, so ISO 8601 parsers get the same value. With `APP_TIMEZONE=UTC` (the default) the output is unchanged.
+
 ### Docker users: database image moves from MySQL 8.0 to 8.4
 
 MySQL 8.0 reached end of life in April 2026 and no longer receives security fixes, so the packaged `docker-compose.yml` now uses `mysql:8.4` (LTS). **Pulling a new YAFFA image does not change your database: your stack stays on MySQL 8.0 until you update your own copy of `docker-compose.yml`** (or change the `db` service's `image` to `mysql:8.4`). The application works on both 8.0 and 8.4; 8.4 is the tested and recommended version.

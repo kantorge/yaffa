@@ -195,22 +195,19 @@ This file contains the implementation-oriented material extracted from the main 
     - `SendAiDocumentProcessingFailedNotification` - Queued listener for failure emails with error details
     - Google Drive import success and failure notifications are sent directly from `ProcessGoogleDriveConfigJob` using user notifications, not AI-document events
   - **Notification Details:**
-    - **Processing success (ready for review)**
+    - **Privacy rule for all AI document and import emails:** no amount, payee, account, file name or raw error text. Emails name the document kind, how it arrived (`AiDocumentSource::label()`), the date it arrived and the transaction type, and say what to do. Everything else is on the linked page. Shared details list: `resources/views/emails/partials/ai-document-details.blade.php`
+    - **Processing success (ready for review or auto-recorded)**
       - Mailable: `App\Mail\AiDocumentProcessed`
-      - Subject: "Document processed - Review your transaction"
-      - Content: Document ID, source type, extracted amount/payee, link to review page
+      - Subject: "A document is waiting for your review" / "A transaction was recorded for you to check"
+      - Content: details list; for review, why it needs the person, mapped from `processed_transaction_data.auto_record.failed_gate` (or a `conflicts_with` origin) to a fixed sentence per gate (the gate's own reason text names the payee, so it is never used); a button to the document; when more than one document is waiting for the same action, the total and a link to the list filtered by `status=ready_for_review` or `review=auto-recorded`, with `date_from` set to the oldest counted document, because the list shows only the last 90 days by default
       - View: `resources/views/emails/ai-document-processed.blade.php`
-    - **Processing failure (AI error, after depleting retries)**
+    - **Dismissed as not financial**
+      - Mailable: `App\Mail\AiDocumentDismissedNonFinancial`; details list, "no action needed", a button to the document to reprocess it if wrong
+    - **Processing failure (after depleting retries)**
       - Mailable: `App\Mail\AiDocumentProcessingFailed`
-      - Subject: "Document processing failed"
-      - Content: Document ID, error type (auth/quota/model/network/ocr_unavailable), suggested action, link to AI config settings
+      - Subject: "A document could not be processed"
+      - Content: details list and one next step for the error category, classified from the error message with the same patterns `AiProcessingJob` uses to stop retrying: `credentials` (adds an AI settings button), `limit`, `other`. The raw message stays in the log only, because provider errors can quote the document
       - View: `resources/views/emails/ai-document-processing-failed.blade.php`
-      - **OCR Unavailable Error:** If document contains images but neither Tesseract nor Vision AI is available/enabled:
-        - Error type: `ocr_unavailable`
-        - Suggested actions:
-          - Enable Tesseract OCR (see Docker setup instructions)
-          - Enable Vision AI in AI Provider settings (requires vision-capable model like gpt-5.6-terra or gemini-1.5-pro)
-          - Upload text-based PDF instead of images
     - **Old unprocessed documents reminder (retention cleanup)**
       - Mailable: `App\Mail\AiDocumentsAwaitingAction`, sent from `CleanupOldAiDocuments` (not via an event)
       - Subject: "Old AI documents are waiting for you"
@@ -221,7 +218,10 @@ This file contains the implementation-oriented material extracted from the main 
       - Sent from `ProcessGoogleDriveConfigJob` via user notifications
       - Success path uses `GoogleDriveImportSuccess`
       - Failure path uses `GoogleDriveImportFailed`
-      - On authentication or permission failures, the configuration is disabled before the failure notification is sent
+      - On authentication or permission failures, the configuration is disabled before the failure notification is sent; the failure mail then says the import was turned off, otherwise that the scheduler will retry it. After a failed manual (full-folder) sync it asks to start it again instead, because the scheduled import only looks at files changed since the last sync. The latest raw error is shown only on the Google Drive settings page (`last_error`) until the next successful import
+      - The success mail lists only non-zero skip counts and the number of files whose post-import action (delete, trash, move or rename) failed. There is no separate list of these files: each name is shown on its own document as usual, and the log has the file IDs and reasons. If AI processing is off, the mail says the documents wait until it is turned on
+    - All of these are sent in the user's `language`: mailables via `Mail::to()->locale()`, notifications through `User::preferredLocale()`
+    - To look at them: `vendor/bin/sail artisan app:mail:preview hu` (`App\Console\Commands\PreviewMails`) sends every variant to the local MailHog with sample data that is rolled back. It refuses to run outside a local environment that sends to MailHog. Add new AI document or import mails to it
 
 ## Frontend Scope (Vue + Bootstrap)
 
@@ -280,10 +280,11 @@ This file contains the implementation-oriented material extracted from the main 
 5. User opens document review (`/ai-documents/{id}`) and can view extracted details.
    - "Extracted details" tab displays all transaction data comprehensively
    - Finalize button triggers transaction form
+   - Alternatively, the account details page lists the open documents whose identified account is that account, and finalizes them in place: it loads the enriched draft from `GET /api/v1/documents/{aiDocument}` and opens the same form. Both pages go through `resources/js/ai-documents/lib/openFinalizeForm.js`, which passes the document as `detail.aiDocumentId` of the `initiateCreateFromDraft` event; the form modals use it for that one draft (it overrides their `aiDocumentId` prop and is cleared by the next draft or schedule instance). The payee alias offer after saving is only made on the document page
 6. Transaction Form Integration:
    - Frontend calls existing transaction form component (reuse from transactions feature)
    - The form receives prepopulated data from `processed_transaction_data` JSON
-   - If there are less than 5 line items, the form should be displayed in the modal container; otherwise, redirect to full page transaction form
+   - If there are at most 5 line items and the screen is at least `lg` wide (always for investments), the form is displayed in the modal container; otherwise, the full page transaction form opens (`MAX_ITEMS_IN_MODAL` in `resources/js/ai-documents/lib/openFinalizeForm.js`, shared with transaction templates)
    - Field mapping should be automatic based on existing transaction form structure and JSON structure
    - User can edit any field before saving
    - The database is checked for duplicates, and warning is displayed above form (if present)
@@ -376,7 +377,7 @@ A few notes on the statuses
   - "Old" means both `created_at` **and** `updated_at` are older than the retention period (`AiDocument::olderThan()` scope), so a document touched recently (e.g. reprocessed) is never old
   - **Finalized old documents are deleted**, together with their `ai_document_files` rows, the files on the `local` disk, and the linked `ReceivedMail` (which holds the stored email body, the main source of database growth). The user is not notified about these deletions
   - The transaction created from a deleted document is **kept**: `transactions.ai_document_id` is a loose reference (`nullOnDelete`; the transaction only loses its "source document" link). This holds for every way of deleting a document, the retention cleanup and the manual delete action alike
-  - **Old documents in any non-terminal status** (`ready_for_processing`, `processing`, `processing_failed`, `ready_for_review`, `awaiting_itemization`) are never deleted. Instead, the job sends the owner one `App\Mail\AiDocumentsAwaitingAction` email per run (not per document) with the number of such documents and a link to `ai-documents.index?status=unprocessed&date_to=<cutoff date>`. This repeats on every daily run until the user finalizes or deletes them. `unprocessed` is a UI-only pseudo status of the list's status filter (every non-terminal status, applied client-side in `AiDocumentTable.vue`); the API `status` parameter does not accept it
+  - **Old documents in any non-terminal status** (`ready_for_processing`, `processing`, `processing_failed`, `ready_for_review`, `awaiting_itemization`) are never deleted. Instead, the job sends the owner one `App\Mail\AiDocumentsAwaitingAction` email per run (not per document) with the number of such documents and a link to `ai-documents.index?status=unprocessed&date_to=<cutoff date>`. This repeats on every daily run until the user finalizes or deletes them. `unprocessed` is a UI-only pseudo status of the list's status filter (every non-terminal status, applied client-side in `AiDocumentTable.vue`); the API index endpoint's `status` parameter accepts it too and filters server-side (used by the account details page's open AI documents card)
   - "Processed" deliberately means finalized. A `ready_for_review` draft still needs the user's decision, so it is treated as unprocessed
   - The deleted documents' Google Drive files are not touched. A Drive-sourced document whose file is still in the monitored folder can be re-imported as a duplicate by a manual (full) sync, as the deduplication relies on `google_drive_file_id` (see "Deleted AiDocument handling" below). This can only happen when the post-import actions don't remove/rename the file. Therefore a SweetAlert warning is shown when the user enables or changes the retention period in the settings form, and in the maintenance page's cleanup confirmation, if they have an enabled Google Drive config with no post-import action (`User::googleDriveKeepsImportedFiles()`; the settings page receives it as `aiSettingsPageMeta.drive_keeps_imported_files`). Scheduled runs cannot ask for confirmation
   - Only paths recorded in `ai_document_files.file_path` are removed from disk. Afterwards the document's own directory (`ai_documents/{user_id}/{document id or uuid}`) is removed if it is empty; any other directory level, and a directory still containing untracked files, is left alone

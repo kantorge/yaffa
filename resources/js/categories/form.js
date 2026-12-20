@@ -1,7 +1,3 @@
-import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
-
-initializeBootstrapTooltips();
-
 // A parent with budget suggestions off excludes this category: lock the checkbox while it is selected
 const parentSelect = document.getElementById('parent_id');
 const suggestionsCheckbox = document.getElementById(
@@ -10,8 +6,8 @@ const suggestionsCheckbox = document.getElementById(
 const suggestionsHidden = document.getElementById(
   'calculate_budget_suggestions_hidden',
 );
-const suggestionsHelp = document.getElementById(
-  'calculate_budget_suggestions_help',
+const suggestionsStatus = document.getElementById(
+  'calculate_budget_suggestions_status',
 );
 
 parentSelect.addEventListener('change', () => {
@@ -20,7 +16,12 @@ parentSelect.addEventListener('change', () => {
   suggestionsCheckbox.disabled = excluded;
   // A disabled checkbox is not submitted: the hidden input carries its current state instead
   suggestionsHidden.value = excluded && suggestionsCheckbox.checked ? 1 : 0;
-  suggestionsHelp.textContent = excluded
-    ? suggestionsHelp.dataset.excluded
-    : suggestionsHelp.dataset.default;
+  suggestionsStatus.hidden = !excluded;
+  // A hidden element still describes a field that references it
+  suggestionsCheckbox.setAttribute(
+    'aria-describedby',
+    excluded
+      ? 'calculate_budget_suggestions-help calculate_budget_suggestions_status'
+      : 'calculate_budget_suggestions-help',
+  );
 });

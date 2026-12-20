@@ -63,18 +63,21 @@ It is especially useful when the user wants to:
 
 ## Dashboard Contents
 
-The current dashboard contains five main content blocks:
+The current dashboard contains seven widgets:
 
 - Welcome and onboarding checklist
 - Total account value grouped by account group
 - Monthly category waterfall summary
 - Calendar of scheduled transaction instances
 - Payee category recommendation widget
+- Featured transaction templates (see [templates](../fast-transaction-entry/templates.md))
+- AI documents summary (only with an active AI provider)
 
 ## Technical Description
 
 - The dashboard is the authenticated home route of the application.
 - It is implemented as a Vue-based page composed of multiple independent widgets.
+- Every widget uses the shared card `resources/js/shared/ui/WidgetCard.vue`: title, close button (hides the widget until reload), and one look for the loading, error and empty states. A widget in the `unavailable` state is not shown.
 - Some widgets use precomputed monthly summary data or existing report endpoints rather than recalculating everything from raw transactions on every page load.
 - This design keeps the home screen responsive while still reflecting meaningful financial information.
 

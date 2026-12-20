@@ -26,7 +26,7 @@ class ApiTokenService
             throw new InvalidArgumentException('A token must be created with at least one ability.');
         }
 
-        $maxExpiresAt = now()->addDays((int) config('yaffa.api_token_max_lifetime_days'));
+        $maxExpiresAt = now()->addDays((int) config('yaffa.api_token_max_lifetime_days'))->endOfDay();
 
         if ($expiresAt === null || $expiresAt->greaterThan($maxExpiresAt)) {
             $expiresAt = $maxExpiresAt;

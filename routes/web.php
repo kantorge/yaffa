@@ -9,6 +9,7 @@ use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CurrencyRateController;
 use App\Http\Controllers\AiDocumentController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\InflationRateController;
 use App\Http\Controllers\InvestmentController;
 use App\Http\Controllers\InvestmentGroupController;
 use App\Http\Controllers\InvestmentPriceController;
@@ -74,6 +75,10 @@ Route::get('currencies/{currency}/setDefault', [CurrencyController::class, 'setD
 
 Route::get('/currencyrates/{from}/{to}', [CurrencyRateController::class, 'index'])
     ->name('currency-rate.index');
+
+// Inflation rates route
+Route::get('/inflation-rates', [InflationRateController::class, 'index'])
+    ->name('inflation-rates.index');
 
 /*********************
  * Investment related routes

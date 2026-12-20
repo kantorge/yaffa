@@ -305,6 +305,10 @@
     toFormattedCurrency,
     getCachedDateTimeFormatter,
   } from '@/shared/lib/i18n';
+  import {
+    adjustCategoryData,
+    getInflationAdjustment,
+  } from '@/shared/lib/inflation';
   import { buildBreakdownCacheKey } from '@/reports/components/find-transactions/helpers';
   import {
     round2,
@@ -359,6 +363,10 @@
         type: Boolean,
         default: true,
       },
+      inflationAdjusted: {
+        type: Boolean,
+        default: false,
+      },
     },
     emits: ['drill-down'],
     data() {
@@ -410,6 +418,16 @@
         });
       },
 
+      // Applied on the aggregate, so that it also works with cached data, which is never adjusted
+      displayedMonthlyData() {
+        return this.inflationAdjusted
+          ? adjustCategoryData(
+              this.monthlyCategoryData,
+              getInflationAdjustment(),
+            )
+          : this.monthlyCategoryData;
+      },
+
       /** @returns {'month'|'year'} Auto-switches to years above 24 months */
       effectiveGranularity() {
         return (
@@ -430,10 +448,10 @@
       /** Monthly category data, re-bucketed by year when grouping yearly. */
       categoryData() {
         if (this.effectiveGranularity === 'month') {
-          return this.monthlyCategoryData;
+          return this.displayedMonthlyData;
         }
         const result = {};
-        Object.entries(this.monthlyCategoryData).forEach(([name, entry]) => {
+        Object.entries(this.displayedMonthlyData).forEach(([name, entry]) => {
           const values = {};
           Object.entries(entry.values).forEach(([month, v]) => {
             const year = month.slice(0, 4);

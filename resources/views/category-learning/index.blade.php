@@ -43,6 +43,7 @@
 
                 <div id="onboarding-card">
                     <onboarding-card
+                        class="mb-3"
                         card-title="{{ __('Guided tour') }}"
                         card-body="{{ __('Use this page to review, maintain, and merge category learning entries created from your AI-assisted categorization history.') }}"
                         completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"

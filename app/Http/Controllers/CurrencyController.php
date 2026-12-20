@@ -147,6 +147,13 @@ class CurrencyController extends Controller implements HasMiddleware
         if ($currency->setToBase()) {
             self::addSimpleSuccessMessage(__('Base currency changed'));
 
+            // Inflation rates describe the base currency, so the recorded ones may no longer apply
+            if ($currency->user->inflationRates()->exists()) {
+                self::addSimpleWarningMessage(
+                    __('Please review your inflation rates, as they must match the base currency.')
+                );
+            }
+
             // Get all non-base, updatable currencies of the user, and dispatch the currency rate retrieval job
             $currencies = Currency::query()
                 ->where('user_id', $currency->user_id)

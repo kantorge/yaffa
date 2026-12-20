@@ -8,6 +8,7 @@ use App\Models\AiDocumentFile;
 use App\Models\GoogleDriveConfig;
 use App\Notifications\GoogleDriveImportFailed;
 use App\Notifications\GoogleDriveImportSuccess;
+use App\Services\AiUserSettingsResolver;
 use App\Services\GoogleDriveService;
 use Exception;
 use Illuminate\Bus\Queueable;
@@ -60,7 +61,7 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
                 'skipped_unsupported' => 0,
                 'skipped_too_large' => 0,
                 'failed_downloads' => 0,
-                'disposition_failures' => [],
+                'cleanup_failures' => 0,
             ];
 
             foreach ($newFiles as $file) {
@@ -134,18 +135,12 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
                         );
 
                         if (! $dispositionResult->success) {
-                            $stats['disposition_failures'][] = [
-                                'file' => $file['name'],
-                                'reasons' => $dispositionResult->failureReasons,
-                            ];
+                            $stats['cleanup_failures']++;
+                            Log::warning('Imported file left in the Google Drive folder', ['file_id' => $file['id'], 'reasons' => $dispositionResult->failureReasons]);
                         }
                     } catch (Throwable $e) {
-                        $stats['disposition_failures'][] = [
-                            'file' => $file['name'],
-                            'reasons' => [
-                                'exception' => $e->getMessage(),
-                            ],
-                        ];
+                        $stats['cleanup_failures']++;
+                        Log::warning('Imported file left in the Google Drive folder', ['file_id' => $file['id'], 'error' => $e->getMessage()]);
                     }
                 }
             }
@@ -157,7 +152,8 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
             $config->save();
 
             if ($stats['imported'] > 0) {
-                $user->notify(new GoogleDriveImportSuccess($config, $stats));
+                // The sync is already complete and saved: a mail problem is reported, but must not turn it into a failed one
+                rescue(fn () => $user->notify(new GoogleDriveImportSuccess($config, $stats, app(AiUserSettingsResolver::class)->isEnabledForUser($user))));
             }
         } catch (Throwable $e) {
             // Error: increment counter and potentially disable
@@ -170,7 +166,7 @@ class ProcessGoogleDriveConfigJob implements ShouldQueue
 
             $config->save();
 
-            $user->notify(new GoogleDriveImportFailed($config, $e->getMessage()));
+            $user->notify(new GoogleDriveImportFailed($config, $e->getMessage(), $this->isManual));
 
             Log::error('Google Drive config processing failed', ['config_id' => $config->id, 'error' => $e->getMessage()]);
 

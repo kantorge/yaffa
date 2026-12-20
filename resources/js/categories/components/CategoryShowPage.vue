@@ -6,6 +6,7 @@
           :category="category"
           :overview="overview"
           :base-currency="baseCurrency"
+          :inflation-adjusted="inflationAdjusted"
         ></category-overview-card>
 
         <div id="categoryActionsCard" class="card mb-3">
@@ -38,6 +39,10 @@
                 <i class="fa" :class="action.icon"></i>
               </a>
             </li>
+            <inflation-switch
+              v-model="inflationAdjusted"
+              :earliest-year="earliestYear"
+            ></inflation-switch>
           </ul>
         </div>
 
@@ -62,6 +67,7 @@
 
       <div class="col-12 col-lg-9">
         <transaction-report-tabs
+          :inflation-adjusted="inflationAdjusted"
           :transactions="transactions"
           :busy="busy"
           :tabs="tabs"
@@ -81,8 +87,10 @@
 <script>
   import { __ } from '@/shared/lib/i18n';
   import { processTransaction } from '@/shared/lib/helpers';
+  import { loadInflationAdjusted } from '@/shared/lib/inflation';
   import * as toastHelpers from '@/shared/lib/toast';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
+  import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
   import TransactionReportTabs from '@/shared/ui/reports/TransactionReportTabs.vue';
   import TransactionShowModal from '@/transactions/components/display/Modal.vue';
   import CategoryBudgetsCard from './CategoryBudgetsCard.vue';
@@ -98,6 +106,7 @@
       CategoryRelatedCard,
       CategorySchedulesCard,
       DateRangeFilterCard,
+      InflationSwitch,
       TransactionReportTabs,
       TransactionShowModal,
     },
@@ -112,10 +121,15 @@
         dateTo: null,
         busy: false,
         transactions: [],
+        inflationAdjusted: loadInflationAdjusted(),
         requestCounter: 0,
       };
     },
     computed: {
+      // The lifetime totals can start earlier than the loaded transactions
+      earliestYear() {
+        return Number(this.overview.first_date?.slice(0, 4)) || null;
+      },
       // The category split and waterfall are meaningless for a single category
       tabs() {
         return [

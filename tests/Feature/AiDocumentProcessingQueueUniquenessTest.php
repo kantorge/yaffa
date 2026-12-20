@@ -65,6 +65,24 @@ class AiDocumentProcessingQueueUniquenessTest extends TestCase
         $this->assertSame('processing', $document->fresh()->status);
     }
 
+    public function test_documents_of_users_with_ai_disabled_do_not_use_up_the_limit(): void
+    {
+        Queue::fake();
+
+        $disabled = User::factory()->create();
+        AiUserSettings::factory()->create(['user_id' => $disabled->id, 'ai_enabled' => false]);
+        AiDocument::factory()->for($disabled)->count(2)->create(['created_at' => now()->subDay()]);
+
+        $enabled = User::factory()->create();
+        AiUserSettings::factory()->enabled()->create(['user_id' => $enabled->id]);
+        $document = AiDocument::factory()->for($enabled)->create();
+
+        $this->artisan('app:process-ai-documents', ['--limit' => 2])->assertExitCode(0);
+
+        Queue::assertPushed(AiProcessingJob::class, 1);
+        $this->assertSame('processing', $document->fresh()->status);
+    }
+
     public function test_command_skips_documents_for_users_with_ai_disabled(): void
     {
         Queue::fake();

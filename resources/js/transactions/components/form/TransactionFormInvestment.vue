@@ -20,18 +20,15 @@
               <div class="card-title">
                 {{ __('Settings') }}
               </div>
-              <span
-                class="fa fa-info-circle text-info"
-                data-bs-toggle="tooltip"
-                data-bs-placement="right"
-                :title="
+            </div>
+            <div class="card-body">
+              <div class="form-text mt-0 mb-2">
+                {{
                   __(
                     'These settings cannot be changed after saving the transaction.',
                   )
-                "
-              ></span>
-            </div>
-            <div class="card-body">
+                }}
+              </div>
               <div class="row">
                 <div class="col-12 col-md-8 col-lg-12 col-xl-8 mb-2 mb-xl-0">
                   <div class="form-group">
@@ -147,42 +144,11 @@
                   v-if="action === 'enter'"
                   class="col-12 col-sm-2 col-md-4 col-lg-2 mb-3 mb-sm-0 mb-md-3 mb-lg-0"
                 >
-                  <div class="form-check">
-                    <input
-                      id="checkbox-investment-catch-up-schedule"
-                      v-model="form.catch_up_schedule"
-                      class="form-check-input"
-                      type="checkbox"
-                      value="1"
-                    />
-                    <label
-                      class="form-check-label"
-                      for="checkbox-investment-catch-up-schedule"
-                    >
-                      {{ __('Skip to nearest future occurrence') }}
-                      <i
-                        class="fa fa-info-circle text-info"
-                        data-bs-toggle="tooltip"
-                        data-bs-placement="top"
-                        :title="
-                          __(
-                            'Instead of the next date, also advances the schedule past any other occurrences still due, so its next occurrence is today or later.',
-                          )
-                        "
-                      ></i>
-                      <i
-                        v-if="catchUpMayCloseSchedule"
-                        class="fa fa-triangle-exclamation text-warning ms-1"
-                        data-bs-toggle="tooltip"
-                        data-bs-placement="top"
-                        :title="
-                          __(
-                            'May close this schedule if no occurrences remain.',
-                          )
-                        "
-                      ></i>
-                    </label>
-                  </div>
+                  <catch-up-schedule-option
+                    id="checkbox-investment-catch-up-schedule"
+                    v-model="form.catch_up_schedule"
+                    :may-close="catchUpMayCloseSchedule"
+                  ></catch-up-schedule-option>
                 </div>
                 <div
                   class="col-12 col-sm-6 col-md-12 col-lg-6 col-sm-6 mb-0"
@@ -211,16 +177,14 @@
               <div class="card-title">
                 {{ __('Details') }}
               </div>
-              <span
-                class="fa fa-info-circle text-info"
-                data-bs-toggle="tooltip"
-                data-bs-placement="right"
-                :title="
+              <info-popover
+                :subject="__('Details')"
+                :content="
                   __(
                     'The currency of the account and the investment must be the same. This will limit the account and investment options available in the dropdowns.',
                   )
                 "
-              ></span>
+              ></info-popover>
             </div>
             <div class="card-body">
               <div v-if="selectDataError" class="alert alert-danger mb-3">
@@ -553,6 +517,8 @@
 </template>
 
 <script>
+  import CatchUpScheduleOption from './CatchUpScheduleOption.vue';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import { RRule } from 'rrule';
   import Decimal from 'decimal.js';
   import MathInput from '@/shared/ui/form/MathInput.vue';
@@ -603,6 +569,8 @@
 
   export default {
     components: {
+      CatchUpScheduleOption,
+      InfoPopover,
       TemplateFields,
       TransactionSchedule,
       MathInput,
@@ -860,13 +828,6 @@
       // On change of new schedule start date, adjust original schedule end date to previous day
       'form.schedule_config.start_date': function (newDate) {
         this.syncScheduleStartDate(newDate);
-      },
-
-      // The catch-up warning icon is only rendered when this is true (v-if), so a
-      // newly-mounted icon needs its own tooltip initialization - the one in
-      // mounted() only covers icons already in the DOM at that point.
-      catchUpMayCloseSchedule() {
-        this.$nextTick(() => initializeBootstrapTooltips(this.$el));
       },
 
       // Check for existing price when date changes

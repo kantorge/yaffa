@@ -1,23 +1,10 @@
 <template>
-  <div
-    v-if="payeeSuggestion"
+  <widget-card
     id="widgetPayeeCategoryRecommendation"
-    class="card mb-4"
+    ref="card"
+    :title="__('widget.payeeCategoryRecommendation.cardTitle')"
+    :state="state"
   >
-    <div class="card-header d-flex justify-content-between">
-      <div class="card-title">
-        {{ __('widget.payeeCategoryRecommendation.cardTitle') }}
-      </div>
-      <div>
-        <button
-          type="button"
-          class="btn-close"
-          aria-label="Close"
-          :disabled="busy"
-          @click="hide"
-        ></button>
-      </div>
-    </div>
     <div class="card-body">
       <p v-html="paragraph"></p>
       <div v-if="!success">
@@ -35,7 +22,7 @@
           class="btn btn-primary me-2"
           :title="__('widget.payeeCategoryRecommendation.maybeLaterTitle')"
           :disabled="busy"
-          @click="hide"
+          @click="$refs.card.close()"
         >
           {{ __('widget.payeeCategoryRecommendation.maybeLaterButton') }}
         </button>
@@ -50,21 +37,27 @@
         </button>
       </div>
     </div>
-    <div v-if="error || success" class="card-footer">
+
+    <template v-if="error || success" #footer>
       <span v-if="error" class="text-danger">{{
         __('widget.payeeCategoryRecommendation.error')
       }}</span>
       <span v-if="success" class="text-success">{{
         __('widget.payeeCategoryRecommendation.success')
       }}</span>
-    </div>
-  </div>
+    </template>
+  </widget-card>
 </template>
 
 <script>
   import { __ } from '@/shared/lib/i18n';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
 
   export default {
+    components: {
+      WidgetCard,
+    },
+
     props: {
       // A ready suggestion of one payee (payee page). Without it, the widget asks the
       // API for a random pending suggestion (dashboard).
@@ -77,6 +70,8 @@
     data() {
       return {
         payeeSuggestion: this.suggestion,
+        // State of WidgetCard
+        state: this.suggestion ? 'ready' : 'loading',
         error: false,
         busy: false,
         success: false,
@@ -119,7 +114,14 @@
 
       axios
         .get('/api/v1/payees/category-suggestions/default')
-        .then((response) => (this.payeeSuggestion = response.data));
+        .then((response) => {
+          // The response is empty if there is nothing to suggest
+          this.payeeSuggestion = response.data || null;
+          this.state = this.payeeSuggestion ? 'ready' : 'unavailable';
+        })
+        .catch(() => {
+          this.state = 'error';
+        });
     },
 
     methods: {
@@ -148,7 +150,6 @@
 
       dismiss() {
         this.busy = true;
-        let vue = this;
 
         axios
           .post(
@@ -156,19 +157,9 @@
               this.payeeSuggestion.payee_id +
               '/category-suggestions/dismiss',
           )
-          .finally(() => this.hide())
-          .catch(function () {
-            vue.success = false;
-            vue.error = true;
-          });
-
-        this.busy = false;
-      },
-
-      hide() {
-        // The template's outer v-if="payeeSuggestion" already gates the whole
-        // card, so clearing it is enough to hide it reactively.
-        this.payeeSuggestion = null;
+          .then(() => this.$refs.card.close())
+          .catch(() => (this.error = true))
+          .finally(() => (this.busy = false));
       },
 
       escapeHtml(value) {

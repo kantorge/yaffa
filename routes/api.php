@@ -18,6 +18,7 @@ use App\Http\Controllers\API\CurrencyRateApiController;
 use App\Http\Controllers\API\FileImportProfileApiController;
 use App\Http\Controllers\API\GoogleDriveConfigApiController;
 use App\Http\Controllers\API\ImportApiController;
+use App\Http\Controllers\API\InflationRateApiController;
 use App\Http\Controllers\API\InvestmentApiController;
 use App\Http\Controllers\API\InvestmentGroupApiController;
 use App\Http\Controllers\API\InvestmentPriceApiController;
@@ -60,6 +61,16 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('currency-rates.destroy');
     Route::post('/currency-rates/{currency}/retrieve-missing', [CurrencyRateApiController::class, 'retrieveMissingCurrencyRateToBase'])
         ->name('currency-rates.retrieve-missing');
+
+    // Inflation rate endpoints
+    Route::get('/inflation-rates', [InflationRateApiController::class, 'index'])
+        ->name('inflation-rates.index');
+    Route::post('/inflation-rates', [InflationRateApiController::class, 'store'])
+        ->name('inflation-rates.store');
+    Route::patch('/inflation-rates/{inflationRate}', [InflationRateApiController::class, 'update'])
+        ->name('inflation-rates.update');
+    Route::delete('/inflation-rates/{inflationRate}', [InflationRateApiController::class, 'destroy'])
+        ->name('inflation-rates.destroy');
 
     // InvestmentPrice endpoints
     Route::get('/investment-prices/{investment}', [InvestmentPriceApiController::class, 'index'])

@@ -1,9 +1,7 @@
 import { __ } from '@/shared/lib/i18n';
 import * as toastHelpers from '@/shared/lib/toast';
 import { toIsoDateString } from '@/shared/lib/helpers';
-
-// Same limit as for AI drafts: longer item lists do not fit in the modal
-const MAX_ITEMS_IN_MODAL = 3;
+import { fitsInModal } from '@/ai-documents/lib/openFinalizeForm';
 
 function openStandalone(draft, templateId) {
   const csrfToken =
@@ -39,7 +37,7 @@ function openStandalone(draft, templateId) {
 
 /**
  * Open the transaction form prefilled from a template: in the modal of the current page, or on a
- * standalone page when the template has many items or the page has no modal (preferModal = false).
+ * standalone page when the template has many items, the screen is small, or the page has no modal (preferModal = false).
  */
 export function useTemplate(templateId, { preferModal = true } = {}) {
   return window.axios
@@ -63,11 +61,7 @@ export function useTemplate(templateId, { preferModal = true } = {}) {
         );
       }
 
-      const tooManyItems =
-        draft.config_type === 'standard' &&
-        draft.transaction_items.length > MAX_ITEMS_IN_MODAL;
-
-      if (!preferModal || tooManyItems) {
+      if (!preferModal || !fitsInModal(draft)) {
         openStandalone(draft, templateId);
         return;
       }

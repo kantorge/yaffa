@@ -118,6 +118,9 @@
                 class="form-control form-control-sm"
                 placeholder="Y-m-d"
               />
+              <div class="form-text">
+                {{ __('PHP date format used in the file, for example Y-m-d.') }}
+              </div>
             </div>
             <div class="col-md-4">
               <label class="form-label small">{{
@@ -159,6 +162,13 @@
                 {{ __('Inverted') }}
               </option>
             </select>
+            <div class="form-text">
+              {{
+                __(
+                  'Inverted flips the sign of every amount, for files that list expenses as positive.',
+                )
+              }}
+            </div>
           </div>
 
           <div class="mb-3">
@@ -261,9 +271,15 @@
         <template v-else-if="fileType === 'qif'">
           <div class="row g-2 mb-2">
             <div class="col-md-6">
-              <label class="form-label small">{{
-                __('Payee field marker')
-              }}</label>
+              <field-label
+                class="form-label small"
+                :text="__('Payee field marker')"
+                :help="
+                  __(
+                    'The letter that starts the lines holding this field in your QIF file.',
+                  )
+                "
+              ></field-label>
               <select
                 v-model="editingProfile.payee_marker"
                 class="form-select form-select-sm"
@@ -275,9 +291,15 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label small">{{
-                __('Comment field marker')
-              }}</label>
+              <field-label
+                class="form-label small"
+                :text="__('Comment field marker')"
+                :help="
+                  __(
+                    'The letter that starts the lines holding this field in your QIF file.',
+                  )
+                "
+              ></field-label>
               <select
                 v-model="editingProfile.comment_marker"
                 class="form-select form-select-sm"
@@ -291,9 +313,15 @@
           </div>
           <div class="row g-2 mb-2">
             <div class="col-md-6">
-              <label class="form-label small">{{
-                __('Category field marker')
-              }}</label>
+              <field-label
+                class="form-label small"
+                :text="__('Category field marker')"
+                :help="
+                  __(
+                    'The letter that starts the lines holding this field in your QIF file.',
+                  )
+                "
+              ></field-label>
               <select
                 v-model="editingProfile.category_marker"
                 class="form-select form-select-sm"
@@ -305,9 +333,15 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label small">{{
-                __('Reference field marker')
-              }}</label>
+              <field-label
+                class="form-label small"
+                :text="__('Reference field marker')"
+                :help="
+                  __(
+                    'The letter that starts the lines holding this field in your QIF file.',
+                  )
+                "
+              ></field-label>
               <select
                 v-model="editingProfile.reference_marker"
                 class="form-select form-select-sm"
@@ -332,6 +366,13 @@
                 {{ __('Inverted') }}
               </option>
             </select>
+            <div class="form-text">
+              {{
+                __(
+                  'Inverted flips the sign of every amount, for files that list expenses as positive.',
+                )
+              }}
+            </div>
           </div>
         </template>
 
@@ -477,6 +518,7 @@
 </template>
 
 <script>
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import Swal from 'sweetalert2';
   import axios from 'axios';
   import { __ } from '@/shared/lib/i18n';
@@ -495,7 +537,7 @@
 
   export default {
     name: 'FileImportProfileManager',
-    components: { ProfileCreationWizard },
+    components: { ProfileCreationWizard, FieldLabel },
     props: {
       profiles: {
         type: Array,

@@ -26,6 +26,7 @@ Data reaches Vue via `JavaScriptFacade::put()` (`window.payee`, `overview`, `cat
 - `payeeOverview(user, payee)`: non-schedule standard transactions; withdrawals where the payee is `account_to`, deposits where it is `account_from`. Sums `amount_to` / `amount_from`.
 - `categoryOverview(user, category)`: non-schedule withdrawal/deposit **items** of the category and its children. Sums `transaction_items.amount`.
 - Both run one aggregate query grouped by currency, month and transaction type, then convert to the base currency **in PHP with the user's monthly average rates** (`CurrencyTrait`), not from stored `*_base` columns. Result: `count`, `first_date`, `last_date`, `withdrawal_total`, `deposit_total` (decimal strings, scale 4). Without a base currency, amounts are summed unconverted.
+- The result also has `withdrawal_total_adjusted` and `deposit_total_adjusted`: the same totals in the prices of the reference year, the year after the latest inflation rate (`null` without rates). Amounts are converted to the base currency first. The page owns the `inflationAdjusted` state, and the toggle in its Actions card controls both the overview card and the report tabs. See [Inflation Rate](../../assets/inflation-rate/overview.md).
 - `categoryBudgets(category)`: the category's own budgets (children not included), each with `next_occurrence` via `RecurrenceRuleService::getOccurrencesAfter()` anchored on the later of today and the budget start; `null` on an invalid rule.
 - Must run in the owner's request context (`CurrencyTrait` reads `auth()`); `ratesMapFor()` returns no rates otherwise.
 
@@ -39,7 +40,7 @@ Overview card (parent, children, description, default aggregation, counts, total
 
 ## Shared frontend pieces (`resources/js/shared/`)
 
-- `ui/reports/TransactionReportTabs.vue` — the tab block extracted from Find transactions. Props `transactions`, `busy`, `matchingItemsOnly`, `categoryIds`, `tagIds`, `tabs`, `useBreakdownCache`, `drillDownFilter`. Hosts the drill-down banner (shown only when `drillDownFilter` is passed, i.e. on Find transactions).
+- `ui/reports/TransactionReportTabs.vue` — the tab block extracted from Find transactions. Props `transactions`, `busy`, `matchingItemsOnly`, `categoryIds`, `tagIds`, `tabs`, `useBreakdownCache`, `drillDownFilter`, `inflationAdjusted` (`v-model:inflation-adjusted`), `earliestYear`. Hosts the drill-down banner (shown only when `drillDownFilter` is passed, i.e. on Find transactions).
 - `ui/reports/` — `TransactionSummary`, `TransactionTimeline` + `MonthlyTimelineChart`, `CategoryDetails` + the two pie charts, `MonthlyBreakdown`, `TransactionWaterfall`. No `ReportingCanvas-FindTransactions-*` file remains.
 - `ui/datatable/TransactionTable.vue` — generic transaction DataTable (props `columns`, `actions`, `actionParams`, `transactions`, `busy`, `isActive`; emits `transaction-deleted`, `transaction-skipped`, `set-date-range`). Used by the report tabs and by `investments/components/display/TransactionHistoryCard.vue`.
 - `lib/reports/index.js` — aggregation helpers (`itemMatchesActiveFilters`, `aggregateTransactionsByCategory`, `aggregateTransactionsForWaterfall`, …).

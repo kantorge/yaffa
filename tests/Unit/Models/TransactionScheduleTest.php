@@ -337,6 +337,8 @@ class TransactionScheduleTest extends TestCase
      */
     public function test_skip_next_instance_does_not_lose_an_update_to_a_concurrent_caller(): void
     {
+        // Mid-month: on the 29th-31st, subMonths(2) overflows and the monthly rule lands on other days.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         $user = User::factory()->create();
 
         $transaction = Transaction::factory()

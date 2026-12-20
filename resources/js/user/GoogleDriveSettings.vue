@@ -11,19 +11,18 @@
           {{ __('user.googleDriveSettings.cardTitle') }}
         </div>
         <div>
-          <span
+          <info-popover
             v-if="!aiProcessingEnabled"
-            class="fa fa-exclamation-triangle text-warning me-2"
-            :title="__('user.googleDriveSettings.aiProcessingDisabledWarning')"
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-          ></span>
-          <span
-            class="fa fa-info-circle text-info"
-            :title="__('user.googleDriveSettings.cardInfoTooltip')"
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-          ></span>
+            icon="fa-triangle-exclamation text-warning"
+            :subject="__('user.googleDriveSettings.cardTitle')"
+            :content="
+              __('user.googleDriveSettings.aiProcessingDisabledWarning')
+            "
+          ></info-popover>
+          <info-popover
+            :subject="__('user.googleDriveSettings.cardTitle')"
+            :content="__('user.googleDriveSettings.cardInfoTooltip')"
+          ></info-popover>
         </div>
       </div>
       <div v-if="!sandbox_mode" class="card-body">
@@ -61,30 +60,24 @@
 
           <!-- JSON key file upload shortcut -->
           <div class="row mb-3">
-            <label for="json_key_file" class="col-form-label col-sm-3">
-              {{ __('user.googleDriveSettings.fields.jsonKeyFile.label') }}
-            </label>
+            <field-label
+              for="json_key_file"
+              class="col-form-label col-sm-3"
+              :text="__('user.googleDriveSettings.fields.jsonKeyFile.label')"
+              :help="
+                __('user.googleDriveSettings.fields.jsonKeyFile.uploadInfo')
+              "
+            ></field-label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <input
-                  id="json_key_file"
-                  ref="jsonFileInput"
-                  type="file"
-                  class="form-control"
-                  accept=".json"
-                  @change="onJsonFileSelect"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __('user.googleDriveSettings.fields.jsonKeyFile.uploadInfo')
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+              <input
+                id="json_key_file"
+                ref="jsonFileInput"
+                aria-describedby="json_key_file-help"
+                type="file"
+                class="form-control"
+                accept=".json"
+                @change="onJsonFileSelect"
+              />
               <div v-if="jsonFileError" class="text-danger mt-1">
                 <small>{{ jsonFileError }}</small>
               </div>
@@ -92,16 +85,24 @@
           </div>
 
           <div class="row mb-3">
-            <label for="service_account_json" class="col-form-label col-sm-3">
-              {{
+            <field-label
+              for="service_account_json"
+              class="col-form-label col-sm-3"
+              :text="
                 __('user.googleDriveSettings.fields.serviceAccountJson.label')
-              }}
-            </label>
+              "
+              :help="
+                __(
+                  'user.googleDriveSettings.fields.serviceAccountJson.infoTooltip',
+                )
+              "
+            ></field-label>
             <div class="col-sm-9">
               <div class="position-relative">
                 <textarea
                   id="service_account_json"
                   v-model="form.service_account_json"
+                  aria-describedby="service_account_json-help"
                   class="form-control"
                   :class="{
                     'password-masked': !showServiceAccountJson,
@@ -118,7 +119,7 @@
                   "
                   rows="6"
                   :style="{
-                    paddingRight: '80px',
+                    paddingRight: '44px',
                     fontFamily: 'monospace',
                     fontSize: '0.875rem',
                   }"
@@ -160,19 +161,6 @@
                       ]"
                     ></i>
                   </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-info"
-                    data-coreui-toggle="tooltip"
-                    data-coreui-placement="top"
-                    :title="
-                      __(
-                        'user.googleDriveSettings.fields.serviceAccountJson.infoTooltip',
-                      )
-                    "
-                  >
-                    <i class="fa fa-info-circle"></i>
-                  </button>
                 </div>
               </div>
               <HasError field="service_account_json" :form="form" />
@@ -181,14 +169,20 @@
 
           <!-- Folder ID -->
           <div class="row mb-3">
-            <label for="folder_id" class="col-form-label col-sm-3">
-              {{ __('user.googleDriveSettings.fields.folderId.label') }}
-            </label>
+            <field-label
+              for="folder_id"
+              class="col-form-label col-sm-3"
+              :text="__('user.googleDriveSettings.fields.folderId.label')"
+              :help="
+                __('user.googleDriveSettings.fields.folderId.exampleTooltip')
+              "
+            ></field-label>
             <div class="col-sm-9">
               <div class="input-group">
                 <input
                   id="folder_id"
                   v-model="form.folder_id"
+                  aria-describedby="folder_id-hint folder_id-help"
                   type="text"
                   class="form-control"
                   name="folder_id"
@@ -217,36 +211,30 @@
                 >
                   <i class="fa fa-folder-open"></i>
                 </button>
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'user.googleDriveSettings.fields.folderId.exampleTooltip',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
               </div>
               <HasError field="folder_id" :form="form" />
-              <small class="form-text text-muted">
+              <div id="folder_id-hint" class="form-text">
                 {{ __('user.googleDriveSettings.fields.folderId.helpText') }}
-              </small>
+              </div>
             </div>
           </div>
 
           <!-- Folder display name -->
           <div class="row mb-3">
-            <label for="folder_name" class="col-form-label col-sm-3">
-              {{ __('user.googleDriveSettings.fields.folderName.label') }}
-            </label>
+            <field-label
+              for="folder_name"
+              class="col-form-label col-sm-3"
+              :text="__('user.googleDriveSettings.fields.folderName.label')"
+              :help="
+                __('user.googleDriveSettings.fields.folderName.infoTooltip')
+              "
+            ></field-label>
             <div class="col-sm-9">
               <div class="input-group">
                 <input
                   id="folder_name"
                   v-model="form.folder_name"
+                  aria-describedby="folder_name-help"
                   type="text"
                   class="form-control"
                   name="folder_name"
@@ -278,16 +266,6 @@
                     ]"
                   ></i>
                 </button>
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __('user.googleDriveSettings.fields.folderName.infoTooltip')
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
               </div>
               <HasError field="folder_name" :form="form" />
             </div>
@@ -295,30 +273,22 @@
 
           <!-- Post-import file disposition -->
           <div class="row mb-3">
-            <label class="col-form-label col-sm-3">
-              {{ __('user.googleDriveSettings.sections.afterImport.label') }}
-            </label>
+            <field-label
+              class="col-form-label col-sm-3"
+              :text="__('user.googleDriveSettings.sections.afterImport.label')"
+              :help="
+                __(
+                  'user.googleDriveSettings.sections.afterImport.permissionTipTooltip',
+                )
+              "
+            ></field-label>
             <div class="col-sm-9">
-              <div class="d-flex align-items-center mb-3">
-                <small class="form-text mb-0">
-                  {{
-                    __(
-                      'user.googleDriveSettings.sections.afterImport.actionOrderHint',
-                    )
-                  }}
-                </small>
-                <span
-                  class="ms-2 text-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'user.googleDriveSettings.sections.afterImport.permissionTipTooltip',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
+              <div class="form-text mt-0 mb-3">
+                {{
+                  __(
+                    'user.googleDriveSettings.sections.afterImport.actionOrderHint',
+                  )
+                }}
               </div>
 
               <!-- Estimated capabilities banner -->
@@ -371,30 +341,34 @@
                     <i class="fa fa-check me-1"></i
                     >{{ __('user.googleDriveSettings.badges.verified') }}
                   </span>
-                  <span
-                    v-else-if="getCapability(action.key) === false"
-                    class="badge bg-warning text-dark ms-1 align-self-center"
-                    data-coreui-toggle="tooltip"
-                    data-coreui-placement="top"
-                    :title="
-                      __('user.googleDriveSettings.badges.mayFailTooltip')
-                    "
-                  >
-                    <i class="fa fa-exclamation-triangle me-1"></i
-                    >{{ __('user.googleDriveSettings.badges.mayFail') }}
-                  </span>
-                  <span
+                  <template v-else-if="getCapability(action.key) === false">
+                    <span
+                      class="badge bg-warning text-dark ms-1 align-self-center"
+                    >
+                      <i class="fa fa-exclamation-triangle me-1"></i
+                      >{{ __('user.googleDriveSettings.badges.mayFail') }}
+                    </span>
+                    <info-popover
+                      :subject="__('user.googleDriveSettings.badges.mayFail')"
+                      :content="
+                        __('user.googleDriveSettings.badges.mayFailTooltip')
+                      "
+                    ></info-popover>
+                  </template>
+                  <template
                     v-else-if="
                       testCapabilities !== null &&
                       getCapability(action.key) === null
                     "
-                    class="badge bg-secondary ms-1 align-self-center"
-                    data-coreui-toggle="tooltip"
-                    data-coreui-placement="top"
-                    :title="getCapabilityNullReason(action.key)"
                   >
-                    {{ __('user.googleDriveSettings.badges.notTested') }}
-                  </span>
+                    <span class="badge bg-secondary ms-1 align-self-center">
+                      {{ __('user.googleDriveSettings.badges.notTested') }}
+                    </span>
+                    <info-popover
+                      :subject="__('user.googleDriveSettings.badges.notTested')"
+                      :content="getCapabilityNullReason(action.key)"
+                    ></info-popover>
+                  </template>
                 </div>
               </div>
 
@@ -405,18 +379,27 @@
               >
                 <!-- Processed folder ID -->
                 <div class="mb-2">
-                  <label for="processed_folder_id" class="form-label">
-                    {{
+                  <field-label
+                    for="processed_folder_id"
+                    class="form-label"
+                    :text="
                       __(
                         'user.googleDriveSettings.fields.processedFolderId.label',
                       )
-                    }}
-                    <span class="text-danger">*</span>
-                  </label>
+                    "
+                    :help="
+                      __(
+                        'user.googleDriveSettings.fields.folderId.exampleTooltip',
+                      )
+                    "
+                  >
+                    <span class="text-danger">*</span></field-label
+                  >
                   <div class="input-group">
                     <input
                       id="processed_folder_id"
                       v-model="form.processed_folder_id"
+                      aria-describedby="processed_folder_id-help"
                       type="text"
                       class="form-control"
                       :class="{
@@ -450,18 +433,6 @@
                     >
                       <i class="fa fa-folder-open"></i>
                     </button>
-                    <span
-                      class="input-group-text btn btn-outline-input-info"
-                      data-coreui-toggle="tooltip"
-                      data-coreui-placement="top"
-                      :title="
-                        __(
-                          'user.googleDriveSettings.fields.folderId.exampleTooltip',
-                        )
-                      "
-                    >
-                      <i class="fa fa-info-circle"></i>
-                    </span>
                     <div v-if="processedFolderIdError" class="invalid-feedback">
                       {{ processedFolderIdError }}
                     </div>
@@ -471,17 +442,25 @@
 
                 <!-- Processed folder name -->
                 <div class="mb-3">
-                  <label for="processed_folder_name" class="form-label">
-                    {{
+                  <field-label
+                    for="processed_folder_name"
+                    class="form-label"
+                    :text="
                       __(
                         'user.googleDriveSettings.fields.processedFolderName.label',
                       )
-                    }}
-                  </label>
+                    "
+                    :help="
+                      __(
+                        'user.googleDriveSettings.fields.folderName.infoTooltip',
+                      )
+                    "
+                  ></field-label>
                   <div class="input-group">
                     <input
                       id="processed_folder_name"
                       v-model="form.processed_folder_name"
+                      aria-describedby="processed_folder_name-help"
                       type="text"
                       class="form-control"
                       maxlength="255"
@@ -517,18 +496,6 @@
                         ]"
                       ></i>
                     </button>
-                    <span
-                      class="input-group-text btn btn-outline-input-info"
-                      data-coreui-toggle="tooltip"
-                      data-coreui-placement="top"
-                      :title="
-                        __(
-                          'user.googleDriveSettings.fields.folderName.infoTooltip',
-                        )
-                      "
-                    >
-                      <i class="fa fa-info-circle"></i>
-                    </span>
                   </div>
                   <HasError field="processed_folder_name" :form="form" />
                 </div>
@@ -556,31 +523,23 @@
           </div>
 
           <div class="row mb-3">
-            <label for="sync_interval_minutes" class="col-form-label col-sm-3">
-              {{ __('user.googleDriveSettings.fields.syncInterval.label') }}
-            </label>
+            <field-label
+              for="sync_interval_minutes"
+              class="col-form-label col-sm-3"
+              :text="__('user.googleDriveSettings.fields.syncInterval.label')"
+              :help="__('user.googleDriveSettings.fields.syncInterval.tooltip')"
+            ></field-label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <input
-                  id="sync_interval_minutes"
-                  v-model.number="form.sync_interval_minutes"
-                  type="number"
-                  class="form-control"
-                  name="sync_interval_minutes"
-                  min="1"
-                  max="1440"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __('user.googleDriveSettings.fields.syncInterval.tooltip')
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+              <input
+                id="sync_interval_minutes"
+                v-model.number="form.sync_interval_minutes"
+                aria-describedby="sync_interval_minutes-help"
+                type="number"
+                class="form-control"
+                name="sync_interval_minutes"
+                min="1"
+                max="1440"
+              />
               <HasError field="sync_interval_minutes" :form="form" />
             </div>
           </div>
@@ -835,6 +794,8 @@
 <script>
   import { __, toFormattedDateTime } from '@/shared/lib/i18n';
   import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import * as toastHelpers from '@/shared/lib/toast';
   import Form from 'vform';
   import {
@@ -871,6 +832,8 @@
   export default {
     name: 'GoogleDriveSettings',
     components: {
+      InfoPopover,
+      FieldLabel,
       SubmitButton,
       HasError,
     },

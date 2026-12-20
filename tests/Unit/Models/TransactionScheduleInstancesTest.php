@@ -104,7 +104,7 @@ class TransactionScheduleInstancesTest extends TestCase
         $transaction->transactionSchedule->update([
             'start_date' => now()->startOfMonth(),
             'next_date' => now()->startOfMonth(),
-            'end_date' => now()->addMonths(2)->endOfMonth(),
+            'end_date' => now()->addMonthsNoOverflow(2)->endOfMonth(),
             'count' => null,
             'interval' => 1,
             'frequency' => 'MONTHLY',

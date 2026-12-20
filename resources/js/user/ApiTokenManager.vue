@@ -70,42 +70,54 @@
                   {{ ability }}
                 </span>
               </td>
-              <td>{{ formatDate(token.created_at) }}</td>
-              <td>{{ formatDate(token.last_used_at) }}</td>
-              <td>{{ formatDate(token.expires_at) }}</td>
+              <td :title="formatDateTime(token.created_at)">
+                {{ formatDate(token.created_at) }}
+              </td>
+              <td :title="formatDateTime(token.last_used_at)">
+                {{ formatDate(token.last_used_at) }}
+              </td>
+              <td :title="formatDateTime(token.expires_at)">
+                {{ formatDate(token.expires_at) }}
+              </td>
               <td class="text-end text-nowrap">
-                <button
-                  type="button"
-                  class="btn btn-outline-primary btn-sm me-1"
-                  :disabled="pairingBusy || !canShowQr(token)"
+                <!-- Wrapped so the tooltip still shows while the button is disabled -->
+                <span
+                  class="d-inline-block me-1"
                   :title="
                     canShowQr(token)
-                      ? null
+                      ? __('Show QR code')
                       : __(
                           'Only tokens with exactly read and write access can be paired with the app.',
                         )
                   "
-                  dusk="button-show-token-qr"
-                  @click="showTokenQr(token)"
                 >
-                  <i class="fa me-1 fa-qrcode"></i>{{ __('Show QR code') }}
-                </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    :disabled="pairingBusy || !canShowQr(token)"
+                    :aria-label="__('Show QR code')"
+                    dusk="button-show-token-qr"
+                    @click="showTokenQr(token)"
+                  >
+                    <i class="fa fa-qrcode"></i>
+                  </button>
+                </span>
                 <button
                   type="button"
                   class="btn btn-danger btn-sm"
                   :disabled="revokingId === token.id"
+                  :title="__('Revoke')"
+                  :aria-label="__('Revoke')"
                   @click="revokeToken(token)"
                 >
                   <i
                     :class="[
                       'fa',
-                      'me-1',
                       revokingId === token.id
                         ? 'fa-spinner fa-spin'
                         : 'fa-trash',
                     ]"
-                  ></i
-                  >{{ __('Revoke') }}
+                  ></i>
                 </button>
               </td>
             </tr>
@@ -207,23 +219,37 @@
                   <input
                     id="apiTokenAbilityWrite"
                     v-model="form.write"
+                    aria-describedby="apiTokenAbilityWrite-hint"
                     class="form-check-input"
                     type="checkbox"
                   />
                   <label class="form-check-label" for="apiTokenAbilityWrite">
                     {{ __('Allow write access') }}
                   </label>
+                  <div id="apiTokenAbilityWrite-hint" class="form-text mt-0">
+                    {{
+                      __('Lets the token create, change and delete your data.')
+                    }}
+                  </div>
                 </div>
                 <div class="form-check">
                   <input
                     id="apiTokenAbilitySettings"
                     v-model="form.settings"
+                    aria-describedby="apiTokenAbilitySettings-hint"
                     class="form-check-input"
                     type="checkbox"
                   />
                   <label class="form-check-label" for="apiTokenAbilitySettings">
                     {{ __('Allow account & security settings changes') }}
                   </label>
+                  <div id="apiTokenAbilitySettings-hint" class="form-text mt-0">
+                    {{
+                      __(
+                        'Includes credentials, account security and maintenance actions.',
+                      )
+                    }}
+                  </div>
                 </div>
                 <div v-if="errors.abilities" class="text-danger small mt-1">
                   {{ errors.abilities[0] }}
@@ -393,6 +419,7 @@
 
 <script>
   import { __, toFormattedDateTime } from '@/shared/lib/i18n';
+  import { toIsoDateString } from '@/shared/lib/helpers';
   import * as toastHelpers from '@/shared/lib/toast';
   import Swal from 'sweetalert2';
 
@@ -422,9 +449,14 @@
     }),
     computed: {
       minExpiryDate() {
-        const tomorrow = new Date();
+        // The server reads the date as midnight in the app timezone and requires it to be
+        // in the future, so "tomorrow" must be computed there, not in the browser's timezone
+        const todayInAppTz = new Intl.DateTimeFormat('en-CA', {
+          timeZone: window.YAFFA.config.timezone,
+        }).format(new Date());
+        const tomorrow = new Date(`${todayInAppTz}T00:00:00`);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        return tomorrow.toISOString().slice(0, 10);
+        return toIsoDateString(tomorrow);
       },
     },
     mounted() {
@@ -462,10 +494,28 @@
           this.loading = false;
         }
       },
+      // Both in the app timezone, so an expiry shows the same calendar day the user picked
       formatDate(value) {
+        return toFormattedDateTime(
+          value,
+          window.YAFFA.userSettings.locale,
+          __('Never'),
+          {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            timeZone: window.YAFFA.config.timezone,
+          },
+        );
+      },
+      formatDateTime(value) {
         return value
-          ? toFormattedDateTime(value, window.YAFFA.userSettings.locale)
-          : __('Never');
+          ? toFormattedDateTime(value, window.YAFFA.userSettings.locale, '', {
+              dateStyle: 'short',
+              timeStyle: 'medium',
+              timeZone: window.YAFFA.config.timezone,
+            })
+          : null;
       },
       openCreateModal() {
         this.resetForm();

@@ -32,13 +32,20 @@ import {
   COLOR_MODE_EVENT,
 } from '@/shared/lib/ui/amchartsColorTheme';
 import { confirmDelete } from '@/shared/lib/confirm';
-import { createApp } from 'vue';
+import { createApp, h, reactive } from 'vue';
 import BudgetForm from '@/reports/components/BudgetForm.vue';
 import BudgetQuickView from '@/reports/components/BudgetQuickView.vue';
 import BudgetSuggestions from '@/reports/components/BudgetSuggestions.vue';
 import { computeMovingAverage } from '@/reports/movingAverage';
 import { spreadBudget } from '@/reports/budgetSpread';
 import { applyRecommended, indexSeries } from '@/reports/budgetSuggestions';
+import {
+  adjustMonthMap,
+  adjustRows,
+  getInflationAdjustment,
+  loadInflationAdjusted,
+} from '@/shared/lib/inflation';
+import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
 import { installRouteGlobal } from '@/shared/lib/vue/installRouteGlobal';
 
 // Category tree
@@ -488,6 +495,30 @@ let reloadData = function () {
     });
 };
 
+// Only the displayed values are adjusted: rawData, the detail tables and the budget suggestions
+// always use the original amounts
+const inflationState = reactive({
+  adjusted: loadInflationAdjusted(),
+  earliestYear: null,
+});
+
+// The switch hides itself without rates, its list must be hidden too
+document
+  .getElementById('inflationSwitch')
+  .classList.toggle('d-none', !getInflationAdjustment());
+
+createApp({
+  render: () =>
+    h(InflationSwitch, {
+      modelValue: inflationState.adjusted,
+      earliestYear: inflationState.earliestYear,
+      'onUpdate:modelValue': (value) => {
+        inflationState.adjusted = value;
+        updateChart(rawData);
+      },
+    }),
+}).mount('#inflationSwitch');
+
 // The recommendation covers all accounts and the categories of the last check
 function showsRecommended() {
   return (
@@ -535,6 +566,12 @@ function updateChart(rawData) {
       }));
     rawData = rawData.concat(extra).sort((a, b) => a.date - b.date);
   }
+
+  // Adjusted by month, after a budget is spread and before the months are grouped, so that every
+  // month uses the inflation of its own year
+  const inflation = inflationState.adjusted ? getInflationAdjustment() : null;
+  inflationState.earliestYear = Number(rawData[0].period.slice(0, 4));
+  rawData = adjustRows(rawData, ['actual', 'budget', 'forecast'], inflation);
 
   // Aggregate the data by quarter or year, based on user selection
   if (aggregation === 'quarter') {
@@ -702,7 +739,12 @@ function updateChart(rawData) {
     row.expected = expected === 0 ? null : expected;
   });
   if (showsRecommended()) {
-    applyRecommended(data, aggregation, rawData, recommended.byMonth);
+    applyRecommended(
+      data,
+      aggregation,
+      rawData,
+      adjustMonthMap(recommended.byMonth, inflation),
+    );
   }
 
   // Update the chart settings

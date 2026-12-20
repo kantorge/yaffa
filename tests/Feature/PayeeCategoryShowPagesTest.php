@@ -6,6 +6,7 @@ use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Currency;
 use App\Models\CurrencyRate;
+use App\Models\InflationRate;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AssetOverviewService;
@@ -232,6 +233,70 @@ it('flags totals that include a foreign currency without an exchange rate', func
     $this->actingAs($user);
 
     expect(app(AssetOverviewService::class)->payeeOverview($user, $payee)['rates_missing'])->toBeTrue();
+});
+
+it('has no inflation-adjusted totals without recorded rates', function () {
+    [$user] = userWithBaseCurrency();
+    $payee = AccountEntity::factory()->asPayee($user)->create();
+    $category = Category::factory()->for($user)->create();
+    makeStandardTransaction($user, $payee, TransactionType::WITHDRAWAL, '2024-01-10', [[$category->id, 30]]);
+
+    $this->actingAs($user);
+
+    expect(app(AssetOverviewService::class)->payeeOverview($user, $payee))->toMatchArray([
+        'withdrawal_total' => '30.0000',
+        'withdrawal_total_adjusted' => null,
+        'deposit_total_adjusted' => null,
+    ]);
+});
+
+it('adjusts payee and category totals for inflation next to the unchanged raw totals', function () {
+    [$user] = userWithBaseCurrency();
+    $payee = AccountEntity::factory()->asPayee($user)->create();
+    $parent = Category::factory()->for($user)->create();
+    $child = Category::factory()->for($user)->create(['parent_id' => $parent->id]);
+    InflationRate::factory()->for($user)->create(['year' => 2024, 'rate' => 10]);
+    InflationRate::factory()->for($user)->create(['year' => 2025, 'rate' => 20]);
+
+    // Factors: 1.32 (before the first rate, too), 1.32, 1.32, 1.2, and 1 after the latest rate
+    foreach (['2020-12-31', '2023-12-31', '2024-01-01', '2025-06-01', '2026-01-01'] as $date) {
+        makeStandardTransaction($user, $payee, TransactionType::WITHDRAWAL, $date, [[$child->id, 100]]);
+    }
+    makeStandardTransaction($user, $payee, TransactionType::DEPOSIT, '2024-05-01', [[$parent->id, 10]]);
+
+    $expected = [
+        'withdrawal_total' => '500.0000',
+        'deposit_total' => '10.0000',
+        'withdrawal_total_adjusted' => '616.0000',
+        'deposit_total_adjusted' => '13.2000',
+    ];
+
+    $this->actingAs($user);
+    $service = app(AssetOverviewService::class);
+
+    expect($service->payeeOverview($user, $payee))->toMatchArray($expected)
+        ->and($service->categoryOverview($user, $parent))->toMatchArray($expected);
+
+    // Refreshed from the API after a transaction is deleted
+    $this->getJson(route('api.v1.payees.overview', $payee))->assertOk()->assertJson($expected);
+    $this->getJson(route('api.v1.categories.overview', $parent))->assertOk()->assertJson($expected);
+});
+
+it('converts foreign amounts to the base currency before adjusting them for inflation', function () {
+    [$user, $base] = userWithBaseCurrency();
+    $foreign = Currency::factory()->for($user)->create(['base' => null]);
+    CurrencyRate::factory()->create(['from_id' => $foreign->id, 'to_id' => $base->id, 'date' => '2024-01-15', 'rate' => 2]);
+    InflationRate::factory()->for($user)->create(['year' => 2024, 'rate' => 50]);
+    $payee = AccountEntity::factory()->asPayee($user)->create();
+    $category = Category::factory()->for($user)->create();
+    makeStandardTransaction($user, $payee, TransactionType::WITHDRAWAL, '2024-01-20', [[$category->id, 10]], $foreign);
+
+    $this->actingAs($user);
+
+    expect(app(AssetOverviewService::class)->payeeOverview($user, $payee))->toMatchArray([
+        'withdrawal_total' => '20.0000',
+        'withdrawal_total_adjusted' => '30.0000',
+    ]);
 });
 
 it('does not expose show routes for resources without a show page', function () {

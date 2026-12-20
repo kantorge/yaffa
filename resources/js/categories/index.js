@@ -125,7 +125,9 @@ window.table = $(dataTableSelector).DataTable({
           return link;
         }
 
-        return `${link} <i class="fa fa-info-circle text-muted ms-1" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-trigger="hover focus" title="${escapeHtml(row.description)}"></i>`;
+        const description = escapeHtml(row.description);
+
+        return `${link} <button type="button" class="help-popover-trigger" aria-label="${escapeHtml(__('Help: :subject', { subject: row.name }))}" data-help-content="${description}"><i class="fa fa-circle-info" aria-hidden="true"></i></button>`;
       },
     },
     {

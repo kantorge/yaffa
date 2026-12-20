@@ -95,6 +95,7 @@ It is especially useful when the user wants to:
 - Withdrawal values are treated as negative and deposit values as positive so the comparison preserves direction.
 - Account scope can include all accounts, a selected account, or generic no-account cases for broader plan review.
 - Missing periods are filled so the chart can present a continuous time axis.
+- If the user has inflation rates, a switch shows all series in the prices of the reference year (the year after the latest recorded rate). Later periods, the detail tables and the budget suggestions are not changed. See [Inflation Rate](../../assets/inflation-rate/overview.md).
 - The moving average is meant for interpretation and trend review, not exact accounting calculation.
 - The usefulness of the forward-looking view depends directly on schedules and budgets being kept accurate in the simpler maintenance report.
 

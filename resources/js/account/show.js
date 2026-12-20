@@ -904,7 +904,7 @@ document
   });
 
 // Initialize Vue for the quick view
-import { createApp } from 'vue';
+import { createApp, h, ref } from 'vue';
 import { installRouteGlobal } from '@/shared/lib/vue/installRouteGlobal';
 
 const app = createApp({});
@@ -925,6 +925,38 @@ app.component(
 );
 
 app.mount('#app');
+
+import AccountAiDocuments from './components/AccountAiDocuments.vue';
+
+// Free text filter of the account page, passed to the AI documents table
+const aiDocumentsSearch = ref('');
+
+const aiDocumentsApp = createApp({
+  render: () =>
+    h(AccountAiDocuments, {
+      accountId: window.account.id,
+      search: aiDocumentsSearch.value,
+    }),
+});
+aiDocumentsApp.config.globalProperties.__ = window.__;
+installRouteGlobal(aiDocumentsApp);
+aiDocumentsApp.mount('#accountAiDocuments');
+
+// Free text search, applied to all three tables
+const applySearch = function (value) {
+  dtHistory.search(value).draw();
+  dtSchedule.search(value).draw();
+  aiDocumentsSearch.value = value;
+};
+
+$('#accountSearch').on('input', function () {
+  applySearch(this.value);
+});
+
+$('#accountSearchClear').on('click', function () {
+  $('#accountSearch').val('');
+  applySearch('');
+});
 
 // Initialize tooltips in table
 $(document).ready(function () {
