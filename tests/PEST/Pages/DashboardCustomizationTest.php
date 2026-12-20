@@ -122,6 +122,35 @@ it('asks before discarding changes only if there are any', function () {
     expect($this->user->fresh()->dashboard_layout)->toBeNull();
 })->group('extended');
 
+it('counts unknown widgets dropped by a reset as a change', function () {
+    // The default layout, and a widget that is not shown: a reset changes nothing visible
+    $layout = [
+        ['type' => 'onboarding', 'x' => 0, 'w' => 5],
+        ['type' => 'accountBalance', 'x' => 0, 'w' => 5],
+        ['type' => 'payeeCategoryRecommendation', 'x' => 0, 'w' => 5],
+        ['type' => 'transactionTemplates', 'x' => 0, 'w' => 5],
+        ['type' => 'aiDocumentSummary', 'x' => 0, 'w' => 5],
+        ['type' => 'categoryWaterfall', 'x' => 5, 'w' => 7],
+        ['type' => 'scheduleCalendar', 'x' => 5, 'w' => 7],
+        ['type' => 'fromTheFuture', 'x' => 0, 'w' => 4],
+    ];
+    $this->user->forceFill(['dashboard_layout' => $layout])->save();
+    $warnsOnLeaving = "!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))";
+
+    $page = visit(route('home'));
+    ($this->startEditing)($page);
+    $page->assertScript($warnsOnLeaving, false);
+
+    $page->click('[data-testid="dashboard-reset"]');
+    $this->waitUntil($page, $warnsOnLeaving);
+    $page->click('[data-testid="dashboard-cancel"]');
+    $this->confirmSwal($page);
+
+    $this->waitUntil($page, "document.querySelector('[data-testid=\"dashboard-customize\"]')");
+    $page->assertScript($warnsOnLeaving, false);
+    expect($this->user->fresh()->dashboard_layout)->toEqual($layout);
+})->group('extended');
+
 it('does not accept changes while the layout is being saved', function () {
     $page = visit(route('home'));
     ($this->startEditing)($page);

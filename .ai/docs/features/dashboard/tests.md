@@ -27,7 +27,7 @@ touches `resources/**` (`.github/workflows/test-e2e.yml`).
 | Customizing on a wide screen | Add, remove, move (mouse and keyboard) and resize are kept after reload; reset follows the default again | `DashboardCustomizationTest` | browser |
 | Unknown widgets | Not shown, but kept on save; a reset drops them | `layout.test.js`, `DashboardCustomizationTest` | JS unit, browser |
 | Editing while saving | Locked until the request ends; goes on after a failed save | `DashboardCustomizationTest` | browser |
-| Cancel | Asks only if something has changed, then discards | `DashboardCustomizationTest` | browser |
+| Cancel | Asks only if something has changed, then discards. Unknown widgets dropped by a reset count as a change, also for the warning on leaving the page | `DashboardCustomizationTest` | browser |
 | Customizing on a phone | Reorder and remove; columns and widths are kept | `DashboardCustomizationTest` | browser |
 | Widgets keep their place and height | No suggestion, AI provider or base currency: a message is shown; an empty month is as tall as a chart | `DashboardCustomizationTest` | browser |
 

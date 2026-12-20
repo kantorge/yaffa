@@ -190,8 +190,20 @@
         );
       },
 
+      // What would be saved
+      edited() {
+        return keepUnknown(this.draft, this.base, WIDGETS);
+      },
+
+      // Includes the unknown widgets: a reset may drop nothing else
       dirty() {
-        return this.editing && !isSameLayout(this.draft, this.original);
+        return (
+          this.editing &&
+          !isSameLayout(
+            this.edited,
+            keepUnknown(this.original, this.stored ?? [], WIDGETS),
+          )
+        );
       },
 
       newTypes() {
@@ -326,8 +338,9 @@
 
       async save() {
         // A layout equal to the default is not stored, so the user keeps following the default
-        const edited = keepUnknown(this.draft, this.base, WIDGETS);
-        const layout = isSameLayout(edited, this.defaultLayout) ? null : edited;
+        const layout = isSameLayout(this.edited, this.defaultLayout)
+          ? null
+          : this.edited;
 
         this.saving = true;
         try {

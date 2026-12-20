@@ -102,7 +102,7 @@ Keep this split: **content component** (props in, events out, no card or fetchin
 ### Editing
 
 - `Dashboard.vue` holds the draft as the ordered list. Grid and stack both write to it, so rotating a device mid-edit loses nothing.
-- **Dirty** = the draft differs from the layout when editing started.
+- **Dirty** = the draft differs from the layout when editing started, including unknown widgets that a reset would drop.
 - **Save**: sends the draft, or `null` if it equals the default, so the user keeps following the default. Compare with the default *as shown to this user* (without a dismissed onboarding card): a re-added card then counts as a difference, so the full list is sent, with `restore_onboarding`, and the dismissal is undone. On failure, show an error toast and stay in edit mode.
 - **Cancel**: leaves at once if clean; asks for confirmation (`confirmAction()`) if dirty. A dirty draft also triggers the browser's own warning on leaving the page.
 - **Reset to default**: puts the default layout into the draft, after confirmation if dirty. It only takes effect on Save, so Cancel still undoes it.
