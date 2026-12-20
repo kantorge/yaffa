@@ -207,14 +207,19 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
 });
 
 // Create a confirmation dialog for the "Set as default" button
-$(dataTableSelector).on('click', 'a.data-set-default', function (event) {
-  event.preventDefault();
-  const url = $(this).attr('href');
-  confirmAction(
-    __('Are you sure you want to set this currency as the default one?'),
-  ).then((result) => {
-    if (result.isConfirmed) {
-      window.location.href = url;
-    }
-  });
-});
+$(dataTableSelector).on(
+  'submit',
+  'form:has(.data-set-default)',
+  function (event) {
+    event.preventDefault();
+    const form = this;
+    confirmAction(
+      __('Are you sure you want to set this currency as the default one?'),
+    ).then((result) => {
+      if (result.isConfirmed) {
+        // Native submit() skips the submit event, so this handler doesn't loop
+        form.submit();
+      }
+    });
+  },
+);
