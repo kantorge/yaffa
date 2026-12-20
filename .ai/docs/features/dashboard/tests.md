@@ -20,10 +20,13 @@ touches `resources/**` (`.github/workflows/test-e2e.yml`).
 | Suggestion accepts own categories only | Another user's category is refused | `PayeeApiControllerTest::test_cannot_accept_default_category_suggestion_with_other_users_category` | feature |
 | Waterfall groups | Valid combinations only | `ReportApiWaterfallGroupsTest` | feature |
 | Layout is stored per user | Other users are not affected; unknown keys are dropped; invalid layouts are refused; `null` and an empty list stay distinct | `DashboardLayoutTest` | feature |
-| Onboarding dismissal and layout | Undone only if the saved layout contains the card | `DashboardLayoutTest`, `DashboardCustomizationTest` | feature, browser |
+| Onboarding dismissal and layout | Undone only on `restore_onboarding`, together with the layout or not at all; a layout that merely contains the card leaves the dismissal alone | `DashboardLayoutTest`, `DashboardCustomizationTest` | feature, browser |
 | Layout endpoint needs the `settings` ability | Other tokens are refused | `ApiAbilityEnforcementTest` | feature |
+| Preference keys | Letters, digits, `-` and `_` only, at most 100: a `dashboardWidgetSeen-` key is printed into the page | `UserPreferenceKeyTest` | feature |
 | Layout rules | Unknown or duplicate widgets dropped, minimum width, order, keyboard moves, "new" marks | `layout.test.js` | JS unit |
 | Customizing on a wide screen | Add, remove, move (mouse and keyboard) and resize are kept after reload; reset follows the default again | `DashboardCustomizationTest` | browser |
+| Unknown widgets | Not shown, but kept on save; a reset drops them | `layout.test.js`, `DashboardCustomizationTest` | JS unit, browser |
+| Editing while saving | Locked until the request ends; goes on after a failed save | `DashboardCustomizationTest` | browser |
 | Cancel | Asks only if something has changed, then discards | `DashboardCustomizationTest` | browser |
 | Customizing on a phone | Reorder and remove; columns and widths are kept | `DashboardCustomizationTest` | browser |
 | Widgets keep their place and height | No suggestion, AI provider or base currency: a message is shown; an empty month is as tall as a chart | `DashboardCustomizationTest` | browser |
