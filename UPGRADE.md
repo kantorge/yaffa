@@ -14,6 +14,12 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### AI: OpenAI-compatible providers (new `base_url` column)
+
+- A new "OpenAI-compatible" AI provider lets users enter a custom base URL, API key and free-text model name (OpenRouter, LiteLLM, vLLM, Ollama, LM Studio, ...). Run `php artisan migrate`: it adds a nullable `ai_provider_configs.base_url` column. Existing configurations are unchanged.
+- Custom endpoints must resolve to a public host by default. To allow private/LAN hosts (for example a local Ollama), set `AI_ALLOW_PRIVATE_ENDPOINTS=true`. This is an instance-wide operator setting; link-local and cloud-metadata addresses stay blocked either way. In Docker, `localhost` is the container itself: use the host's LAN IP or `host.docker.internal`.
+- Structured output uses JSON mode for custom models, and Vision AI only works if the chosen model accepts images.
+
 ### AI document and Google Drive import emails
 
 - **Source code users: run `php artisan view:clear` after upgrading.** The email templates changed, and without this Laravel can keep sending the old plain-text version of an email next to the new HTML one. The Docker image clears this cache on every start, so Docker users have nothing to do.
