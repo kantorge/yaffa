@@ -4,6 +4,7 @@ import {
   applyKey,
   isSameArrangement,
   isSameLayout,
+  keepUnknown,
   moveInList,
   newWidgetTypes,
   normalizeLayout,
@@ -44,6 +45,25 @@ test('normalizeLayout enforces the minimum width within the 12 columns', () => {
     normalizeLayout([item('calendar', 10, 2), item('balance', 3, 20)], widgets),
     [item('calendar', 7, 5), item('balance', 0, 12)],
   );
+});
+
+test('keepUnknown puts unknown widgets back, also if the list got shorter', () => {
+  const stored = [
+    item('gone', 0, 4),
+    item('balance', 0, 5),
+    item('calendar', 5, 7),
+    item('toString', 0, 4),
+  ];
+  const keep = (layout) => types(keepUnknown(layout, stored, widgets));
+
+  assert.deepEqual(keep([stored[2], stored[1]]), [
+    'gone',
+    'calendar',
+    'balance',
+    'toString',
+  ]);
+  assert.deepEqual(keep([]), ['gone', 'toString']);
+  assert.deepEqual(keepUnknown([stored[1]], [], widgets), [stored[1]]);
 });
 
 test('serializeNodes orders by row, then by column', () => {

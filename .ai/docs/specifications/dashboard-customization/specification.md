@@ -51,8 +51,8 @@ Out of scope: multiple dashboards, layout history, per-widget settings, collapse
 - Migration: `dashboard_layout` JSON, nullable, on `users`. `User`: `array` cast, `#[Hidden]`, PHPDoc.
 - `PUT /api/v1/users/me/dashboard-layout` → `UserApiController::updateDashboardLayout`, ability `settings` like its siblings. `layout: null` resets to default.
   - The existing `/users/me/preferences/{key}` cannot be used: it stores only on/off flags.
-- `DashboardLayoutRequest`: `layout` present, nullable, list, max 50; `type` required, distinct, `alpha_dash`, max 50; `x` 0–11; `w` 1–12; `x + w <= 12`. Build the stored array from validated keys only. Unknown types are ignored by the frontend, so a removed widget cannot break a page.
-- If the saved layout contains `onboarding`, call `unflag('dismissOnboardingWidgetDashboard')`. This is safe because a dismissed card is never in the edited layout unless the user just added it. A reset leaves the dismissal alone.
+- `DashboardLayoutRequest`: `layout` present, nullable, list, max 50; `type` required, distinct, `alpha_dash`, max 50; `x` 0–11; `w` 1–12; `x + w <= 12`. Build the stored array from validated keys only. Unknown types are not shown by the frontend, so a removed widget cannot break a page, but they are kept on save, except after a reset.
+- If the request has `restore_onboarding: true`, call `unflag('dismissOnboardingWidgetDashboard')` in the same transaction. The frontend sends it only if the user has just added the card. Its presence in the layout is not enough, because it may have been dismissed in another tab meanwhile. A reset leaves the dismissal alone.
 - Replace `Route::view('/')` with an invokable `DashboardController` (same name, middleware and view) that passes `dashboard: {layout, onboardingDismissed, hasAiProvider, seenWidgets}` through `JavaScriptFacade::put`, as other controllers do. No extra request and no layout flash. Breadcrumb `home` stays unchanged.
 
 ### Shared container: `resources/js/shared/ui/WidgetCard.vue`
@@ -103,7 +103,7 @@ Keep this split: **content component** (props in, events out, no card or fetchin
 
 - `Dashboard.vue` holds the draft as the ordered list. Grid and stack both write to it, so rotating a device mid-edit loses nothing.
 - **Dirty** = the draft differs from the layout when editing started.
-- **Save**: sends the draft, or `null` if it equals the default, so the user keeps following the default. Compare with the default *as shown to this user* (without a dismissed onboarding card): a re-added card then counts as a difference, so the full list is sent and the dismissal is undone. On failure, show an error toast and stay in edit mode.
+- **Save**: sends the draft, or `null` if it equals the default, so the user keeps following the default. Compare with the default *as shown to this user* (without a dismissed onboarding card): a re-added card then counts as a difference, so the full list is sent, with `restore_onboarding`, and the dismissal is undone. On failure, show an error toast and stay in edit mode.
 - **Cancel**: leaves at once if clean; asks for confirmation (`confirmAction()`) if dirty. A dirty draft also triggers the browser's own warning on leaving the page.
 - **Reset to default**: puts the default layout into the draft, after confirmation if dirty. It only takes effect on Save, so Cancel still undoes it.
 - **Height hint**: widgets show live content in edit mode, so their tiles have their real current height. Tiles still loading use `usualHeight`.
@@ -147,7 +147,7 @@ Each PR adds strings to all four `lang/*.json` files and rebuilds assets. PR 2 a
 
 ## Verification
 
-- **Feature tests (Pest)**: save, reset, per-user isolation, invalid input (duplicate type, `x + w > 12`, unknown keys dropped), onboarding flag cleared only when the card is in the saved layout, `home` still renders. Add the route to `ApiAbilityEnforcementTest`. Extend `InvestmentSummaryTest` for `value_base`: base currency, foreign currency, missing rate, missing price.
+- **Feature tests (Pest)**: save, reset, per-user isolation, invalid input (duplicate type, `x + w > 12`, unknown keys dropped), onboarding flag cleared only on `restore_onboarding`, `home` still renders. Add the route to `ApiAbilityEnforcementTest`. Extend `InvestmentSummaryTest` for `value_base`: base currency, foreign currency, missing rate, missing price.
 - **JS**: `vendor/bin/sail npm run test:js` for `layout.js`.
 - **Browser (Pest, `tests/PEST/`)**: customize → remove one, add one → save → reload → layout kept; cancel asks only when dirty, then discards; reset then save restores the default; at phone width, reorder and remove → save → reload; "new" mark disappears after opening the gallery. Re-run `DashboardSmokeTest` and `TransactionTemplateTest`.
 - **By hand**: expand account groups (no overlap or inner scrollbars), drag and resize with mouse, touch and keyboard, calendar popovers, dark mode, narrow window, no AI provider, no base currency, the payee page and one guided-tour page.

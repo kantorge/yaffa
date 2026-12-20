@@ -168,6 +168,34 @@ it('brings a dismissed onboarding card back from the gallery', function () {
     expect($this->user->hasFlag('dismissOnboardingWidgetDashboard'))->toBeFalse();
 })->group('extended');
 
+it('keeps unknown widgets and a dismissal made elsewhere when another widget is edited', function () {
+    $this->user->forceFill(['dashboard_layout' => [
+        ['type' => 'onboarding', 'x' => 0, 'w' => 5],
+        ['type' => 'fromTheFuture', 'x' => 0, 'w' => 4],
+        ['type' => 'accountBalance', 'x' => 0, 'w' => 5],
+        ['type' => 'transactionTemplates', 'x' => 0, 'w' => 5],
+    ]])->save();
+
+    $page = visit(route('home'));
+    ($this->startEditing)($page);
+    $this->user->flag('dismissOnboardingWidgetDashboard');
+    ($this->remove)($page, 'accountBalance');
+    ($this->save)($page);
+
+    expect($this->user->fresh()->dashboard_layout)->toEqual([
+        ['type' => 'onboarding', 'x' => 0, 'w' => 5],
+        ['type' => 'fromTheFuture', 'x' => 0, 'w' => 4],
+        ['type' => 'transactionTemplates', 'x' => 0, 'w' => 5],
+    ])->and($this->user->hasFlag('dismissOnboardingWidgetDashboard'))->toBeTrue();
+
+    // A reset drops them
+    ($this->startEditing)($page);
+    $page->click('[data-testid="dashboard-reset"]');
+    $this->waitUntil($page, "document.querySelectorAll('[data-widget]').length === 7");
+    ($this->save)($page);
+    expect($this->user->fresh()->dashboard_layout)->toBeNull();
+})->group('extended');
+
 it('hides a dismissed onboarding card even if the screen gets narrow meanwhile', function () {
     $page = visit(route('home'));
     $this->waitUntil($page, "document.querySelector('.grid-stack [data-testid=\"dismiss-onboarding\"]')");

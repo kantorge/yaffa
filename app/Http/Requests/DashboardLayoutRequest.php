@@ -24,6 +24,7 @@ class DashboardLayoutRequest extends FormRequest
             'layout.*.type' => ['required', 'string', 'distinct', 'alpha_dash:ascii', 'max:50'],
             'layout.*.x' => ['required', 'integer', 'between:0,11'],
             'layout.*.w' => ['required', 'integer', 'between:1,12'],
+            'restore_onboarding' => ['sometimes', 'boolean'],
         ];
     }
 

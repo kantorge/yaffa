@@ -1,13 +1,15 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 
 const DISMISSED_FLAG = 'dismissOnboardingWidgetDashboard';
 
 beforeEach(function () {
     $this->user = User::factory()->create();
-    $this->save = fn (mixed $layout) => $this->actingAs($this->user)
-        ->putJson(route('api.v1.users.me.dashboard-layout'), ['layout' => $layout]);
+    $this->save = fn (mixed $layout, array $extra = []) => $this->actingAs($this->user)
+        ->putJson(route('api.v1.users.me.dashboard-layout'), ['layout' => $layout, ...$extra]);
 });
 
 it('saves the layout of the current user only, in the given order', function () {
@@ -60,15 +62,30 @@ it('requires the layout key', function () {
         ->assertJsonValidationErrors('layout');
 });
 
-it('undoes the dismissal of the onboarding card only if the card is in the layout', function () {
+it('undoes the dismissal of the onboarding card only if asked to', function () {
     $this->user->flag(DISMISSED_FLAG);
+    $layout = [['type' => 'onboarding', 'x' => 0, 'w' => 5]];
 
-    ($this->save)([['type' => 'accountBalance', 'x' => 0, 'w' => 5]])->assertOk();
-    ($this->save)(null)->assertOk();
+    // E.g. a tab that was opened before the card was dismissed
+    ($this->save)($layout)->assertOk();
+    ($this->save)($layout, ['restore_onboarding' => false])->assertOk();
+    ($this->save)($layout, ['restore_onboarding' => 'maybe'])->assertJsonValidationErrors('restore_onboarding');
     expect($this->user->hasFlag(DISMISSED_FLAG))->toBeTrue();
 
-    ($this->save)([['type' => 'onboarding', 'x' => 0, 'w' => 5]])->assertOk();
+    ($this->save)($layout, ['restore_onboarding' => true])->assertOk();
     expect($this->user->hasFlag(DISMISSED_FLAG))->toBeFalse();
+});
+
+it('does not save the layout if the dismissal cannot be undone', function () {
+    $this->user->flag(DISMISSED_FLAG);
+    DB::listen(function (QueryExecuted $query): void {
+        throw_if(preg_match('/^delete from .?flags/i', $query->sql), RuntimeException::class);
+    });
+
+    ($this->save)([['type' => 'onboarding', 'x' => 0, 'w' => 5]], ['restore_onboarding' => true])->assertServerError();
+
+    expect($this->user->fresh()->dashboard_layout)->toBeNull()
+        ->and($this->user->hasFlag(DISMISSED_FLAG))->toBeTrue();
 });
 
 it('passes the dashboard settings to the page', function () {

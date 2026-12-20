@@ -113,6 +113,7 @@
   import {
     isSameArrangement,
     isSameLayout,
+    keepUnknown,
     newWidgetTypes,
     normalizeLayout,
   } from '../layout';
@@ -154,6 +155,11 @@
         // The layout being edited, shared by the grid and the stack
         draft: [],
         original: [],
+        // The stored layout that the draft is based on: empty after a reset
+        base: [],
+        // Whether the user has added the onboarding card in this edit. That it is in the draft is not
+        // enough, as it may have been dismissed in another tab meanwhile.
+        restoreOnboarding: false,
         wide: true,
       };
     },
@@ -219,6 +225,8 @@
       startEditing() {
         this.original = this.savedLayout;
         this.draft = this.savedLayout;
+        this.base = this.stored ?? [];
+        this.restoreOnboarding = false;
         this.setEditing(true);
       },
 
@@ -246,10 +254,16 @@
       add(type) {
         this.closed = this.closed.filter((closedType) => closedType !== type);
         this.draft = [...this.draft, { type, x: 0, w: WIDGETS[type].defaultW }];
+        if (type === 'onboarding') {
+          this.restoreOnboarding = true;
+        }
       },
 
       remove(type) {
         this.draft = this.draft.filter((item) => item.type !== type);
+        if (type === 'onboarding') {
+          this.restoreOnboarding = false;
+        }
       },
 
       openGallery() {
@@ -305,19 +319,21 @@
       async reset() {
         if (await this.confirmDiscard()) {
           this.draft = this.defaultLayout;
+          this.base = [];
+          this.restoreOnboarding = false;
         }
       },
 
       async save() {
         // A layout equal to the default is not stored, so the user keeps following the default
-        const layout = isSameLayout(this.draft, this.defaultLayout)
-          ? null
-          : this.draft;
+        const edited = keepUnknown(this.draft, this.base, WIDGETS);
+        const layout = isSameLayout(edited, this.defaultLayout) ? null : edited;
 
         this.saving = true;
         try {
           await axios.put(this.route('api.v1.users.me.dashboard-layout'), {
             layout,
+            restore_onboarding: this.restoreOnboarding,
           });
         } catch {
           showErrorToast(__('dashboard.customize.saveError'));
@@ -326,8 +342,7 @@
           this.saving = false;
         }
 
-        // Adding the onboarding card back has undone its dismissal
-        if (layout?.some(({ type }) => type === 'onboarding')) {
+        if (this.restoreOnboarding) {
           this.onboardingDismissed = false;
         }
         this.stored = layout;

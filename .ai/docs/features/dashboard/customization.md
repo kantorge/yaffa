@@ -16,8 +16,8 @@ Users choose which widgets they see, where they sit and how wide they are. The d
 `users.dashboard_layout` (JSON, hidden): an ordered list of `{type, x, w}` on 12 columns, or `null` for the default. There is no vertical position, because it depends on content height: widgets are placed in list order, each as high as possible.
 
 - Read: `DashboardController` passes `window.dashboard` (`layout`, `onboardingDismissed`, `hasAiProvider`, `seenWidgets`) to the page.
-- Write: `PUT /api/v1/users/me/dashboard-layout` (`settings` ability), validated by `DashboardLayoutRequest`. The backend does not know the widget list; the frontend ignores unknown types.
-- Saving a layout that contains `onboarding` removes the `dismissOnboardingWidgetDashboard` flag.
+- Write: `PUT /api/v1/users/me/dashboard-layout` (`settings` ability), validated by `DashboardLayoutRequest`. The backend does not know the widget list; the frontend does not show unknown types, but keeps them on save (`keepUnknown()`). Only a reset drops them.
+- `restore_onboarding: true` in the same request removes the `dismissOnboardingWidgetDashboard` flag, in one transaction with the layout. The frontend sends it only if the user has added the card in this edit: a layout that merely contains the card may be older than the dismissal.
 
 ## Frontend (`resources/js/dashboard/`)
 

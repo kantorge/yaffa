@@ -37,6 +37,24 @@ export function normalizeLayout(layout, widgets, onboardingDismissed = false) {
 }
 
 /**
+ * Put back the stored widgets that this version does not know, so saving does not delete them.
+ *
+ * @param {Array} layout The edited layout, with known widgets only
+ * @param {Array} stored
+ * @param {Object} widgets Registry of the widgets by type
+ * @returns {Array} A new list, with the unknown widgets at their stored index if possible
+ */
+export function keepUnknown(layout, stored, widgets) {
+  return stored.reduce(
+    (result, item, index) =>
+      Object.hasOwn(widgets, item.type)
+        ? result
+        : result.toSpliced(index, 0, item),
+    [...layout],
+  );
+}
+
+/**
  * @param {Array} nodes Items of gridstack, with the widget type as id
  * @returns {Array} Layout, from top to bottom, then from left to right
  */
