@@ -112,6 +112,36 @@ export function toAccountItems(investments) {
   return { items, split };
 }
 
+/**
+ * A pie by investment, investment group or account. Its total is always that of the investments: split or
+ * grouped values add up with other float errors, which can change the total as displayed.
+ *
+ * @param {Array} investments See toHoldings()
+ * @param {'investment'|'group'|'account'} by
+ * @returns {Object} See toSlices(), and split: see toAccountItems()
+ */
+export function toPie(investments, by) {
+  const byInvestment = investments.map(({ id, name, value }) => ({
+    key: id,
+    name,
+    value,
+  }));
+  let items = byInvestment;
+  let split = false;
+
+  if (by === 'group') {
+    items = investments.map(({ group, value }) => ({
+      key: group.id,
+      name: group.name,
+      value,
+    }));
+  } else if (by === 'account') {
+    ({ items, split } = toAccountItems(investments));
+  }
+
+  return { ...toSlices(items), total: toSlices(byInvestment).total, split };
+}
+
 let request = null;
 
 /**

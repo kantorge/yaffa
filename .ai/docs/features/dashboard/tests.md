@@ -32,9 +32,9 @@ touches `resources/**` (`.github/workflows/test-e2e.yml`).
 | Widgets keep their place and height | No suggestion, AI provider or base currency: a message is shown; an empty month is as tall as a chart | `DashboardCustomizationTest` | browser |
 | "New" mark | Shown for the announced widgets; disappears after the gallery was opened once | `DashboardCustomizationTest` | browser |
 | Value in base currency | Base and foreign currency; `null` without a price or a rate | `InvestmentSummaryTest` | feature |
-| Investment portfolio | Held investments only; one without a price or rate is listed with the reason and a warning on its row | `DashboardWidgetsTest` | browser |
-| Portfolio charts | By investment, investment group and account, each with its total; slices listed for assistive technology; the total lines up with the values in the list | `DashboardWidgetsTest` | browser |
-| Portfolio rules | Held investments, order, sums by slice, what counts, shares below 0.1%, a negative account quantity split over the other accounts | `portfolio.test.js` | JS unit |
+| Investment portfolio | Held investments only; one without a price or rate is listed with the reason and a warning on its row, and the total gets a warning | `DashboardWidgetsTest` | browser |
+| Portfolio charts | By investment, investment group and account, each with the total of the investments; slices listed for assistive technology; in the list widget, the total lines up with the values | `DashboardWidgetsTest` | browser |
+| Portfolio rules | Held investments, order, sums by slice, what counts, shares below 0.1%, a negative account quantity split over the other accounts, the same total in every chart | `portfolio.test.js` | JS unit |
 | Holdings by account | Accounts that hold nothing and schedules are left out | `InvestmentSummaryTest` | feature |
 | Currency ISO code | Three letters only, as amounts cannot be shown otherwise | `CurrencyIsoCodeTest` | feature |
 | Free cash | Active accounts with investments only; not if the cash rounds to zero in the account's currency, or is negative | `DashboardWidgetsTest` | browser |

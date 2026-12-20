@@ -73,12 +73,12 @@ it('shows the portfolio, the free cash and the current month', function () {
     $page->assertScript("[...document.querySelectorAll('#widgetFreeCash [data-account]')].map((row) => Number(row.dataset.account))", [$holding->id]);
     $this->waitForTextIn($page, '#widgetFreeCash li:first-child', '1,234');
 
-    // Held investments only, the unknown value last, with a warning on its row
+    // Held investments only, the unknown value last, with a warning on its row and on the total
     $page->assertScript("document.querySelector('#widgetInvestmentPortfolio li:last-child').dataset.investment", (string) $unpriced->id)
         ->assertSeeIn("[data-investment=\"{$unpriced->id}\"] .text-end", 'No price')
         ->assertNotPresent("[data-investment=\"{$notHeld->id}\"]")
         ->assertPresent("[data-investment=\"{$unpriced->id}\"] .fa-triangle-exclamation")
-        ->assertNotPresent('#widgetInvestmentPortfolio li:first-child .fa-triangle-exclamation');
+        ->assertPresent('#widgetInvestmentPortfolio li:first-child .fa-triangle-exclamation');
 
     $this->waitForTextIn($page, '[data-testid="current-month-budget"]', '500');
     $page->assertNoJavaScriptErrors();
@@ -113,6 +113,11 @@ it('draws the portfolio by investment, investment group and account', function (
     $slices('widgetPortfolioByAccount', 'Investment account EUR');
     $page->assertPresent('#widgetPortfolioByAccount .portfolio-pie-chart svg')
         ->assertSeeIn('#widgetInvestmentPortfolioChart li', 'Total');
+    // Every chart has the total of the investments
+    $page->assertScript(<<<'JS'
+        new Set(['InvestmentPortfolio', 'InvestmentPortfolioChart', 'PortfolioByGroup', 'PortfolioByAccount']
+            .map((widget) => document.querySelector(`#widget${widget} li:first-child .text-nowrap`).textContent.trim())).size === 1
+    JS);
 
     // The total lines up with the values of the investments
     $page->assertScript(<<<'JS'

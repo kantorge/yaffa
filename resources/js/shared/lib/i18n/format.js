@@ -149,8 +149,8 @@ export function getCurrencyDecimals(currency, locale) {
       currency: currency.iso_code,
     }).resolvedOptions().maximumFractionDigits;
   } catch {
-    // A code that Intl does not accept, see toFormattedCurrency()
-    return 2;
+    // A code that Intl does not accept: toFormattedCurrency() shows it as a decimal, with at most 3 digits
+    return 3;
   }
 }
 

@@ -76,7 +76,7 @@ The default dashboard contains seven widgets, which users can remove, add back, 
 More can be added from the gallery (see [more widgets](additional-widgets.md)):
 
 - This month: income, expenses, result and budget
-- Investment portfolio, as a list, or as a list with a pie chart
+- Investment portfolio: a list of the investments, and a separate widget with the total and a pie chart (add both to see both)
 - Portfolio by investment group, and by account (pie charts)
 - Free cash on investment accounts
 

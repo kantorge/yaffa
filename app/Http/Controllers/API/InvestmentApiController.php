@@ -17,6 +17,8 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Middleware('auth:sanctum')]
@@ -46,9 +48,14 @@ class InvestmentApiController extends Controller
     public function summary(InvestmentSummaryRequest $request): JsonResponse
     {
         $active = $request->validated('active', '1');
-        $investments = $this->investmentService->getSummary($request->user(), $active === 'all' ? null : (bool) $active);
 
-        return response()->json(['data' => $this->investmentService->addHoldingValues($investments, $request->user())]);
+        // One snapshot for both reads, so that the holdings add up to the quantity even if a transaction is saved meanwhile
+        $investments = DB::transaction(fn (): Collection => $this->investmentService->addHoldingValues(
+            $this->investmentService->getSummary($request->user(), $active === 'all' ? null : (bool) $active),
+            $request->user(),
+        ));
+
+        return response()->json(['data' => $investments]);
     }
 
     /**

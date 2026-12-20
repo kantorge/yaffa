@@ -24,7 +24,15 @@
 
     <ul class="list-group list-group-flush">
       <li class="list-group-item d-flex align-items-baseline gap-2 fw-bold">
-        <span class="me-auto">{{ __('widget.accountBalance.total') }}</span>
+        <span class="me-auto">
+          {{ __('widget.accountBalance.total') }}
+          <info-popover
+            v-if="pie.incomplete"
+            icon="fa-triangle-exclamation text-warning"
+            :subject="__('widget.investmentPortfolio.cardTitle')"
+            :content="__('widget.portfolioBreakdown.missingValues')"
+          ></info-popover>
+        </span>
         <span class="text-nowrap">
           {{ toFormattedCurrency(pie.total, locale, baseCurrency) }}
         </span>
@@ -91,7 +99,7 @@
     fetchHoldings,
     formatShare,
     isLeftOut,
-    toSlices,
+    toPie,
   } from '../../portfolio';
 
   /**
@@ -120,13 +128,7 @@
     computed: {
       // Gives the total of the values that count
       pie() {
-        return toSlices(
-          this.investments.map(({ id, name, value }) => ({
-            key: id,
-            name,
-            value,
-          })),
-        );
+        return toPie(this.investments, 'investment');
       },
     },
 

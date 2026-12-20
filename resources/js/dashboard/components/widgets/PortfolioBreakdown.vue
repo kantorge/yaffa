@@ -33,7 +33,7 @@
             :content="__('widget.portfolioBreakdown.missingValues')"
           ></info-popover>
           <info-popover
-            v-if="split"
+            v-if="pie.split"
             icon="fa-triangle-exclamation text-warning"
             :subject="title"
             :content="__('widget.portfolioByAccount.split')"
@@ -58,7 +58,7 @@
   import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import WidgetCard from '@/shared/ui/WidgetCard.vue';
-  import { fetchHoldings, toAccountItems, toSlices } from '../../portfolio';
+  import { fetchHoldings, toPie } from '../../portfolio';
   import PortfolioPieChart from '../PortfolioPieChart.vue';
 
   const WIDGETS = {
@@ -100,9 +100,8 @@
       return {
         baseCurrency: window.YAFFA.userSettings.baseCurrency,
         locale: window.YAFFA.userSettings.locale,
-        pie: { slices: [], total: 0, incomplete: false },
-        // Whether a negative quantity on an account was split, see toAccountItems()
-        split: false,
+        // See toPie()
+        pie: { slices: [], total: 0, incomplete: false, split: false },
         // State of WidgetCard
         state: 'loading',
         message: null,
@@ -136,7 +135,7 @@
         return;
       }
 
-      this.pie = toSlices(this.items(investments));
+      this.pie = toPie(investments, this.by);
 
       if (!investments.length) {
         this.message = __('widget.investmentPortfolio.empty');
@@ -147,22 +146,6 @@
     },
 
     methods: {
-      // Items of toSlices()
-      items(investments) {
-        if (this.by === 'account') {
-          const { items, split } = toAccountItems(investments);
-          this.split = split;
-
-          return items;
-        }
-
-        return investments.map(({ id, name, group, value }) =>
-          this.by === 'group'
-            ? { key: group.id, name: group.name, value }
-            : { key: id, name, value },
-        );
-      },
-
       toFormattedCurrency,
       __,
     },

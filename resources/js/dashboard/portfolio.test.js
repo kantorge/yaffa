@@ -4,6 +4,7 @@ import {
   formatShare,
   toAccountItems,
   toHoldings,
+  toPie,
   toSlices,
 } from './portfolio.js';
 
@@ -94,5 +95,17 @@ test('toAccountItems splits the value of an investment over the accounts that ho
   assert.equal(
     toAccountItems([{ value: 5, accounts: [account(1, 1)] }]).split,
     false,
+  );
+});
+
+test('toPie gives every chart the total of the investments', () => {
+  // Split in three, 33.338333… adds up to 100.01499999999999, which shows as 100.01
+  const accounts = [1, 2, 3].map((id) => ({ id, name: `A${id}`, quantity: 1 }));
+  const investments = [
+    { id: 1, name: 'I', group: { id: 1, name: 'G' }, value: 100.015, accounts },
+  ];
+
+  ['investment', 'group', 'account'].forEach((by) =>
+    assert.equal(toPie(investments, by).total, 100.015),
   );
 });
