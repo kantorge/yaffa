@@ -35,15 +35,20 @@ class InvestmentApiController extends Controller
     ) {
     }
 
+    /**
+     * List investments with their current holdings
+     *
+     * Each investment has its quantity and latest price in its own currency, and `value_base`: their product in
+     * the user's base currency, as a decimal string. `holdings` splits the quantity and the value by account, for
+     * the accounts where the quantity is not zero. A value is null if the price or the exchange rate is missing.
+     */
     #[Authorize('viewAny', Investment::class)]
     public function summary(InvestmentSummaryRequest $request): JsonResponse
     {
         $active = $request->validated('active', '1');
+        $investments = $this->investmentService->getSummary($request->user(), $active === 'all' ? null : (bool) $active);
 
-        return response()->json(['data' => $this->investmentService->getSummary(
-            $request->user(),
-            $active === 'all' ? null : (bool) $active,
-        )]);
+        return response()->json(['data' => $this->investmentService->addHoldingValues($investments, $request->user())]);
     }
 
     /**

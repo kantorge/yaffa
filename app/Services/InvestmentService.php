@@ -6,6 +6,7 @@ use App\Casts\DecimalCast;
 use App\Enums\TransactionType as TransactionTypeEnum;
 use App\Events\InvestmentPricesUpdated;
 use App\Exceptions\PriceProviderException;
+use App\Http\Traits\CurrencyTrait;
 use App\Http\Traits\ScheduleTrait;
 use App\Jobs\CalculateAccountMonthlySummary;
 use App\Models\AccountEntity;
@@ -16,14 +17,17 @@ use App\Models\TransactionDetailInvestment;
 use App\Models\User;
 use App\Support\ScheduleInstance;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 use Throwable;
 
 class InvestmentService
 {
+    use CurrencyTrait;
     use ScheduleTrait;
 
     public function __construct(
@@ -85,6 +89,57 @@ class InvestmentService
                 $investment->setAttribute('quantity', (string) BigDecimal::of($investment->getAttribute('quantity')));
                 $investment->makeHidden(['stored_price', 'stored_price_date', 'transaction_price', 'transaction_price_date']);
             });
+    }
+
+    /**
+     * Value the holdings of getSummary() in the base currency: `value_base` for the investment, and `holdings` for
+     * each account where its quantity is not zero. A value is null if the price or the exchange rate is missing.
+     *
+     * @param  Collection<int, Investment>  $investments
+     * @return Collection<int, Investment>
+     */
+    public function addHoldingValues(Collection $investments, User $user): Collection
+    {
+        $baseCurrencyId = $this->getBaseCurrency($user->id)?->id;
+        $rates = $this->allCurrencyRatesByMonth($user->id);
+
+        $holdings = TransactionDetailInvestment::query()
+            ->join('transactions', 'transactions.config_id', '=', 'transaction_details_investment.id')
+            ->join('account_entities', 'account_entities.id', '=', 'transaction_details_investment.account_id')
+            ->where('transactions.config_type', 'investment')
+            ->where('transactions.schedule', false)
+            ->whereIn('transaction_details_investment.investment_id', $investments->pluck('id'))
+            ->groupBy('transaction_details_investment.investment_id', 'account_entities.id', 'account_entities.name')
+            ->select('transaction_details_investment.investment_id', 'account_entities.id', 'account_entities.name')
+            ->selectRaw('SUM(' . TransactionTypeEnum::getQuantityMultiplierSqlCase('transactions.transaction_type')
+                . ' * COALESCE(transaction_details_investment.quantity, 0)) AS quantity')
+            ->toBase()
+            ->get()
+            ->reject(fn (stdClass $row): bool => BigDecimal::of($row->quantity)->isZero());
+
+        return $investments->each(function (Investment $investment) use ($baseCurrencyId, $rates, $holdings): void {
+            $price = $investment->getAttribute('price');
+            $rate = match (true) {
+                $baseCurrencyId === null => null,
+                $investment->currency_id === $baseCurrencyId => '1',
+                default => $this->getLatestRateFromMap($investment->currency_id, Carbon::now(), $rates, $baseCurrencyId),
+            };
+            $value = fn (string $quantity): ?string => $price === null || $rate === null
+                ? null
+                : (string) BigDecimal::of($price)->multipliedBy($quantity)->multipliedBy($rate)
+                    ->toScale(4, RoundingMode::HalfUp);
+
+            $investment->setAttribute('value_base', $value($investment->getAttribute('quantity')));
+            $investment->setAttribute('holdings', $holdings
+                ->where('investment_id', $investment->id)
+                ->map(fn (stdClass $row): array => [
+                    'account_id' => $row->id,
+                    'account_name' => $row->name,
+                    'quantity' => (string) BigDecimal::of($row->quantity),
+                    'value_base' => $value((string) $row->quantity),
+                ])
+                ->values());
+        });
     }
 
     public function delete(Investment $investment): array

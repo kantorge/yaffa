@@ -2,7 +2,11 @@ import { __ } from '@/shared/lib/i18n';
 import AccountBalance from './components/widgets/AccountBalance.vue';
 import AiDocumentSummary from './components/widgets/AiDocumentSummary.vue';
 import CategoryWaterfall from './components/widgets/CategoryWaterfall.vue';
+import CurrentMonth from './components/widgets/CurrentMonth.vue';
+import FreeCash from './components/widgets/FreeCash.vue';
+import InvestmentPortfolio from './components/widgets/InvestmentPortfolio.vue';
 import OnboardingCard from './components/widgets/OnboardingCard.vue';
+import PortfolioBreakdown from './components/widgets/PortfolioBreakdown.vue';
 import PayeeCategoryRecommendation from './components/widgets/PayeeCategoryRecommendation.vue';
 import ScheduleCalendar from './components/widgets/ScheduleCalendar.vue';
 import TransactionTemplates from './components/widgets/TransactionTemplates.vue';
@@ -96,6 +100,71 @@ export const WIDGETS = {
     minW: 5,
     defaultW: 7,
     usualHeight: 615,
+  },
+  currentMonth: {
+    component: CurrentMonth,
+    title: () => __('This month'),
+    description: () => __('widget.currentMonth.description'),
+    icon: 'fa-scale-balanced',
+    minW: 3,
+    defaultW: 5,
+    usualHeight: 205,
+    announce: true,
+  },
+  investmentPortfolio: {
+    component: InvestmentPortfolio,
+    title: () => __('widget.investmentPortfolio.cardTitle'),
+    description: () => __('widget.investmentPortfolio.description'),
+    icon: 'fa-briefcase',
+    minW: 4,
+    defaultW: 5,
+    usualHeight: 195,
+    grows: true,
+    announce: true,
+  },
+  investmentPortfolioChart: {
+    component: PortfolioBreakdown,
+    title: () => __('widget.investmentPortfolioChart.cardTitle'),
+    description: () => __('widget.investmentPortfolioChart.description'),
+    icon: 'fa-chart-pie',
+    minW: 4,
+    defaultW: 5,
+    usualHeight: 355,
+    announce: true,
+    props: () => ({ by: 'investment' }),
+  },
+  portfolioByGroup: {
+    component: PortfolioBreakdown,
+    title: () => __('widget.portfolioByGroup.cardTitle'),
+    description: () => __('widget.portfolioByGroup.description'),
+    icon: 'fa-layer-group',
+    minW: 4,
+    defaultW: 5,
+    usualHeight: 355,
+    announce: true,
+    props: () => ({ by: 'group' }),
+  },
+  portfolioByAccount: {
+    component: PortfolioBreakdown,
+    title: () => __('widget.portfolioByAccount.cardTitle'),
+    description: () => __('widget.portfolioByAccount.description'),
+    icon: 'fa-building-columns',
+    minW: 4,
+    defaultW: 5,
+    usualHeight: 355,
+    announce: true,
+    props: () => ({ by: 'account' }),
+  },
+  freeCash: {
+    component: FreeCash,
+    title: () => __('widget.freeCash.cardTitle'),
+    description: () => __('widget.freeCash.description'),
+    icon: 'fa-coins',
+    minW: 4,
+    defaultW: 5,
+    usualHeight: 155,
+    grows: true,
+    announce: true,
   },
 };
 
