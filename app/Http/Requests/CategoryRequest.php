@@ -82,5 +82,8 @@ class CategoryRequest extends FormRequest
                 $validator->errors()->add('parent_id', __('A category with subcategories cannot have a parent category.'));
             }
         });
+
+        // Registered last, so the error notifications include the errors added above
+        parent::withValidator($validator);
     }
 }

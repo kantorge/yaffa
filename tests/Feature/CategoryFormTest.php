@@ -90,3 +90,24 @@ it('keeps a legacy parent that is not top level selected, so an unchanged save i
 
     expect($leaf->fresh()->parent_id)->toBe($middle->id);
 });
+
+it('shows the form validation errors as notifications', function () {
+    $user = User::factory()->create(['language' => 'en']);
+    $parent = Category::factory()->for($user)->create(['parent_id' => null]);
+    Category::factory()->for($user)->create(['parent_id' => $parent->id]);
+    $other = Category::factory()->for($user)->create(['parent_id' => null]);
+
+    $this->actingAs($user)
+        ->from(route('categories.edit', $parent))
+        ->patch(route('categories.update', $parent), [
+            'name' => '',
+            'active' => 1,
+            'parent_id' => $other->id,
+            'default_aggregation' => 'month',
+        ])
+        ->assertRedirect(route('categories.edit', $parent));
+
+    $messages = collect(session('notification_collection'))->where('type', 'danger')->pluck('message');
+    expect($messages)->toContain('A category with subcategories cannot have a parent category.')
+        ->and($messages)->toHaveCount(2);
+});

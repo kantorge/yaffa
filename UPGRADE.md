@@ -18,7 +18,7 @@ Most 4.x upgrades do not require any special manual steps beyond the usual appli
 
 YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.
 
-If such a category already exists, you can't save any change to it until you choose "No parent category" for it or move its subcategories to another parent. Its subcategories can't be saved either until you choose a top-level parent for them, or this category gets no parent. To find such categories, run this query:
+If such a category already exists, you can't save any change to it until you choose "No parent category" for it. Moving its subcategories to another category also works, but only if its own parent is a top-level category. Its subcategories can't be saved either until you give them a top-level parent or "No parent category", or this category gets no parent. To find such categories, run this query:
 
 ```sql
 SELECT c.id, c.name FROM categories c
