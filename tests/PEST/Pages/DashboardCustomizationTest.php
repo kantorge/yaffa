@@ -168,6 +168,22 @@ it('brings a dismissed onboarding card back from the gallery', function () {
     expect($this->user->hasFlag('dismissOnboardingWidgetDashboard'))->toBeFalse();
 })->group('extended');
 
+it('hides a dismissed onboarding card even if the screen gets narrow meanwhile', function () {
+    $page = visit(route('home'));
+    $this->waitUntil($page, "document.querySelector('.grid-stack [data-testid=\"dismiss-onboarding\"]')");
+
+    // The answer comes only when the test says so
+    $page->script("() => { window.axios.post = () => new Promise((resolve) => { window.finishDismissal = resolve; }); }");
+    $page->click('[data-testid="dismiss-onboarding"]');
+    $this->waitUntil($page, 'window.finishDismissal');
+    $page->resize(400, 800);
+    $this->waitUntil($page, "!document.querySelector('.grid-stack') && document.querySelector('[data-widget=\"onboarding\"]')");
+
+    $page->script('() => { window.finishDismissal(); }');
+    $this->waitUntil($page, "!document.querySelector('[data-widget=\"onboarding\"]')");
+    $page->assertNoJavaScriptErrors();
+})->group('extended');
+
 it('reorders and removes widgets on a phone, and keeps their columns', function () {
     $this->user->forceFill(['dashboard_layout' => [
         ['type' => 'accountBalance', 'x' => 0, 'w' => 5],

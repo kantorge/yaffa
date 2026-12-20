@@ -95,7 +95,6 @@
       @update:layout="updateDraft"
       @remove="remove"
       @close="closed.push($event)"
-      @dismissed="onboardingDismissed = true"
     ></component>
 
     <widget-gallery
@@ -132,6 +131,14 @@
       DashboardGrid,
       DashboardStack,
       WidgetGallery,
+    },
+
+    provide() {
+      return {
+        onOnboardingDismissed: () => {
+          this.onboardingDismissed = true;
+        },
+      };
     },
 
     data() {

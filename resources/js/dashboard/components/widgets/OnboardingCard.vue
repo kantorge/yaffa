@@ -76,6 +76,12 @@
       WidgetCard,
     },
 
+    // Not an event: the dashboard can replace the card while the request is pending, and Vue drops the
+    // events of unmounted components. Other pages do not provide it.
+    inject: {
+      onOnboardingDismissed: { default: null },
+    },
+
     props: {
       cardTitle: {
         type: String,
@@ -96,8 +102,6 @@
         default: false,
       },
     },
-
-    emits: ['dismissed'],
 
     data() {
       return {
@@ -181,8 +185,8 @@
         axios
           .post(`/api/v1/onboarding/${this.topic}/dismiss`)
           .then(() => {
-            this.$refs.card.close();
-            this.$emit('dismissed');
+            this.onOnboardingDismissed?.();
+            this.$refs.card?.close();
           })
           .finally(() => (this.busy = false));
       },

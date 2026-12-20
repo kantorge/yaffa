@@ -20,7 +20,6 @@
             :usual-height="WIDGETS[type].usualHeight"
             @close="$emit('close', type)"
             @remove="$emit('remove', type)"
-            @dismissed="$emit('dismissed', type)"
           ></component>
         </div>
       </div>
@@ -61,7 +60,7 @@
       },
     },
 
-    emits: ['update:layout', 'close', 'remove', 'dismissed'],
+    emits: ['update:layout', 'close', 'remove'],
 
     data() {
       return {
