@@ -64,7 +64,7 @@
                     <x-help-popover
                         id="active-help"
                         :subject="__('Status')"
-                        :content="__('Inactive categories are not suggested when entering transactions, but can still be found by searching.')"
+                        :content="__('Inactive categories cannot be selected when entering transactions.')"
                     />
                 </div>
                 <div class="col-sm-9" role="group" aria-labelledby="status_label">

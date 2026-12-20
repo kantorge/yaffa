@@ -1940,7 +1940,7 @@
     "Recommended budget": "Zalecany budżet",
     "Budget suggestions": "Sugestie budżetu",
     "Include in the budget review": "Uwzględniaj w przeglądzie budżetu",
-    "Inactive categories are not suggested when entering transactions, but can still be found by searching.": "Nieaktywne kategorie nie są podpowiadane przy wprowadzaniu transakcji, ale nadal można je znaleźć przez wyszukiwanie.",
+    "Inactive categories cannot be selected when entering transactions.": "Nieaktywnych kategorii nie można wybrać przy wprowadzaniu transakcji.",
     "Excluded via parent category": "Wykluczona przez kategorię nadrzędną",
     "Provide either category_ids or all=1.": "Podaj category_ids albo all=1.",
     "Monthly impact": "Miesięczny wpływ",

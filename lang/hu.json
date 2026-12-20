@@ -1937,7 +1937,7 @@
     "Recommended budget": "Javasolt költségvetés",
     "Budget suggestions": "Költségvetési javaslatok",
     "Include in the budget review": "Szerepeljen a költségvetés-áttekintésben",
-    "Inactive categories are not suggested when entering transactions, but can still be found by searching.": "Az inaktív kategóriákat tranzakció rögzítésekor nem ajánlja fel a rendszer, de kereséssel továbbra is megtalálhatók.",
+    "Inactive categories cannot be selected when entering transactions.": "Az inaktív kategóriák tranzakció rögzítésekor nem választhatók ki.",
     "Excluded via parent category": "A szülőkategórián keresztül kizárva",
     "Provide either category_ids or all=1.": "Add meg a category_ids vagy az all=1 paramétert (a kettő közül pontosan az egyiket).",
     "Monthly impact": "Havi hatás",
