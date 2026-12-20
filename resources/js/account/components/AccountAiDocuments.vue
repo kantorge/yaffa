@@ -1,12 +1,13 @@
 <template>
   <ai-document-table
-    v-if="documents.length > 0"
+    v-if="!isLoading && documents.length > 0"
     ref="table"
     :documents="documents"
     :status-labels="statusLabels"
     :source-labels="sourceLabels"
     :finalize-in-place="true"
     @finalize="finalize"
+    @document-changed="load"
   >
     <template #header>
       <div class="card-title">
@@ -41,6 +42,9 @@
         documents: [],
         statusLabels: window.aiDocumentStatusLabels || {},
         sourceLabels: window.aiDocumentSourceLabels || {},
+        isLoading: false,
+        // Number of the newest load request; results of earlier ones are ignored
+        loadRequest: 0,
         isOpeningFinalizeForm: false,
       };
     },
@@ -59,8 +63,15 @@
     },
     methods: {
       async load() {
+        const request = ++this.loadRequest;
+        this.isLoading = true;
+
         try {
           const documents = await fetchAllDocuments({ status: 'unprocessed' });
+
+          if (request !== this.loadRequest) {
+            return;
+          }
 
           this.documents = documents.filter((document) =>
             ACCOUNT_KEYS.some(
@@ -69,12 +80,17 @@
                   ?.id === this.accountId,
             ),
           );
-
-          // The table only mounts once there are documents
-          await this.$nextTick();
-          this.applySearch();
         } catch (error) {
-          this.showLoadError(error);
+          if (request === this.loadRequest) {
+            this.showLoadError(error);
+          }
+        } finally {
+          if (request === this.loadRequest) {
+            this.isLoading = false;
+            // The table is mounted again after each load, without its search
+            await this.$nextTick();
+            this.applySearch();
+          }
         }
       },
       applySearch() {

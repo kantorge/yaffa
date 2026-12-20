@@ -77,3 +77,39 @@ it('does not link a later new transaction to the finalized document', function (
     expect($latest->ai_document_id)->toBeNull()
         ->and(Transaction::where('ai_document_id', $this->document->id)->count())->toBe(1);
 })->group('extended');
+
+it('reloads the card after dismissing a document, until none are left', function () {
+    $other = $this->document->replicate();
+    $other->save();
+
+    $page = visit(route('account-entity.show', $this->account->id));
+
+    $rows = "document.querySelectorAll('#ai-document-table tbody .hover-icon').length";
+    // Only the menu of the current table may be used: the table is mounted again after each change
+    $dismissItem = "[...document.querySelectorAll('.dropdown-menu .dropdown-item')].find((item) => item.textContent.includes('Dismiss') && item.offsetParent !== null)";
+
+    foreach ([2, 1] as $remaining) {
+        $this->waitUntil($page, "{$rows} === {$remaining}");
+        $page->click('#ai-document-table tbody tr:first-child .hover-icon');
+        $this->waitUntil($page, "!!{$dismissItem}");
+        $page->script("() => {$dismissItem}.click()");
+    }
+
+    $this->waitUntil($page, "!document.querySelector('#ai-document-table')");
+
+    expect($this->document->fresh()->status)->toBe('dismissed')
+        ->and($other->fresh()->status)->toBe('dismissed');
+})->group('extended');
+
+it('finalizes in the full page form on small screens', function () {
+    $page = visit(route('account-entity.show', $this->account->id))->resize(800, 900);
+
+    $this->waitUntil($page, "document.querySelector('#ai-document-table .hover-icon')");
+    $page->click('#ai-document-table .hover-icon');
+
+    $finalizeItem = "[...document.querySelectorAll('.dropdown-menu .dropdown-item')].find((item) => item.textContent.includes('Finalize transaction'))";
+    $this->waitUntil($page, "!!{$finalizeItem}");
+    $page->script("() => {$finalizeItem}.click()");
+
+    $this->waitUntil($page, "location.pathname.endsWith('/create-from-draft') && document.querySelector('#transaction_amount_from')?.value === '123'");
+})->group('extended');

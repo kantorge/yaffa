@@ -57,7 +57,8 @@
     },
   });
 
-  const emit = defineEmits(['review-counts', 'finalize']);
+  // 'document-changed': a row action changed or deleted a document on the server
+  const emit = defineEmits(['review-counts', 'finalize', 'document-changed']);
 
   const tableElement = ref(null);
   const table = ref(null);
@@ -481,6 +482,7 @@
           ? __('Transaction marked as checked')
           : __('Conflict resolved'),
       );
+      emit('document-changed');
     } catch (error) {
       showReviewError(error);
     } finally {
@@ -526,6 +528,7 @@
           count: originIds.length,
         }),
       );
+      emit('document-changed');
     } catch (error) {
       showReviewError(error);
     } finally {
@@ -574,6 +577,7 @@
             }),
           );
           toastHelpers.showSuccessToast(response.data.message);
+          emit('document-changed');
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
@@ -612,6 +616,7 @@
         .then(() => {
           row.remove().draw();
           toastHelpers.showSuccessToast(__('Document deleted'));
+          emit('document-changed');
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
@@ -643,6 +648,7 @@
         table.value.draw(false);
         emitReviewCounts();
         toastHelpers.showSuccessToast(response.data.message);
+        emit('document-changed');
       })
       .catch((error) => {
         toastHelpers.showErrorToast(

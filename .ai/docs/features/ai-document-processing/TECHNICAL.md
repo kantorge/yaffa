@@ -284,7 +284,7 @@ This file contains the implementation-oriented material extracted from the main 
 6. Transaction Form Integration:
    - Frontend calls existing transaction form component (reuse from transactions feature)
    - The form receives prepopulated data from `processed_transaction_data` JSON
-   - If there are at most 5 line items, the form is displayed in the modal container; otherwise, the full page transaction form opens (`MAX_ITEMS_IN_MODAL` in `resources/js/ai-documents/lib/openFinalizeForm.js`, shared with transaction templates)
+   - If there are at most 5 line items and the screen is at least `lg` wide (always for investments), the form is displayed in the modal container; otherwise, the full page transaction form opens (`MAX_ITEMS_IN_MODAL` in `resources/js/ai-documents/lib/openFinalizeForm.js`, shared with transaction templates)
    - Field mapping should be automatic based on existing transaction form structure and JSON structure
    - User can edit any field before saving
    - The database is checked for duplicates, and warning is displayed above form (if present)

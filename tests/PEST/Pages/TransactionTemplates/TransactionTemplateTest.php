@@ -82,3 +82,32 @@ it('saves an existing transaction as a template without its date', function () {
         ->and($template->draft['config']['account_from_id'])->toBe($transaction->config->account_from_id)
         ->and($template->draft['transaction_items'])->not->toBeEmpty();
 })->group('critical');
+
+it('opens a template from the dashboard in the full page form on small screens', function () {
+    $account = $this->user->accounts()->orderBy('id')->first();
+    $payee = AccountEntity::where('user_id', $this->user->id)->where('name', 'Auchan')->firstOrFail();
+
+    $template = TransactionTemplate::factory()->featured()->for($this->user)->create([
+        'name' => 'Weekly shop',
+        'payee_id' => $payee->id,
+        'draft' => [
+            'schema_version' => 2,
+            'config_type' => 'standard',
+            'transaction_type' => 'withdrawal',
+            'config' => [
+                'account_from_id' => $account->id,
+                'account_to_id' => $payee->id,
+                'amount_from' => '100',
+                'amount_to' => '100',
+            ],
+            'transaction_items' => [],
+        ],
+    ]);
+
+    $page = visit(route('home'))->resize(800, 900);
+
+    $this->waitUntil($page, "document.querySelector('[data-testid=\"use-template-{$template->id}\"]')");
+    $page->click("[data-testid=\"use-template-{$template->id}\"]");
+
+    $this->waitUntil($page, "location.pathname.endsWith('/create-from-draft') && document.querySelector('#transaction_amount_from')?.value === '100'");
+})->group('extended');
