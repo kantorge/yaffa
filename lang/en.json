@@ -240,6 +240,7 @@
     "Strict records fewer documents without review.": "Strict records fewer documents without review.",
     "Strict trusts only near-certain payee and account matches.": "Strict trusts only near-certain payee and account matches.",
     "Subcategories": "Subcategories",
+    "The host of the :attribute could not be found. Please check the address.": "The host of the :attribute could not be found. Please check the address.",
     "The :attribute must point to a public host.": "The :attribute must point to a public host.",
     "The items of this document differ from the automatically recorded transaction.": "The items of this document differ from the automatically recorded transaction.",
     "The letter that starts the lines holding this field in your QIF file.": "The letter that starts the lines holding this field in your QIF file.",

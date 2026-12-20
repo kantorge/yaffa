@@ -1,6 +1,7 @@
 <template>
   <div id="aiProviderConfigForm" class="card">
     <form
+      ref="formElement"
       accept-charset="UTF-8"
       autocomplete="off"
       @submit.prevent="onSubmit"
@@ -261,7 +262,7 @@
 
             <button
               type="button"
-              class="btn btn-secondary me-2"
+              class="btn btn-outline-primary me-2"
               :disabled="!canTest || testingConnection"
               dusk="button-test-connection"
               @click="testConnection"
@@ -585,8 +586,15 @@
           });
       },
       testConnection() {
-        this.testingConnection = true;
         this.testResult = null;
+        this.form.errors.clear();
+
+        // The button does not submit the form, so trigger the native checks (e.g. URL format) here
+        if (!this.$refs.formElement.reportValidity()) {
+          return;
+        }
+
+        this.testingConnection = true;
 
         // A new provider cannot be expected to accept the key stored for the previous
         // one, so only fall back to the existing key when the provider hasn't changed.
@@ -610,6 +618,11 @@
             };
           })
           .catch((error) => {
+            if (error.response?.status === 422 && error.response.data?.errors) {
+              this.form.errors.set(error.response.data.errors);
+              return;
+            }
+
             this.testResult = {
               success: false,
               message:

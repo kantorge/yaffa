@@ -240,6 +240,7 @@
     "Strict records fewer documents without review.": "A „Szigorú” kevesebb dokumentumot rögzít ellenőrzés nélkül.",
     "Strict trusts only near-certain payee and account matches.": "A „Szigorú” csak a szinte biztos kedvezményezett- és számlaegyezésekben bízik.",
     "Subcategories": "Alkategóriák",
+    "The host of the :attribute could not be found. Please check the address.": "A(z) :attribute mezőben megadott kiszolgáló nem található. Kérjük, ellenőrizze a címet.",
     "The :attribute must point to a public host.": "Az :attribute csak nyilvános gazdagépre mutathat.",
     "The items of this document differ from the automatically recorded transaction.": "Ennek a dokumentumnak a tételei eltérnek az automatikusan rögzített tranzakció tételeitől.",
     "The letter that starts the lines holding this field in your QIF file.": "Az a betű, amellyel a QIF fájlban a mezőt tartalmazó sorok kezdődnek.",

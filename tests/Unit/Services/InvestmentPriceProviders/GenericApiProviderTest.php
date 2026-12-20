@@ -20,7 +20,7 @@ class GenericApiProviderTest extends TestCase
             ->method('request')
             ->with(
                 'GET',
-                'https://api.example.com/prices?symbol=AAPL',
+                'https://8.8.8.8/prices?symbol=AAPL',
                 [
                     'query' => [
                         'market' => 'us',
@@ -30,6 +30,7 @@ class GenericApiProviderTest extends TestCase
                     ],
                     'timeout' => 30,
                     'allow_redirects' => false,
+                    'curl' => [CURLOPT_RESOLVE => ['8.8.8.8:443:8.8.8.8']],
                 ]
             )
             ->willReturn(new Response(200, [], json_encode([
@@ -47,7 +48,7 @@ class GenericApiProviderTest extends TestCase
             'symbol' => 'AAPL',
         ]);
         $investment->provider_credentials = [
-            'endpoint_url' => 'https://api.example.com/prices?symbol={symbol}',
+            'endpoint_url' => 'https://8.8.8.8/prices?symbol={symbol}',
             'headers_json' => '{"Accept":"application/json"}',
             'query_json' => '{"market":"us"}',
             'items_path' => 'data',
@@ -74,7 +75,7 @@ class GenericApiProviderTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Invalid JSON in headers_json');
 
         $provider->validateCredentials([
-            'endpoint_url' => 'https://api.example.com/prices?symbol={symbol}',
+            'endpoint_url' => 'https://8.8.8.8/prices?symbol={symbol}',
             'date_path' => 'data.0.date',
             'price_path' => 'data.0.close',
             'headers_json' => '{invalid',
@@ -178,6 +179,24 @@ class GenericApiProviderTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Endpoint URL must resolve to a public IP address.');
 
         $provider->fetchPrices($investment);
+    }
+
+    public function test_fetch_prices_refuses_unresolvable_host_before_request(): void
+    {
+        $client = $this->createMock(Client::class);
+        $client->expects($this->never())->method('request');
+
+        $investment = new Investment(['symbol' => 'MSFT']);
+        $investment->provider_credentials = [
+            'endpoint_url' => 'https://nope.invalid/prices/{symbol}',
+            'date_path' => 'date',
+            'price_path' => 'close',
+        ];
+
+        $this->expectException(PriceProviderException::class);
+        $this->expectExceptionMessageIsOrContains('Endpoint URL host could not be resolved.');
+
+        (new GenericApiProvider($client))->fetchPrices($investment);
     }
 
     public function test_fetch_prices_disables_redirects_and_pins_resolved_ip(): void

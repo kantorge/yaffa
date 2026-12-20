@@ -122,10 +122,6 @@ class AiProviderConfig extends Model
 
         $resolvedIps = PublicEndpointUrlValidator::assertPublic($baseUrl, (bool) config('yaffa.ai_allow_private_endpoints'));
 
-        if ($resolvedIps === []) {
-            throw new UnsafeEndpointUrlException('Endpoint URL host could not be resolved.');
-        }
-
         // IP literals involve no DNS lookup, so there is nothing to pin.
         $host = mb_trim((string) parse_url($baseUrl, PHP_URL_HOST), '[]');
         if (filter_var($host, FILTER_VALIDATE_IP) === false) {

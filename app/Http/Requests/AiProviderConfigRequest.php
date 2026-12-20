@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Exceptions\UnresolvableEndpointUrlException;
 use App\Exceptions\UnsafeEndpointUrlException;
 use App\Models\AiProviderConfig;
 use App\Services\PublicEndpointUrlValidator;
@@ -78,8 +79,10 @@ class AiProviderConfigRequest extends FormRequest
                     function ($attribute, $value, $fail) {
                         try {
                             PublicEndpointUrlValidator::assertPublic($value, (bool) config('yaffa.ai_allow_private_endpoints'));
+                        } catch (UnresolvableEndpointUrlException) {
+                            $fail(__('The host of the :attribute could not be found. Please check the address.', ['attribute' => __('Base URL')]));
                         } catch (UnsafeEndpointUrlException) {
-                            $fail(__('The :attribute must point to a public host.', ['attribute' => $attribute]));
+                            $fail(__('The :attribute must point to a public host.', ['attribute' => __('Base URL')]));
                         }
                     },
                 ]

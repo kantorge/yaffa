@@ -241,6 +241,7 @@
     "Strict records fewer documents without review.": "« Strict » enregistre moins de documents sans révision.",
     "Strict trusts only near-certain payee and account matches.": "« Strict » ne se fie qu’aux correspondances de bénéficiaire et de compte quasi certaines.",
     "Subcategories": "Sous-catégories",
+    "The host of the :attribute could not be found. Please check the address.": "L'hôte du champ :attribute est introuvable. Veuillez vérifier l'adresse.",
     "The :attribute must point to a public host.": "Le champ :attribute doit pointer vers un hôte public.",
     "The items of this document differ from the automatically recorded transaction.": "Les éléments de ce document diffèrent de la transaction enregistrée automatiquement.",
     "The letter that starts the lines holding this field in your QIF file.": "La lettre qui commence les lignes contenant ce champ dans votre fichier QIF.",

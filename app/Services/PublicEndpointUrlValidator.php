@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\UnresolvableEndpointUrlException;
 use App\Exceptions\UnsafeEndpointUrlException;
 use Illuminate\Support\Str;
 
@@ -13,10 +14,9 @@ use Illuminate\Support\Str;
 class PublicEndpointUrlValidator
 {
     /**
-     * @return array<int, string> the resolved IP addresses for the host, or an empty
-     *                             array if the host could not be resolved (not blocked in that case)
+     * @return array<int, string> the resolved IP addresses for the host (never empty)
      *
-     * @throws UnsafeEndpointUrlException
+     * @throws UnsafeEndpointUrlException also when the host does not resolve, as there is nothing to verify or pin
      */
     public static function assertPublic(string $url, bool $allowPrivate = false): array
     {
@@ -33,6 +33,10 @@ class PublicEndpointUrlValidator
         }
 
         $resolvedIps = self::resolveIps($normalizedHost);
+
+        if ($resolvedIps === []) {
+            throw new UnresolvableEndpointUrlException('Endpoint URL host could not be resolved.');
+        }
 
         foreach ($resolvedIps as $resolvedIp) {
             if (self::isDisallowedIp($resolvedIp, $allowPrivate)) {
@@ -86,7 +90,8 @@ class PublicEndpointUrlValidator
 
         $resolvedIps = [];
 
-        $records = dns_get_record($host, DNS_A | DNS_AAAA);
+        // Emits a warning (an ErrorException under Laravel) when the lookup fails; treat that as unresolved.
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
         if (is_array($records)) {
             foreach ($records as $record) {
                 $ipAddress = $record['ip'] ?? $record['ipv6'] ?? null;

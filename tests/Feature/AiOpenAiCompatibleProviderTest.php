@@ -76,3 +76,9 @@ it('blocks link-local and mapped metadata addresses whose bytes look like UTF-8'
     expect(fn () => PublicEndpointUrlValidator::assertPublic("http://[{$ip}]/", true))
         ->toThrow(UnsafeEndpointUrlException::class);
 })->with(['fe80::c3a9', 'febf::c3a9:c3a9', '::ffff:169.254.195.169']);
+
+it('reports malformed and unresolvable base urls as field errors when testing the connection', function (string $url) {
+    $this->postJson(route('api.v1.ai.config.test'), compatPayload(['base_url' => $url]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('base_url');
+})->with(['not-a-url', 'ftp://example.com/v1', 'https://nope.invalid/v1']);
