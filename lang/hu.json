@@ -1711,6 +1711,7 @@
     "widget.transactionTemplates.empty": "Még nincs kiemelt sablon. Hozz létre egyet az ismétlődő tranzakciók gyorsabb rögzítéséhez.",
     "widget.transactionTemplates.use": "Használat",
     "Any open": "Bármely nyitott",
+    "Open AI documents for this account": "A számlához tartozó nyitott AI-dokumentumok",
     "Auto-recorded": "Automatikusan rögzítve",
     "Duplicate": "Duplikátum",
     "Awaiting itemization": "Tételes bizonylatra vár",

@@ -11,6 +11,7 @@ use App\Http\Requests\MergePayeesRequest;
 use App\Http\Traits\ScheduleTrait;
 use App\Models\Account;
 use App\Models\AccountEntity;
+use App\Models\AiDocument;
 use App\Models\FileImportProfile;
 use App\Models\Payee;
 use App\Models\Transaction;
@@ -115,6 +116,8 @@ class AccountEntityController extends Controller implements HasMiddleware
             JavaScriptFacade::put([
                 'account' => $accountEntity,
                 'filters' => $filters,
+                'aiDocumentStatusLabels' => AiDocument::statusLabels(),
+                'aiDocumentSourceLabels' => AiDocument::sourceLabels(),
             ]);
 
             return view(

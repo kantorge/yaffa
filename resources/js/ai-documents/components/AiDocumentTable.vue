@@ -1,5 +1,8 @@
 <template>
   <div class="card mb-3">
+    <div v-if="$slots.header" class="card-header">
+      <slot name="header"></slot>
+    </div>
     <div class="card-body no-datatable-search">
       <table
         id="ai-document-table"
@@ -47,9 +50,15 @@
       type: Object,
       default: () => ({}),
     },
+    // Emit 'finalize' with the document id instead of opening the document page to finalize it
+    finalizeInPlace: {
+      type: Boolean,
+      default: false,
+    },
   });
 
-  const emit = defineEmits(['review-counts']);
+  // 'document-changed': a row action changed or deleted a document on the server
+  const emit = defineEmits(['review-counts', 'finalize', 'document-changed']);
 
   const tableElement = ref(null);
   const table = ref(null);
@@ -473,6 +482,7 @@
           ? __('Transaction marked as checked')
           : __('Conflict resolved'),
       );
+      emit('document-changed');
     } catch (error) {
       showReviewError(error);
     } finally {
@@ -518,6 +528,7 @@
           count: originIds.length,
         }),
       );
+      emit('document-changed');
     } catch (error) {
       showReviewError(error);
     } finally {
@@ -566,6 +577,7 @@
             }),
           );
           toastHelpers.showSuccessToast(response.data.message);
+          emit('document-changed');
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
@@ -604,6 +616,7 @@
         .then(() => {
           row.remove().draw();
           toastHelpers.showSuccessToast(__('Document deleted'));
+          emit('document-changed');
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
@@ -635,6 +648,7 @@
         table.value.draw(false);
         emitReviewCounts();
         toastHelpers.showSuccessToast(response.data.message);
+        emit('document-changed');
       })
       .catch((error) => {
         toastHelpers.showErrorToast(
@@ -978,6 +992,11 @@
           contextMenuClasses: ['text-primary fw-bold'],
           isHidden: (row) => row.status !== 'ready_for_review',
           action: (selectedRows) => {
+            if (props.finalizeInPlace) {
+              emit('finalize', selectedRows[0].id);
+              return;
+            }
+
             // The draft is built in the viewer, which opens the finalize form on load
             window.location.href = route('ai-documents.show', {
               aiDocument: selectedRows[0].id,

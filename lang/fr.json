@@ -1712,6 +1712,7 @@
     "widget.transactionTemplates.empty": "Aucun modèle mis en avant. Créez-en un pour saisir plus vite les transactions récurrentes.",
     "widget.transactionTemplates.use": "Utiliser",
     "Any open": "Tout ouvert",
+    "Open AI documents for this account": "Documents IA ouverts pour ce compte",
     "Auto-recorded": "Enregistré automatiquement",
     "Duplicate": "Doublon",
     "Awaiting itemization": "En attente du détail",
