@@ -67,20 +67,21 @@
             </div>
 
             <div class="row mb-3">
-                <label for="auto_update" class="col-form-label col-sm-3">
-                    {{ __('Automatic update') }}
-                </label>
-                <div class="col-sm-9">
-                    <input
-                        id="auto_update"
-                        class="form-check-input"
-                        name="auto_update"
-                        type="checkbox"
-                        value="1"
-                        @if ((old() && old('auto_update') == '1') || (isset($currency) && $currency->auto_update == '1'))
-                            checked="checked"
-                        @endif
-                    >
+                <div id="auto_update_label" class="col-form-label col-sm-3 pt-0">
+                    {{ __('Exchange rate') }}
+                </div>
+                <div class="col-sm-9" role="group" aria-labelledby="auto_update_label">
+                    <div class="form-check">
+                        <input
+                            id="auto_update"
+                            class="form-check-input"
+                            name="auto_update"
+                            type="checkbox"
+                            value="1"
+                            @checked(old() ? old('auto_update') == '1' : ($currency->auto_update ?? false))
+                        >
+                        <label for="auto_update" class="form-check-label">{{ __('Update automatically') }}</label>
+                    </div>
                 </div>
             </div>
 

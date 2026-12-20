@@ -14,6 +14,18 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Categories: one level of nesting is now enforced
+
+YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.
+
+If such a category already exists, you can't save any change to it until you choose "No parent category" for it or move its subcategories to another parent. To find such categories, run this query:
+
+```sql
+SELECT c.id, c.name FROM categories c
+WHERE c.parent_id IS NOT NULL
+  AND EXISTS (SELECT 1 FROM categories child WHERE child.parent_id = c.id);
+```
+
 ### AI: OpenAI-compatible providers (new `base_url` column)
 
 - A new "OpenAI-compatible" AI provider lets users enter a custom base URL, API key and free-text model name (OpenRouter, LiteLLM, vLLM, Ollama, LM Studio, ...). Run `php artisan migrate`: it adds a nullable `ai_provider_configs.base_url` column. Existing configurations are unchanged.

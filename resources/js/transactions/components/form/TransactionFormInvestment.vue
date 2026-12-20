@@ -217,7 +217,7 @@
                     </label>
                     <select
                       id="investment"
-                      class="form-control"
+                      class="form-select"
                       style="width: 100% !important"
                     ></select>
                   </div>
@@ -478,7 +478,7 @@
               <select
                 id="callback-selector-mobile-investment"
                 v-model="callback"
-                class="form-control"
+                class="form-select"
               >
                 <option
                   v-for="item in activeCallbackOptions"

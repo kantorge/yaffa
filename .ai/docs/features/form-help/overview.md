@@ -40,6 +40,8 @@ Tier 3:
 
 Keep the help button outside `<label>`, otherwise it becomes the label's control.
 
+In a two-column form the help button goes in the left column, next to the row label. A checkbox row has a row label that names the field and a checkbox label that says what ticking it does (`Status` / `[x] Active`), and its help button goes next to the row label, not the checkbox label.
+
 ## Behaviour
 
 - Real `<button type="button">` with an accessible name; the help text is also in a visually hidden element for `aria-describedby`.

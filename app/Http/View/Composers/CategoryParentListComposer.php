@@ -12,14 +12,21 @@ class CategoryParentListComposer
      */
     public function compose(View $view)
     {
-        // Get all possible parents
+        // Set only when editing
+        $category = $view->getData()['category'] ?? null;
+
+        // Get all possible parents: any top level category, except the edited one
         $parents = Auth::user()
             ->categories()
             ->whereNull('parent_id')
+            ->when($category, fn ($query) => $query->whereKeyNot($category->id))
+            ->orderBy('name')
             ->pluck('name', 'id');
 
-        // Parents that switched budget suggestions off exclude their children as well
         $view->with('parents', $parents);
+        // Only one level of nesting is supported. A category that already breaks this (has both) stays editable
+        $view->with('parentLocked', $category && $category->parent_id === null && $category->children()->exists());
+        // Parents that switched budget suggestions off exclude their children as well
         $view->with('parentsSuggestionsOff', Auth::user()
             ->categories()
             ->whereNull('parent_id')

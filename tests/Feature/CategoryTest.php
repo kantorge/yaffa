@@ -429,4 +429,70 @@ class CategoryTest extends TestCase
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['parent_id']);
     }
+
+    public function test_category_form_lists_parents_alphabetically(): void
+    {
+        $user = User::factory()->create();
+        foreach (['Zoo', 'Apple', 'Mango'] as $name) {
+            Category::factory()->for($user)->create(['name' => $name, 'parent_id' => null]);
+        }
+
+        $this->actingAs($user)
+            ->get(route("{$this->base_route}.create"))
+            ->assertOk()
+            ->assertViewHas('parents', fn ($parents) => $parents->values()->all() === ['Apple', 'Mango', 'Zoo']);
+    }
+
+    public function test_category_form_preselects_default_aggregation(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->for($user)->create(['default_aggregation' => 'quarter']);
+
+        $checked = fn (string $value) => '/id="default_aggregation_' . $value . '"[^>]*\schecked/';
+
+        $html = $this->actingAs($user)->get(route("{$this->base_route}.create"))->getContent();
+        $this->assertMatchesRegularExpression($checked('month'), $html);
+
+        $html = $this->actingAs($user)->get(route("{$this->base_route}.edit", $category))->getContent();
+        $this->assertMatchesRegularExpression($checked('quarter'), $html);
+        $this->assertDoesNotMatchRegularExpression($checked('month'), $html);
+    }
+
+    public function test_category_with_children_cannot_get_a_parent(): void
+    {
+        $user = User::factory()->create();
+        $parent = Category::factory()->for($user)->create(['parent_id' => null]);
+        Category::factory()->for($user)->create(['parent_id' => $parent->id]);
+        $other = Category::factory()->for($user)->create(['parent_id' => null]);
+
+        $data = ['name' => $parent->name, 'active' => 1, 'default_aggregation' => 'month'];
+        $url = route("{$this->base_route}.update", $parent);
+
+        $this->actingAs($user)->patchJson($url, $data + ['parent_id' => $other->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['parent_id']);
+
+        // The locked select is not submitted: saving the other fields still works
+        $this->actingAs($user)->patchJson($url, $data)->assertRedirect();
+        $this->assertNull($parent->fresh()->parent_id);
+    }
+
+    public function test_edit_form_excludes_self_and_locks_the_parent_of_a_category_with_children(): void
+    {
+        $user = User::factory()->create();
+        $parent = Category::factory()->for($user)->create(['parent_id' => null]);
+        $child = Category::factory()->for($user)->create(['parent_id' => $parent->id]);
+        $other = Category::factory()->for($user)->create(['parent_id' => null]);
+
+        $this->actingAs($user)->get(route("{$this->base_route}.edit", $parent))
+            ->assertOk()
+            ->assertViewHas('parents', fn ($parents) => $parents->keys()->all() === [$other->id])
+            ->assertViewHas('parentLocked', true);
+
+        foreach ([$child, $other] as $category) {
+            $this->actingAs($user)->get(route("{$this->base_route}.edit", $category))
+                ->assertOk()
+                ->assertViewHas('parentLocked', false);
+        }
+    }
 }
