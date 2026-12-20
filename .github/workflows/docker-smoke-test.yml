@@ -5,6 +5,10 @@ on:
     paths:
       - 'docker/Dockerfile'
       - 'docker/**'
+      - 'vite.config.js'
+      - 'lang/**'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/**'
 
   push:
@@ -13,6 +17,10 @@ on:
     paths:
       - 'docker/Dockerfile'
       - 'docker/**'
+      - 'vite.config.js'
+      - 'lang/**'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/**'
 
   workflow_dispatch:

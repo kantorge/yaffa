@@ -1,10 +1,8 @@
-import * as am4core from '@amcharts/amcharts4/core';
-
 /**
  * Transform raw {category, value, ...} rows into amCharts4 waterfall-ready data.
  * Sorts by descending absolute value (negative values sorted as their absolute
  * counterpart), computes running open/close totals for the step/column series,
- * assigns a color per direction, and optionally appends a synthetic summary bar.
+ * assigns a color name per direction (convert with am4core.color() for the chart), and optionally appends a synthetic summary bar.
  *
  * Any additional fields present on the raw rows (e.g. category_ids, transaction_types)
  * are preserved on the returned rows.
@@ -43,8 +41,7 @@ export function buildWaterfallChartData(rawData, options = {}) {
 
       openHistory = category.barValue;
 
-      category.color =
-        category.value > 0 ? am4core.color('green') : am4core.color('red');
+      category.color = category.value > 0 ? 'green' : 'red';
       category.isResult = false;
 
       return category;
@@ -58,7 +55,7 @@ export function buildWaterfallChartData(rawData, options = {}) {
       stepValue: 0,
       barValue: openHistory,
       value: openHistory,
-      color: openHistory > 0 ? am4core.color('green') : am4core.color('red'),
+      color: openHistory > 0 ? 'green' : 'red',
       isResult: true,
     });
   }

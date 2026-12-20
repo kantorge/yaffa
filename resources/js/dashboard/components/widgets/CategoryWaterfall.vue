@@ -72,6 +72,7 @@
   import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import { __, toFormattedDate } from '@/shared/lib/i18n';
   import { toIsoDateString } from '@/shared/lib/helpers';
+  import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import WidgetCard from '@/shared/ui/WidgetCard.vue';
   import WaterfallChart from '@/shared/ui/charts/WaterfallChart.vue';
   import WaterfallGroupToggles from '@/shared/ui/charts/WaterfallGroupToggles.vue';
@@ -139,6 +140,9 @@
         return;
       }
 
+      // Start the download in parallel with the data request.
+      // A failure is ignored here: refreshData() tries again when there is data to draw.
+      loadAmCharts().catch(() => {});
       this.refreshData();
     },
     methods: {
@@ -181,7 +185,12 @@
           .get(
             `/api/v1/reports/waterfall/all/result/${this.year}/${this.month}?${query}`,
           )
-          .then(({ data }) => {
+          .then(async ({ data }) => {
+            // Stay in the loading state until the chart can be drawn; a failed download is an error
+            if (data.chartData.length) {
+              await loadAmCharts();
+            }
+
             if (requestId !== this.latestRequestId) {
               return;
             }

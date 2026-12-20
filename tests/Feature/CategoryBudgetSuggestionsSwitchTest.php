@@ -50,7 +50,7 @@ it('saves the form value; an unchecked box sends only the hidden 0', function ()
 });
 
 it('renders the toggle, disabled with a note when the parent has it off', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['language' => 'en']);
     $parent = Category::factory()->for($user)->create(['calculate_budget_suggestions' => false]);
     $child = Category::factory()->for($user)->create(['parent_id' => $parent->id]);
 

@@ -25,7 +25,8 @@ class JavaScriptVariablesComposerTest extends TestCase
                 && $payload['YAFFA']['config']['sandbox_mode'] === true
                 && $payload['YAFFA']['config']['transactionTypes'] === TransactionType::all()
                 && array_key_exists('datePresets', $payload['YAFFA']['config'])
-                && array_key_exists('translations', $payload['YAFFA']['config'])
+                // Translations come from a cached file instead (see TranslationsAssetTest)
+                && !array_key_exists('translations', $payload['YAFFA']['config'])
                 && $payload['YAFFA']['userSettings'] === []);
 
         $composer = new JavaScriptVariablesComposer();

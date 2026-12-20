@@ -3,10 +3,7 @@
 </template>
 
 <script>
-  import * as am4core from '@amcharts/amcharts4/core';
-  import * as am4charts from '@amcharts/amcharts4/charts';
-  import am4themes_animated from '@amcharts/amcharts4/themes/animated';
-  am4core.useTheme(am4themes_animated);
+  import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
     applyAmChartsLocalization,
     AMCHARTS_NUMBER_FORMAT_DEFAULTS,
@@ -20,6 +17,11 @@
   // Below this column width (px) category labels are rotated instead of kept horizontal
   const MIN_HORIZONTAL_LABEL_WIDTH = 90;
   const ROTATED_LABEL_MAX_WIDTH = 140;
+
+  // Set by mounted() once amCharts is loaded
+  let am4core = null;
+  let am4charts = null;
+  let am4themes_dark = null;
 
   export default {
     name: 'WaterfallChart',
@@ -75,7 +77,7 @@
 
         // Label layout depends on the column count, so refit before the data is redrawn
         this.fitCategoryLabels();
-        this.chart.data = this.chartData;
+        this.chart.data = this.amChartsData();
         this.chart.validateData();
         this.toggleNoDataMessage();
       },
@@ -83,7 +85,17 @@
         this.toggleNoDataMessage();
       },
     },
-    mounted() {
+    async mounted() {
+      const amCharts = await loadAmCharts();
+      if (!am4core) {
+        ({ am4core, am4charts, am4themes_dark } = amCharts);
+        am4core.useTheme(amCharts.am4themes_animated);
+      }
+      // Unmounted while amCharts was loading
+      if (!this.$refs.chartdiv) {
+        return;
+      }
+
       this.createChart();
       this._colorModeHandler = () => {
         if (this.chart) this.chart.dispose();
@@ -100,7 +112,7 @@
     },
     methods: {
       createChart() {
-        applyAmChartsColorTheme(am4core);
+        applyAmChartsColorTheme(am4core, am4themes_dark);
 
         let chart = am4core.create(this.$refs.chartdiv, am4charts.XYChart);
         applyAmChartsLocalization(chart, this.locale, this.language);
@@ -115,7 +127,7 @@
           minimumFractionDigits: 0,
         };
 
-        chart.data = this.chartData;
+        chart.data = this.amChartsData();
 
         var categoryAxis = chart.xAxes.push(new am4charts.CategoryAxis());
         categoryAxis.dataFields.category = 'category';
@@ -213,6 +225,13 @@
         this.noDataMessagecontainer = noDataMessagecontainer;
 
         this.toggleNoDataMessage();
+      },
+
+      amChartsData() {
+        return this.chartData.map((row) => ({
+          ...row,
+          color: am4core.color(row.color),
+        }));
       },
 
       /**
