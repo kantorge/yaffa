@@ -19,6 +19,7 @@
         type="button"
         class="btn btn-sm btn-outline-primary position-relative"
         data-testid="dashboard-add-widget"
+        :disabled="saving"
         @click="openGallery"
       >
         <i class="fa fa-plus"></i>
@@ -29,6 +30,7 @@
         type="button"
         class="btn btn-sm btn-outline-secondary"
         data-testid="dashboard-reset"
+        :disabled="saving"
         @click="reset"
       >
         {{ __('dashboard.customize.reset') }}
@@ -82,12 +84,14 @@
       }}
     </p>
 
-    <!-- The key rebuilds the widgets when edit mode starts or ends -->
+    <!-- The key rebuilds the widgets when edit mode starts or ends. Inert while saving, as changes made
+    after the layout was sent would be lost. -->
     <component
       :is="wide ? 'DashboardGrid' : 'DashboardStack'"
       :key="editing"
       :layout="shown"
       :editing="editing"
+      :inert="saving"
       @update:layout="updateDraft"
       @remove="remove"
       @close="closed.push($event)"

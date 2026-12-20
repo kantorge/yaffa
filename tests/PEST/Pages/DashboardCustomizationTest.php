@@ -122,6 +122,23 @@ it('asks before discarding changes only if there are any', function () {
     expect($this->user->fresh()->dashboard_layout)->toBeNull();
 })->group('extended');
 
+it('does not accept changes while the layout is being saved', function () {
+    $page = visit(route('home'));
+    ($this->startEditing)($page);
+    ($this->remove)($page, 'scheduleCalendar');
+
+    // The save fails only when the test says so
+    $page->script("() => { window.axios.put = () => new Promise((resolve, reject) => { window.failSave = reject; }); }");
+    $page->click('[data-testid="dashboard-save"]');
+    $this->waitUntil($page, "document.querySelector('[data-widget]').closest('[inert]')");
+    $page->assertScript("['add-widget', 'reset', 'cancel', 'save'].every((name) => document.querySelector(`[data-testid=\"dashboard-\${name}\"]`).disabled)");
+
+    // Editing goes on after a failed save
+    $page->script('() => { window.failSave(new Error()); }');
+    $this->waitUntil($page, "!document.querySelector('[data-widget]').closest('[inert]')");
+    ($this->remove)($page, 'accountBalance');
+})->group('extended');
+
 it('follows the default layout again after a reset is saved', function () {
     $this->user->forceFill(['dashboard_layout' => [['type' => 'accountBalance', 'x' => 3, 'w' => 6]]])->save();
 
