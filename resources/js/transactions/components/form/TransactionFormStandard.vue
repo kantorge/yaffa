@@ -609,7 +609,7 @@
               <select
                 id="callback-selector-mobile-standard"
                 v-model="callback"
-                class="form-control"
+                class="form-select"
               >
                 <option
                   v-for="item in activeCallbackOptions"
