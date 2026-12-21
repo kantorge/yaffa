@@ -111,7 +111,7 @@ it('reminds the user to review the rates when the base currency changes', functi
         InflationRate::factory()->for($user)->create();
     }
 
-    $this->actingAs($user)->get(route('currencies.setDefault', $newBase))->assertRedirect();
+    $this->actingAs($user)->post(route('currencies.setDefault', $newBase))->assertRedirect();
 
     expect($newBase->refresh()->base)->toBeTrue();
     $messages = json_encode(session()->all());

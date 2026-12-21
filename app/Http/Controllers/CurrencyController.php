@@ -139,7 +139,7 @@ class CurrencyController extends Controller implements HasMiddleware
     public function setDefault(Currency $currency): RedirectResponse
     {
         /**
-         * @get("/currencies/{currency}/setDefault")
+         * @post("/currencies/{currency}/setDefault")
          * @name("currencies.setDefault")
          * @middlewares("web", "auth", "verified")
          */

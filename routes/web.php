@@ -71,7 +71,7 @@ Route::get('/ai-hints', [AiHintController::class, 'index'])
  * Currency and currency rate related routes
  ********************/
 Route::resource('currencies', CurrencyController::class)->except(['show', 'destroy']);
-Route::get('currencies/{currency}/setDefault', [CurrencyController::class, 'setDefault'])
+Route::post('currencies/{currency}/setDefault', [CurrencyController::class, 'setDefault'])
     ->name('currencies.setDefault');
 
 Route::get('/currencyrates/{from}/{to}', [CurrencyRateController::class, 'index'])
