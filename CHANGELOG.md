@@ -1,5 +1,44 @@
 # Changelog
 
+## [4.9.0](https://github.com/kantorge/yaffa/compare/v4.8.0...v4.9.0) (2026-12-21)
+
+
+### 🛠️ Chores
+
+* **deps-dev:** bump vite from 8.3.6 to 8.4.4 ([#626](https://github.com/kantorge/yaffa/issues/626)) ([96f2b4b](https://github.com/kantorge/yaffa/commit/96f2b4ba4999364dc471a08af1b6742915a4be5c))
+
+
+### 📚 Documentation
+
+* add dashboard customization specification ([ac91f99](https://github.com/kantorge/yaffa/commit/ac91f999eeb85e2eb3a62d0b1b8efbf2f567b6a8))
+* update dashboard docs and add test coverage map ([79ae738](https://github.com/kantorge/yaffa/commit/79ae738b57f624e5a4f8d83527a16d5dd60cfead))
+
+
+### ✨ Features
+
+* add portfolio, free cash and this month dashboard widgets ([#631](https://github.com/kantorge/yaffa/issues/631)) ([d3c1f34](https://github.com/kantorge/yaffa/commit/d3c1f344ff7a18d7c1f5e55ec7bac408f60d1ec5))
+* clearer category form and consistent checkbox rows ([#630](https://github.com/kantorge/yaffa/issues/630)) ([c2a0a9c](https://github.com/kantorge/yaffa/commit/c2a0a9cc023810c9f5f71a5a47715ee1da531571))
+* let users customize the dashboard ([#629](https://github.com/kantorge/yaffa/issues/629)) ([9b27506](https://github.com/kantorge/yaffa/commit/9b275069f134593ae10a023e2111144b566a973d))
+* make AI document and Drive import emails actionable and private ([#627](https://github.com/kantorge/yaffa/issues/627)) ([ddfe73f](https://github.com/kantorge/yaffa/commit/ddfe73f91fd608e9254d0d7c5e885b3082671201))
+* open AI documents and shared search on the account page ([#624](https://github.com/kantorge/yaffa/issues/624)) ([e515d93](https://github.com/kantorge/yaffa/commit/e515d93ee0510f397d33234edeb9622073776b0b))
+* OpenAI-compatible AI provider with custom base URL ([#613](https://github.com/kantorge/yaffa/issues/613)) ([18d873f](https://github.com/kantorge/yaffa/commit/18d873f30050c9930a96e1450519ab319ef150c4))
+* unify dashboard widgets in a shared WidgetCard ([e9e7689](https://github.com/kantorge/yaffa/commit/e9e768926ce0d1b1ca2fcfa5cae493aa4e8f2303))
+* unify dashboard widgets in a shared WidgetCard ([#628](https://github.com/kantorge/yaffa/issues/628)) ([faaa6a0](https://github.com/kantorge/yaffa/commit/faaa6a074f80522f2f775d6295c674885c052784))
+
+
+### 🐛 Bug Fixes
+
+* block schedule calendar actions while the list reloads ([160e29a](https://github.com/kantorge/yaffa/commit/160e29a31ac8092979ee43bfd92f7b6483f2dcd8))
+* change the base currency with a POST request ([#632](https://github.com/kantorge/yaffa/issues/632)) ([1f9a836](https://github.com/kantorge/yaffa/commit/1f9a8367dce5a18a6498719c6c4bd0022a49e0d7))
+* ignore outdated responses when schedule calendar reloads overlap ([690538f](https://github.com/kantorge/yaffa/commit/690538fc426894e0fb9c845ddbab69d5e15e6986))
+* update Composer packages and related vulnerabilities ([42712e7](https://github.com/kantorge/yaffa/commit/42712e79f8b7b8bb8456a3e406bcbb2a3b75a30a))
+* update vulnerable Composer packages ([5351381](https://github.com/kantorge/yaffa/commit/5351381a2e927ff34ea0b04d8490053e0ffa3f83))
+
+
+### 🚀 Performance Improvements
+
+* faster page loads (module preloads, lazy charts, cached translations) ([#623](https://github.com/kantorge/yaffa/issues/623)) ([3a9e084](https://github.com/kantorge/yaffa/commit/3a9e084fb8bdbf8dc912d015654b0737b4dcb773))
+
 ## [4.8.0](https://github.com/kantorge/yaffa/compare/v4.7.1...v4.8.0) (2026-12-06)
 
 
