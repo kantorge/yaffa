@@ -263,8 +263,10 @@ class AiDocumentApiController extends Controller
             $query->where('updated_at', '>', Carbon::parse((string) $request->input('updated_since'))->setTimezone(config('app.timezone')));
         }
 
-        // Filter by status
-        if ($request->filled('status')) {
+        // Filter by status; 'unprocessed' is the "Any open" pseudo status: every status that is not terminal
+        if ($request->input('status') === 'unprocessed') {
+            $query->whereNotIn('status', AiDocumentStatus::terminal());
+        } elseif ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 

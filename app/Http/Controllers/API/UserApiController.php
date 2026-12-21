@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DashboardLayoutRequest;
 use App\Http\Requests\UserRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -16,7 +18,7 @@ use Illuminate\Validation\Rules\Password;
 #[Middleware('auth:sanctum')]
 #[Middleware('verified')]
 #[Middleware('abilities:settings', only: [
-    'updateSettings', 'changePassword', 'getPreference', 'setPreference',
+    'updateSettings', 'changePassword', 'getPreference', 'setPreference', 'updateDashboardLayout',
 ])]
 class UserApiController extends Controller
 {
@@ -117,6 +119,32 @@ class UserApiController extends Controller
 
         return response()->json([
             'value' => true,
+        ]);
+    }
+
+    /**
+     * Save the dashboard layout
+     *
+     * An ordered list of widgets with their column and width. `null` restores the default layout.
+     * `restore_onboarding` undoes the dismissal of the onboarding card.
+     */
+    public function updateDashboardLayout(DashboardLayoutRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        DB::transaction(function () use ($request, $user): void {
+            $user->dashboard_layout = $request->layout();
+            $user->save();
+
+            // Not derived from the layout: the card may have been dismissed elsewhere since it was loaded
+            if ($request->boolean('restore_onboarding')) {
+                $user->unflag('dismissOnboardingWidgetDashboard');
+            }
+        });
+
+        return response()->json([
+            'layout' => $user->dashboard_layout,
         ]);
     }
 }

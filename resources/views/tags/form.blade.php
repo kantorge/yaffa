@@ -53,28 +53,21 @@
                 </div>
             </div>
             <div class="row mb-3">
-                <label for="active" class="col-form-label col-sm-3">
-                    {{ __('Active') }}
-                </label>
-                <div class="col-sm-9">
-                    <input
-                        id="active"
-                        class="form-check-input"
-                        name="active"
-                        type="checkbox"
-                        value="1"
-                        @if (old())
-                            @if (old('active') == '1')
-                                checked="checked"
-                            @endif
-                        @elseif(isset($tag))
-                            @if ($tag['active'] == '1')
-                                checked="checked"
-                            @endif
-                        @else
-                            checked="checked"
-                        @endif
-                    >
+                <div id="active_label" class="col-form-label col-sm-3 pt-0">
+                    {{ __('Status') }}
+                </div>
+                <div class="col-sm-9" role="group" aria-labelledby="active_label">
+                    <div class="form-check">
+                        <input
+                            id="active"
+                            class="form-check-input"
+                            name="active"
+                            type="checkbox"
+                            value="1"
+                            @checked(old() ? old('active') == '1' : ($tag->active ?? true))
+                        >
+                        <label for="active" class="form-check-label">{{ __('Active') }}</label>
+                    </div>
                 </div>
             </div>
         </div>

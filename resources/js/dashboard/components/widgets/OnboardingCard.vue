@@ -1,19 +1,5 @@
 <template>
-  <div v-show="ready" id="onboardingCardContainer" class="card mb-3">
-    <div class="card-header d-flex justify-content-between">
-      <div class="card-title">
-        {{ cardTitle }}
-      </div>
-      <div>
-        <button
-          class="btn-close"
-          :disabled="busy"
-          :title="__('widget.onboardingCard.hideTemporarilyTitle')"
-          type="button"
-          @click="hide"
-        ></button>
-      </div>
-    </div>
+  <widget-card ref="card" :title="cardTitle" :state="state">
     <div v-if="cardBody" class="card-body">
       {{ cardBody }}
     </div>
@@ -44,7 +30,9 @@
             </a>
             <button
               v-if="step.tour && step.icon"
-              class="btn btn-sm btn-outline-primary tour-trigger"
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              @click="startTour"
             >
               <i :class="step.icon"></i>
             </button>
@@ -52,32 +40,47 @@
         </div>
       </li>
     </ul>
-    <div class="card-footer d-flex justify-content-between">
-      <div>
-        <span v-show="onboardingComplete">
-          {{ completedMessage }}
-        </span>
+
+    <template v-if="state === 'ready'" #footer>
+      <div class="d-flex justify-content-between">
+        <div>
+          <span v-show="onboardingComplete">
+            {{ completedMessage }}
+          </span>
+        </div>
+        <button
+          class="btn btn-sm btn-outline-primary"
+          data-testid="dismiss-onboarding"
+          :disabled="busy"
+          :title="__('widget.onboardingCard.dismissTitle')"
+          type="button"
+          @click="dismiss"
+        >
+          {{ __('widget.onboardingCard.dismissButton') }}
+        </button>
       </div>
-      <button
-        class="btn btn-sm btn-outline-primary"
-        :disabled="busy"
-        :title="__('widget.onboardingCard.dismissTitle')"
-        type="button"
-        @click="dismiss"
-      >
-        {{ __('widget.onboardingCard.dismissButton') }}
-      </button>
-    </div>
-  </div>
+    </template>
+  </widget-card>
 </template>
 
 <script>
   import { __ } from '@/shared/lib/i18n';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
   import { driver } from 'driver.js';
   import 'driver.js/dist/driver.css';
 
   export default {
     name: 'OnboardingCard',
+
+    components: {
+      WidgetCard,
+    },
+
+    // Not an event: the dashboard can replace the card while the request is pending, and Vue drops the
+    // events of unmounted components. Other pages do not provide it.
+    inject: {
+      onOnboardingDismissed: { default: null },
+    },
 
     props: {
       cardTitle: {
@@ -92,14 +95,20 @@
       topic: {
         type: String,
       },
+      // Show the card even if it was dismissed. The dashboard decides in advance whether it is shown.
+      // Elsewhere it appears only once it is known that it was not dismissed, so it does not flash.
+      ignoreDismissal: {
+        type: Boolean,
+        default: false,
+      },
     },
 
     data() {
       return {
-        dismissed: false,
         onboardingSteps: [],
         busy: false,
-        ready: false,
+        // State of WidgetCard
+        state: this.ignoreDismissal ? 'loading' : 'hidden',
         tourData: undefined,
       };
     },
@@ -123,13 +132,15 @@
     },
 
     created() {
-      this.busy = true;
       let vue = this;
 
       axios
         .get('/api/v1/onboarding/' + this.topic)
         .then((response) => {
-          vue.dismissed = response.data.dismissed;
+          if (response.data.dismissed && !vue.ignoreDismissal) {
+            return;
+          }
+
           vue.onboardingSteps = response.data.steps;
 
           // Define the onboarding tour for the first step with a tour
@@ -156,37 +167,28 @@
               },
             });
           }
+
+          vue.state = 'ready';
         })
-        .finally(() => {
-          if (vue.dismissed) {
-            vue.hide();
-            return;
-          }
-
-          vue.ready = true;
-          vue.busy = false;
-
-          // Initialize the tour button, if it exists
-          document
-            .querySelector('.tour-trigger')
-            ?.addEventListener('click', function () {
-              vue.tourData.drive();
-            });
+        .catch(() => {
+          vue.state = 'error';
         });
     },
 
     methods: {
-      hide() {
-        document
-          .getElementById('onboardingCardContainer')
-          .classList.add('hidden');
+      startTour() {
+        this.tourData?.drive();
       },
 
       dismiss() {
         this.busy = true;
         axios
           .post(`/api/v1/onboarding/${this.topic}/dismiss`)
-          .then(() => this.hide());
+          .then(() => {
+            this.onOnboardingDismissed?.();
+            this.$refs.card?.close();
+          })
+          .finally(() => (this.busy = false));
       },
       __,
     },

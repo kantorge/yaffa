@@ -1,42 +1,26 @@
 <template>
-  <div id="widgetAccountBalance" class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-      <div class="card-title">
-        {{ __('widget.accountBalance.cardTitle') }}
-      </div>
-      <div v-show="state === 'data-available'">
-        {{ toFormattedCurrency(totalValue, locale, baseCurrency) }}
-      </div>
-    </div>
-    <ul v-if="state === 'loading'" class="list-group list-group-flush">
-      <li
-        v-for="i in 5"
-        :key="i"
-        aria-hidden="true"
-        class="list-group-item placeholder-glow"
+  <widget-card
+    id="widgetAccountBalance"
+    :title="__('widget.accountBalance.cardTitle')"
+    :state="state"
+    :message="message"
+  >
+    <template v-if="!baseCurrency" #empty-action>
+      <a
+        :href="route('currencies.index')"
+        class="btn btn-sm btn-outline-primary"
       >
-        <span class="placeholder col-12"></span>
+        {{ __('widget.card.manageCurrencies') }}
+      </a>
+    </template>
+
+    <ul id="accordionAccountBalance" class="list-group list-group-flush">
+      <li class="list-group-item d-flex justify-content-between fw-bold">
+        <span>{{ __('widget.accountBalance.total') }}</span>
+        <span :class="{ 'text-danger': totalValue < 0 }">
+          {{ toFormattedCurrency(totalValue, locale, baseCurrency) }}
+        </span>
       </li>
-    </ul>
-    <ul
-      v-if="state === 'data-not-available'"
-      class="list-group list-group-flush"
-    >
-      <li class="list-group-item list-group-item-warning">
-        {{ errorMessage }}
-      </li>
-    </ul>
-    <ul v-if="state === 'error'" class="list-group list-group-flush">
-      <li class="list-group-item list-group-item-danger">
-        {{ __('widget.accountBalance.loadErrorPrefix') }}
-        {{ errorMessage }}
-      </li>
-    </ul>
-    <ul
-      v-if="state === 'data-available'"
-      id="accordionAccountBalance"
-      class="list-group list-group-flush"
-    >
       <li
         v-for="(accountGroup, accountGroupId) in accountBalanceDataByGroups"
         :key="accountGroupId"
@@ -90,9 +74,9 @@
         </div>
       </li>
     </ul>
-    <div class="card-footer d-flex justify-content-between">
-      <div></div>
-      <div v-show="state === 'data-available'">
+
+    <template v-if="state === 'ready'" #footer>
+      <div class="text-end">
         <span
           v-if="withClosed"
           v-html="__('widget.accountBalance.closedIncluded')"
@@ -114,16 +98,20 @@
           }}
         </button>
       </div>
-    </div>
-  </div>
+    </template>
+  </widget-card>
 </template>
 
 <script>
   import { __, toFormattedCurrency } from '@/shared/lib/i18n';
-  import * as toastHelpers from '@/shared/lib/toast';
   import { pollUntilReady } from '@/shared/lib/busyPoll';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
 
   export default {
+    components: {
+      WidgetCard,
+    },
+
     props: {
       locale: {
         type: String,
@@ -136,9 +124,9 @@
         baseCurrency: window.YAFFA.userSettings.baseCurrency,
         accountBalanceData: [],
         withClosed: false,
-        // Expected values: loading, data-loaded, data-not-available, error
+        // State of WidgetCard
         state: 'loading',
-        errorMessage: null,
+        message: null,
         cancelPoll: null,
       };
     },
@@ -198,11 +186,10 @@
 
     methods: {
       getAccountBalanceData: function () {
-        // Verify if base currency is set. Without this, the widget cannot be displayed.
+        // Verify if base currency is set. Without this, there is nothing to calculate.
         if (!this.baseCurrency) {
-          this.state = 'error';
-          this.errorMessage = __('widget.accountBalance.baseCurrencyMissing');
-          this.baseCurrency = {};
+          this.message = __('widget.card.noBaseCurrency');
+          this.state = 'empty';
 
           return;
         }
@@ -216,18 +203,16 @@
               .then((response) => response.data),
           {
             onBusy: (message) => {
-              this.state = 'data-not-available';
-              this.errorMessage = message;
+              this.message = message;
             },
             onReady: (data) => {
               this.accountBalanceData = data.accountBalanceData;
-              this.state = 'data-available';
+              this.message = null;
+              this.state = this.accountBalanceData.length ? 'ready' : 'empty';
             },
-            onError: (error) => {
+            onError: () => {
+              this.message = null;
               this.state = 'error';
-              this.errorMessage = error.message;
-
-              toastHelpers.showErrorToast(error.message);
             },
           },
         );

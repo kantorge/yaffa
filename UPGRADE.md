@@ -14,6 +14,33 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Categories: one level of nesting is now enforced
+
+YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.
+
+If such a category already exists, you can't save any change to it until you choose "No parent category" for it. Moving its subcategories to another category also works, but only if its own parent is a top-level category. Its subcategories can't be saved either until you give them a top-level parent or "No parent category", or this category gets no parent. To find such categories, run this query:
+
+```sql
+SELECT c.id, c.name FROM categories c
+WHERE c.parent_id IS NOT NULL
+  AND EXISTS (SELECT 1 FROM categories child WHERE child.parent_id = c.id);
+```
+
+### AI: OpenAI-compatible providers (new `base_url` column)
+
+- A new "OpenAI-compatible" AI provider lets users enter a custom base URL, API key and free-text model name (OpenRouter, LiteLLM, vLLM, Ollama, LM Studio, ...). Run `php artisan migrate`: it adds a nullable `ai_provider_configs.base_url` column. Existing configurations are unchanged.
+- Custom endpoints must resolve to a public host by default. To allow private/LAN hosts (for example a local Ollama), set `AI_ALLOW_PRIVATE_ENDPOINTS=true`. This is an instance-wide operator setting; link-local and cloud-metadata addresses stay blocked either way. In Docker, `localhost` is the container itself: use the host's LAN IP or `host.docker.internal`.
+- Structured output uses JSON mode for custom models, and Vision AI only works if the chosen model accepts images.
+
+### AI document and Google Drive import emails
+
+- **Source code users: run `php artisan view:clear` after upgrading.** The email templates changed, and without this Laravel can keep sending the old plain-text version of an email next to the new HTML one. The Docker image clears this cache on every start, so Docker users have nothing to do.
+- Emails sent to a user as notifications, including password reset and Google Drive import emails, now use the language set in the user's profile instead of the app's default language.
+
+### Currency ISO codes must be three letters
+
+A currency's ISO code must now be exactly three letters (A–Z, saved in uppercase). Previously any three characters were accepted, but codes with digits or other characters could not be used to display amounts. Existing currencies are not changed, and their amounts are shown as a number followed by the code. To edit such a currency, change its ISO code to three letters first: the form refuses to save it otherwise.
+
 ### Dates in JSON keep the app timezone
 
 If `APP_TIMEZONE` is not `UTC`, dates in API responses and in the data passed to the pages now keep the app timezone and its UTC offset (`2024-01-01T00:00:00.000000+01:00`) instead of being converted to UTC (`2023-12-31T23:00:00.000000Z`). This fixes dates shown a day early in every timezone ahead of UTC, for example transaction dates and the months of the budget chart. The moment in time is unchanged, so ISO 8601 parsers get the same value. With `APP_TIMEZONE=UTC` (the default) the output is unchanged.

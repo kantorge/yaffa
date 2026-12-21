@@ -104,6 +104,7 @@
 
         <payee-category-recommendation
           v-if="suggestion"
+          class="mb-4"
           :suggestion="suggestion"
           @accepted="onSuggestionAccepted"
         ></payee-category-recommendation>

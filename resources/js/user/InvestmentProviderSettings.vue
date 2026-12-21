@@ -232,7 +232,7 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-secondary"
+                    class="btn btn-outline-primary"
                     :disabled="isProviderBusy(provider.key)"
                     @click="testProvider(provider)"
                   >

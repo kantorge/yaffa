@@ -37,6 +37,7 @@ This concept is intentionally different from an Account: an account holds cash o
 
 - Tracks the current quantity owned for each investment across historical transactions
 - Shows the latest known price and estimated current value in the investment's own currency
+- Shows the value of all held investments in the base currency, and their shares, on the [dashboard](../../features/dashboard/additional-widgets.md)
 - Summarizes buying cost, selling revenue, dividends, taxes, commissions, ROI, and annualized ROI for a selected period
 - Supports optional automatic price retrieval through a selected provider, while still allowing the investment to exist without automation
 - Gives users dedicated detail pages with transaction history and visual charts for price and quantity evolution

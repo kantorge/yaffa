@@ -1,6 +1,7 @@
 <template>
   <div id="aiProviderConfigForm" class="card">
     <form
+      ref="formElement"
       accept-charset="UTF-8"
       autocomplete="off"
       @submit.prevent="onSubmit"
@@ -76,12 +77,49 @@
             </div>
           </div>
 
+          <div v-if="isCustomModelProvider" class="row mb-3">
+            <label for="base_url" class="col-form-label col-sm-3">
+              {{ __('Base URL') }}
+            </label>
+            <div class="col-sm-9">
+              <input
+                id="base_url"
+                v-model="form.base_url"
+                type="url"
+                class="form-control"
+                name="base_url"
+                maxlength="2048"
+                placeholder="https://api.example.com/v1"
+              />
+              <HasError field="base_url" :form="form" />
+              <div class="form-text">
+                {{
+                  __(
+                    'Base URL of an OpenAI-compatible API, including the version path (for example /v1). The server must support the Responses API (/v1/responses).',
+                  )
+                }}
+              </div>
+            </div>
+          </div>
+
           <div v-if="form.provider" class="row mb-3">
             <label for="model" class="col-form-label col-sm-3">
               {{ __('Model') }}
             </label>
             <div class="col-sm-9">
+              <input
+                v-if="isCustomModelProvider"
+                id="model"
+                v-model="form.model"
+                type="text"
+                class="form-control"
+                name="model"
+                maxlength="255"
+                :placeholder="__('Model name')"
+                @change="onModelChange"
+              />
               <select
+                v-else
                 id="model"
                 v-model="form.model"
                 class="form-select"
@@ -113,7 +151,10 @@
             </div>
           </div>
 
-          <div v-if="modelSupportsVision" class="row mb-3">
+          <div
+            v-if="modelSupportsVision || isCustomModelProvider"
+            class="row mb-3"
+          >
             <label for="vision_enabled" class="col-form-label col-sm-3">
               {{ __('Vision AI') }}
             </label>
@@ -132,9 +173,13 @@
               </div>
               <div class="form-text">
                 {{
-                  __(
-                    'Uses the selected model to process image-based documents. Additional AI costs apply.',
-                  )
+                  isCustomModelProvider
+                    ? __(
+                        'Enable only if your model accepts image input, otherwise processing of images will fail.',
+                      )
+                    : __(
+                        'Uses the selected model to process image-based documents. Additional AI costs apply.',
+                      )
                 }}
               </div>
             </div>
@@ -217,7 +262,7 @@
 
             <button
               type="button"
-              class="btn btn-secondary me-2"
+              class="btn btn-outline-primary me-2"
               :disabled="!canTest || testingConnection"
               dusk="button-test-connection"
               @click="testConnection"
@@ -294,6 +339,7 @@
         provider: '',
         model: '',
         api_key: '',
+        base_url: '',
         vision_enabled: false,
       }),
       configId: null,
@@ -353,6 +399,9 @@
             : `${name} (${__('Deprecated')})`,
         }));
       },
+      isCustomModelProvider() {
+        return Boolean(this.providers[this.form.provider]?.custom_models);
+      },
       selectedProviderSupported() {
         if (!this.form.provider) {
           return true;
@@ -372,7 +421,7 @@
         );
       },
       selectedModelSupported() {
-        if (!this.form.model) {
+        if (!this.form.model || this.isCustomModelProvider) {
           return true;
         }
 
@@ -413,6 +462,7 @@
         return (
           this.form.provider &&
           this.form.model &&
+          (!this.isCustomModelProvider || this.form.base_url) &&
           (this.form.api_key || (this.hasConfig && !this.providerChanged))
         );
       },
@@ -455,6 +505,7 @@
               this.originalProvider = response.data.provider;
               this.form.provider = response.data.provider;
               this.form.model = response.data.model;
+              this.form.base_url = response.data.base_url || '';
               this.form.vision_enabled = Boolean(response.data.vision_enabled);
               this.form.api_key = ''; // Don't populate API key for security
               this.hasConfig = true;
@@ -474,11 +525,12 @@
       onProviderChange() {
         // Reset model when provider changes
         this.form.model = '';
+        this.form.base_url = '';
         this.form.vision_enabled = false;
         this.testResult = null;
       },
       onModelChange() {
-        if (!this.modelSupportsVision) {
+        if (!this.modelSupportsVision && !this.isCustomModelProvider) {
           this.form.vision_enabled = false;
         }
         this.testResult = null;
@@ -534,8 +586,15 @@
           });
       },
       testConnection() {
-        this.testingConnection = true;
         this.testResult = null;
+        this.form.errors.clear();
+
+        // The button does not submit the form, so trigger the native checks (e.g. URL format) here
+        if (!this.$refs.formElement.reportValidity()) {
+          return;
+        }
+
+        this.testingConnection = true;
 
         // A new provider cannot be expected to accept the key stored for the previous
         // one, so only fall back to the existing key when the provider hasn't changed.
@@ -546,6 +605,9 @@
           model: this.form.model,
           api_key: this.form.api_key || (useExistingKey ? '__existing__' : ''),
         };
+        if (this.isCustomModelProvider) {
+          testData.base_url = this.form.base_url;
+        }
 
         axios
           .post(this.route('api.v1.ai.config.test'), testData)
@@ -556,6 +618,11 @@
             };
           })
           .catch((error) => {
+            if (error.response?.status === 422 && error.response.data?.errors) {
+              this.form.errors.set(error.response.data.errors);
+              return;
+            }
+
             this.testResult = {
               success: false,
               message:

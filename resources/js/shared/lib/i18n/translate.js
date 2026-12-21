@@ -1,5 +1,6 @@
 /**
- * Function to translate strings using the predefined translations in the window.YAFFA.translations object.
+ * Function to translate strings using the translations in window.YAFFA.config.translations,
+ * set by the translations/<lang>.js script that master.blade.php loads before app.js.
  *
  * @param {string} key The translation key.
  * @param {Object} replace An object with key/value pairs to replace in the translation string.
@@ -8,7 +9,7 @@
  * @returns {string}
  */
 export function __(key, replace = {}) {
-  let translation = window.YAFFA.config.translations[key] || key;
+  let translation = window.YAFFA.config.translations?.[key] || key;
 
   // If the replace object is empty, return the translation as is
   if (Object.keys(replace).length === 0) {

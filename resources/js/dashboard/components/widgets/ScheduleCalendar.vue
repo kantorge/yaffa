@@ -1,31 +1,13 @@
 <template>
-  <div id="widgetScheduleCalendar" class="card mb-4">
-    <div class="card-header d-flex justify-content-between">
-      <div class="card-title">
-        {{ __('widget.scheduleCalendar.cardTitle') }}
-      </div>
-      <div>
-        <button
-          type="button"
-          class="btn-close"
-          aria-label="Close"
-          :disabled="busy"
-          @click="hide"
-        ></button>
-      </div>
-    </div>
+  <widget-card
+    id="widgetScheduleCalendar"
+    :title="__('widget.scheduleCalendar.cardTitle')"
+    :state="state"
+    :message="state === 'empty' ? __('widget.scheduleCalendar.empty') : null"
+    @close="disposeActivePopover"
+  >
     <div class="card-body">
-      <p v-if="busy" aria-hidden="true" class="placeholder-glow">
-        <span class="placeholder col-12"></span>
-      </p>
-      <p v-else-if="loadError" class="text-danger mb-0">
-        {{ __('widget.scheduleCalendar.loadError') }}
-      </p>
-      <p v-else-if="transactions.length === 0" class="text-muted mb-0">
-        {{ __('No data available') }}
-      </p>
       <FullCalendar
-        v-else
         ref="calendar"
         class="custom-calendar"
         :options="calendarOptions"
@@ -39,7 +21,7 @@
         </template>
       </FullCalendar>
     </div>
-  </div>
+  </widget-card>
 </template>
 
 <script>
@@ -55,6 +37,7 @@
     toFormattedNumber,
   } from '@/shared/lib/i18n';
   import * as toastHelpers from '@/shared/lib/toast';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
   import FullCalendar from '@fullcalendar/vue3';
   import dayGridPlugin from '@fullcalendar/daygrid';
   import frLocale from '@fullcalendar/core/locales/fr';
@@ -66,6 +49,7 @@
   export default {
     components: {
       FullCalendar,
+      WidgetCard,
     },
 
     props: {
@@ -81,8 +65,10 @@
 
     data() {
       return {
-        busy: false,
-        loadError: false,
+        // State of WidgetCard
+        state: 'loading',
+        refreshing: false,
+        latestRequestId: 0,
         transactions: [],
         minDate: null,
         maxDate: null,
@@ -91,7 +77,6 @@
         popoverHideTimer: null,
         popoverHideDelayMs: 1500,
         skipInstanceBusy: false,
-        visiblePage: null,
       };
     },
 
@@ -139,7 +124,8 @@
           },
           firstDay: 1,
           height: 'auto',
-          fixedWeekCount: false,
+          // Always six weeks, so the height does not change with the month
+          fixedWeekCount: true,
           dayMaxEvents: false,
           dayHeaderFormat: { weekday: 'short' },
           locale: this.language,
@@ -302,7 +288,7 @@
       schedulePopoverHide() {
         this.clearPopoverHideTimer();
         this.popoverHideTimer = setTimeout(() => {
-          this.hideActivePopover();
+          this.disposeActivePopover();
         }, this.popoverHideDelayMs);
       },
       detachPopoverListeners() {
@@ -317,24 +303,9 @@
         tip.removeEventListener('focusin', this.clearPopoverHideTimer);
         tip.removeEventListener('focusout', this.schedulePopoverHide);
       },
-      hideActivePopover() {
-        this.clearPopoverHideTimer();
-
-        if (!this.activePopover) {
-          return;
-        }
-
-        this.detachPopoverListeners();
-        this.activePopover.hide();
-      },
-      // Deliberately does not call hideActivePopover()/hide() first: Bootstrap's
-      // hide() is animated and defers a callback via _queueCallback until the CSS
-      // transition ends. dispose() (BaseComponent.dispose()) nulls every own
-      // property on the instance immediately, including _activeTrigger - if that
-      // deferred hide() callback then fires on the disposed instance, it throws
-      // inside _isWithActiveTrigger() ("Cannot convert undefined or null to
-      // object"). dispose() alone already removes the tip from the DOM, so the
-      // animated hide is unnecessary here.
+      // The only way the popover is closed. Bootstrap's hide() is not used, because it is
+      // animated: its deferred callback throws if the instance is disposed in the meantime (e.g.
+      // when the list is reloaded right after skipping an instance).
       disposeActivePopover() {
         this.clearPopoverHideTimer();
 
@@ -348,7 +319,8 @@
         this.activePopoverTrigger = null;
       },
       showPopover(triggerElement, transaction) {
-        if (!triggerElement || !transaction) {
+        // While the list is reloading, the items on screen can be outdated (e.g. just skipped)
+        if (!triggerElement || !transaction || this.refreshing) {
           return;
         }
 
@@ -385,6 +357,10 @@
             trigger: 'manual',
           });
           this.activePopoverTrigger = triggerElement;
+        } else if (this.getPopoverTipElement()?.classList.contains('show')) {
+          // Already open: hover, focus and click all end up here, and a repeated show() makes
+          // Bootstrap close the popover.
+          return;
         }
 
         this.activePopover.show();
@@ -481,7 +457,7 @@
 
           toastHelpers.showSuccessToast(this.__('Schedule instance skipped.'));
 
-          this.hideActivePopover();
+          this.disposeActivePopover();
           await this.loadTransactions();
         } catch (error) {
           toastHelpers.showErrorToast(
@@ -518,7 +494,7 @@
         });
         window.dispatchEvent(event);
 
-        this.hideActivePopover();
+        this.disposeActivePopover();
       },
       onPopoverActionClick(event) {
         if (!(event.target instanceof Element)) {
@@ -541,7 +517,7 @@
         const action = button.dataset.scheduleCalendarAction;
 
         if (action === 'close') {
-          this.hideActivePopover();
+          this.disposeActivePopover();
           return;
         }
 
@@ -560,42 +536,10 @@
           this.enterInstance(transactionId);
         }
       },
-      // Fires on initial render and whenever the visible range changes
-      // (navigation, or a reactive option update such as a new validRange) -
-      // covers both the old @transition-start (popover cleanup) and
-      // @update:pages (visible-page tracking) handlers.
-      onDatesSet(dateInfo) {
+      // Fires on initial render and whenever the visible range changes (navigation, or a
+      // reactive option update such as a new validRange)
+      onDatesSet() {
         this.disposeActivePopover();
-
-        const anchor = dateInfo?.view?.currentStart;
-        if (!anchor) {
-          return;
-        }
-
-        this.visiblePage = {
-          month: anchor.getMonth() + 1,
-          year: anchor.getFullYear(),
-        };
-      },
-      async restoreVisiblePage() {
-        if (!this.visiblePage) {
-          return;
-        }
-
-        await this.$nextTick();
-
-        const api = this.$refs.calendar?.getApi?.();
-        if (!api) {
-          return;
-        }
-
-        try {
-          api.gotoDate(
-            new Date(this.visiblePage.year, this.visiblePage.month - 1, 1),
-          );
-        } catch (_error) {
-          // Ignore failed page restoration when the requested page is no longer valid.
-        }
       },
       updateCalendarRange() {
         if (this.transactions.length > 1) {
@@ -628,21 +572,27 @@
           return;
         }
 
-        const date = this.visiblePage
-          ? new Date(this.visiblePage.year, this.visiblePage.month - 1, 1)
-          : new Date();
+        const date = new Date();
         this.minDate = new Date(date.getFullYear(), date.getMonth(), 1);
         this.maxDate = new Date(date.getFullYear(), date.getMonth() + 1, 0);
       },
+      // Also used to refresh the list after a change. The calendar stays mounted meanwhile (no
+      // `loading` state), because that is what keeps it on the month the user is looking at.
       async loadTransactions() {
-        this.busy = true;
-        this.loadError = false;
+        this.refreshing = true;
         this.disposeActivePopover();
+
+        // Only the latest request counts, as reloads can overlap and answers can arrive out of order
+        const requestId = ++this.latestRequestId;
 
         try {
           const response = await axios.get(
             '/api/v1/transactions/scheduled-items?type=schedule&includeItemDetails=0',
           );
+
+          if (requestId !== this.latestRequestId) {
+            return;
+          }
 
           this.transactions = response.data.transactions
             .filter(
@@ -659,16 +609,15 @@
             });
 
           this.updateCalendarRange();
-          await this.restoreVisiblePage();
-        } catch (error) {
-          this.loadError = true;
-          toastHelpers.showErrorToast(
-            error?.response?.data?.message ||
-              error?.message ||
-              this.__('widget.scheduleCalendar.loadError'),
-          );
+          this.state = this.transactions.length ? 'ready' : 'empty';
+        } catch (_error) {
+          if (requestId === this.latestRequestId) {
+            this.state = 'error';
+          }
         } finally {
-          this.busy = false;
+          if (requestId === this.latestRequestId) {
+            this.refreshing = false;
+          }
         }
       },
       handleTransactionCreated() {
@@ -676,10 +625,6 @@
       },
       __,
       toFormattedCurrency,
-      hide() {
-        this.disposeActivePopover();
-        $('#widgetScheduleCalendar').hide();
-      },
     },
   };
 </script>

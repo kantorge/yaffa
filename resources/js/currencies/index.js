@@ -144,11 +144,14 @@ const table = $(dataTableSelector).DataTable({
               __('Rates') +
               '"><i class="fa-solid fa-fw fa-chart-line"></i></a> ' +
               genericDataTablesActionButton(data, 'delete') +
-              '<a href="' +
+              // A form, as changing the base currency must not be a GET request
+              '<form method="POST" class="d-inline" action="' +
               window.route('currencies.setDefault', data) +
-              '" class="btn btn-xs btn-primary data-set-default" title="' +
+              '"><input type="hidden" name="_token" value="' +
+              window.csrfToken +
+              '"><button type="submit" class="btn btn-xs btn-primary data-set-default" title="' +
               __('Set as default') +
-              '"><i class="fa-solid fa-fw fa-building-columns"></i></a>'
+              '"><i class="fa-solid fa-fw fa-building-columns"></i></button></form>'
             : '')
         );
       },
@@ -204,14 +207,19 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
 });
 
 // Create a confirmation dialog for the "Set as default" button
-$(dataTableSelector).on('click', 'a.data-set-default', function (event) {
-  event.preventDefault();
-  const url = $(this).attr('href');
-  confirmAction(
-    __('Are you sure you want to set this currency as the default one?'),
-  ).then((result) => {
-    if (result.isConfirmed) {
-      window.location.href = url;
-    }
-  });
-});
+$(dataTableSelector).on(
+  'submit',
+  'form:has(.data-set-default)',
+  function (event) {
+    event.preventDefault();
+    const form = this;
+    confirmAction(
+      __('Are you sure you want to set this currency as the default one?'),
+    ).then((result) => {
+      if (result.isConfirmed) {
+        // Native submit() skips the submit event, so this handler doesn't loop
+        form.submit();
+      }
+    });
+  },
+);

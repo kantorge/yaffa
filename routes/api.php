@@ -409,9 +409,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::patch('/users/me/password', [UserApiController::class, 'changePassword'])
         ->name('users.me.password');
     Route::get('/users/me/preferences/{key}', [UserApiController::class, 'getPreference'])
+        ->where('key', '[A-Za-z0-9_-]{1,100}')
         ->name('users.me.preferences.get');
     Route::put('/users/me/preferences/{key}', [UserApiController::class, 'setPreference'])
+        ->where('key', '[A-Za-z0-9_-]{1,100}')
         ->name('users.me.preferences.set');
+    Route::put('/users/me/dashboard-layout', [UserApiController::class, 'updateDashboardLayout'])
+        ->name('users.me.dashboard-layout');
 
     // Combined at-a-glance data for the mobile app
     Route::get('/summary', [SummaryApiController::class, 'show'])

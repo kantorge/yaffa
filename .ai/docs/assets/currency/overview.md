@@ -64,7 +64,7 @@ The currency index page is not just a static settings list: it also surfaces the
 ### User-provided
 
 - **Name**: required; unique per user
-- **ISO code**: required 3-character code; normalized to uppercase; unique per user
+- **ISO code**: required, exactly 3 letters (A–Z); normalized to uppercase; unique per user. Letters only, because amounts are formatted with `Intl.NumberFormat`, which rejects other codes. Amounts of a code saved before this rule are shown as a number followed by the code
 - **Automatic update**: boolean flag controlling whether related exchange rates should be refreshed automatically
 
 ### System-provided

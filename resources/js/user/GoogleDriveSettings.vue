@@ -621,7 +621,7 @@
 
             <button
               type="button"
-              class="btn btn-secondary me-2"
+              class="btn btn-outline-primary me-2"
               :disabled="!canTest || testingConnection"
               dusk="button-test-google-drive"
               @click="testConnection"

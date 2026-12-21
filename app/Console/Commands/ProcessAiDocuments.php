@@ -22,9 +22,10 @@ class ProcessAiDocuments extends Command
     {
         $limit = (int) $this->option('limit');
 
-        // Get candidate documents ready for processing
+        // Documents of users with AI turned off stay queued, so they must not use up the limit of every run
         $documentIds = AiDocument::query()
             ->where('status', AiDocumentStatus::ReadyForProcessing->value)
+            ->whereHas('user.aiUserSettings', fn ($settings) => $settings->where('ai_enabled', true))
             ->orderBy('created_at')
             ->limit($limit)
             ->pluck('id');

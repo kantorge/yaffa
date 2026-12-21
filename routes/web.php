@@ -7,6 +7,7 @@ use App\Http\Controllers\AiHintController;
 use App\Http\Controllers\CategoryLearningController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CurrencyRateController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AiDocumentController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\InflationRateController;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 /*********************
  * Generic routes
  ********************/
-Route::view('/', 'pages.dashboard')->middleware(['auth', 'verified'])->name('home');
+Route::get('/', DashboardController::class)->name('home');
 Route::view('/terms', 'pages.sandbox-terms')->name('terms');
 
 /*********************
@@ -70,7 +71,7 @@ Route::get('/ai-hints', [AiHintController::class, 'index'])
  * Currency and currency rate related routes
  ********************/
 Route::resource('currencies', CurrencyController::class)->except(['show', 'destroy']);
-Route::get('currencies/{currency}/setDefault', [CurrencyController::class, 'setDefault'])
+Route::post('currencies/{currency}/setDefault', [CurrencyController::class, 'setDefault'])
     ->name('currencies.setDefault');
 
 Route::get('/currencyrates/{from}/{to}', [CurrencyRateController::class, 'index'])
