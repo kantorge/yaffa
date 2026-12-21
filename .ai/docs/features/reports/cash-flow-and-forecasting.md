@@ -105,6 +105,7 @@ It is especially relevant when the user wants to:
 - Users may briefly see a waiting state while background calculations complete.
 - This view is best for trend analysis, not for explaining every individual transaction.
 - Multi-currency comparison depends on available rate data and is therefore interpretive rather than exact accounting precision.
+- Known limitation: with forecast on, the current month's budgets are counted in full, even where part of them is already recorded as fact. This month's predicted cash is therefore too low. The planned fix, and the per-account cash plan that must stay consistent with this report, are in `.ai/docs/specifications/cash-plan/specification.md`.
 
 ## Dependencies
 

@@ -1,0 +1,248 @@
+# Cash plan — specification
+
+Pre-implementation design. Nothing here is built yet. When the feature is built, the as-built docs go in `.ai/docs/features/cash-plan/` and take precedence where they differ from this spec. Reviewed against `develop` at `d3c1f344`.
+
+## Context and goal
+
+YAFFA now has the inputs a forecast needs. AI documents record most transactions automatically. Budgets and schedules share the RRULE model. The budget check (`BudgetSuggestionService`) keeps budget amounts calibrated. The missing piece is the question all of this is meant to answer:
+
+> Per account, for the coming months: how much comes in, how much goes out, and therefore how much has to be topped up (**gap**) or can be moved out and invested (**safe to invest**)?
+
+The cash plan is a new report page that answers it. Each account can also get a stored **min/max balance band**: the minimum is a buffer to keep, and the maximum is the level above which money is idle. The tool proposes the band from history, as the budget check proposes budget amounts, and the user accepts or edits it.
+
+- **Goal:** a per-account monthly forecast split into income, expense, investment and transfers, with a projected balance, a gap or safe-to-invest verdict, and a band.
+- **Goal:** the new report **never contradicts the cash flow report**. Every figure that both reports show is equal, or the difference appears as its own named line.
+- **Non-goal:** moving money automatically, or creating transfer schedules. The user decides and records.
+- **Non-goal:** scenarios (see `budget-schedule-redesign/future-directions.md`), and forecasting investment prices or exchange rates.
+- **Non-goal:** storing forecasts. Only the band is stored.
+
+## Decisions
+
+1. **Budgets without an account are split across accounts by historical share**, at read time, **in the cash plan only**. The cash flow report's account filter is unchanged.
+2. **In the current month, a budget counts only its unspent part, in both reports.** This fixes a current overstatement in the cash flow forecast (see "Shared layer A").
+3. **The band is a stored min/max balance per account**, proposed from history and accepted or edited by the user.
+4. **The first version is a report page.** A dashboard widget comes later and reuses the same endpoint.
+
+## Starting point: the cash flow report
+
+`ReportApiController::getCashflowData()` (frontend `resources/js/reports/cashflow.js`) reads `account_monthly_summaries`:
+
+- Rows of type `account_balance` / `fact` are the recorded monthly net change per account, including the opening balance. Their running total is the **historical cash**.
+- With forecast on, it also reads `forecast` rows (scheduled transactions from `next_date`, per account) and `budget` rows (active budgets from the start of the current month, per account or in a `NULL`-account bucket). The running total is then the **predicted end-of-month cash**.
+- Each row is converted to the base currency with the rate for its month (`getLatestRateFromMap()`) and summed per month, and the running total is built from those sums.
+
+What it can't do for the cash plan:
+
+- Forecast rows are net amounts with transfers mixed in, so income, expense and transfers can't be separated.
+- Budgets without an account sit in the `NULL` bucket, so a single-account view leaves out most spending.
+- `getAccountBalanceBudgetData()` counts the **current month's budget in full**, even though part of it has already been recorded as `fact`. That spending is therefore counted twice, and this month's predicted cash is too low.
+
+## Consistency contract
+
+| Figure | Cash flow | Cash plan | Relation |
+|---|---|---|---|
+| Household end-of-month cash, any month | running total, all accounts, base currency | `total.months[].balance_end` | **identical**: same rows, same service, same conversion |
+| Household monthly change | `account_balance` | `total.months[].net` | **identical** |
+| One account's monthly change | `account_balance` filtered to that account, in base currency | `net − allocated` in the account's currency | **identical before conversion**. The plan also gives the base-currency value, converted the same way |
+| One account's balance | running total, filtered to that account | `balance_end − cumulative allocated` | **identical**. The allocated share is its own line |
+| Budgets without an account | in the total, absent from single-account views | allocated to accounts, the rest in "Not assigned" | Σ allocated + not assigned = cash flow's `NULL`-account rows, **exactly** |
+
+The `total` block is built from the cash flow rows directly. It is never the sum of converted per-account figures, which could round or convert differently.
+
+Deliberate, explained differences:
+
+- **Allocated budgets per account** (decision 1). They are a separate line, with the tooltip: "Not in the cash flow report for this account: it is a share of budgets without an account."
+- **Currency.** Per-account figures are in the account's currency. Base-currency figures use cash flow's per-month conversion, so they can differ from the dashboard "Account balance" widget, which uses balance × latest rate. That difference already exists between cash flow and the widget. Document it; don't add a third conversion method.
+- **Terminology.** The dashboard widget "Free cash on investment accounts" means cash sitting on investment accounts. The cash plan says **"Safe to invest"** for the surplus and **"Gap"** for the shortfall, so "free cash" doesn't mean two different things.
+
+## Shared layer
+
+Each piece below has a single home, used by both reports.
+
+### A. Budget projection: `BudgetService::monthlyAmounts()`
+
+Move the inner loop of `CalculateAccountMonthlySummary::getAccountBalanceBudgetData()` into
+`BudgetService::monthlyAmounts(Budget $budget, Carbon $from, Carbon $to): array<'Y-m-01', BigDecimal>`:
+
+- signed by `transaction_type->amountMultiplier()`
+- inflation compounded with `InflationCalculator::applyAnnualRate()`
+- occurrences from `projectOccurrences()` (so through `RecurrenceRuleService`, as CLAUDE.md requires)
+- **current-month remainder (new):** for the current month, the amount is `max(0, |budget| − |actual so far|)`, with the budget's sign. Actual so far is the recorded standard transactions of the current month in the budget's category scope (the same scope the budget report uses for that row; confirm whether descendants count when building it):
+  - on the budget's account, for a row with an account;
+  - on any account, for a row without one.
+
+  If one category has both kinds of row, the row with an account uses up its own account's actuals first, and the row without one gets what is left. No actual is subtracted twice. If several rows of the same kind fall in the same month, they use up the actuals in a fixed order (by start date, then id).
+
+The job keeps summing `monthlyAmounts()` per bucket. The cash plan calls the same method for each budget without an account, per category, before allocating. By construction, the per-category amounts add up to the job's `NULL`-bucket rows.
+
+**Freshness.** Today the budget task runs only when a budget changes and on the daily cron. Once the remainder depends on actuals, `TransactionService` (next to its `account_balance-fact` dispatch) also dispatches `account_balance-budget` for the transaction's accounts and for the `NULL` bucket whenever a non-schedule standard transaction dated in the current month is created, updated or deleted. In forecast mode, the busy check of cash flow and of the cash plan already waits for every task.
+
+This **changes the cash flow forecast for the current month on purpose**. Update its tests deliberately, and add an entry to `UPGRADE.md`.
+
+### B. Flow split: `account_monthly_summaries.flow`
+
+New nullable column `flow`: `income`, `expense`, `transfer` or `investment`. It is `NULL` for `fact` rows and for `investment_value` rows.
+
+- `getAccountBalanceForecastData()` writes one row per flow instead of one net row. Standard transfers (`transaction_type`) become `transfer`, other standard schedules become `income` or `expense` by direction, and investment schedules (`cashflow_value`) become `investment`.
+- The budget task writes `income` or `expense` by the budget's sign.
+
+Cash flow keeps summing every row, so its numbers don't change. The existing indexes don't contain `flow`, so cash flow's aggregation is unaffected, and the cash plan groups by it. Use one migration with a reversible `down()`. Rebuild the summaries with the existing `CalculateAccountMonthlySummaries` command and add a note to `UPGRADE.md`.
+
+Fact rows are not split in v1. The cash plan shows recorded transactions as one **Recorded** line.
+
+### C. Read path: `CashflowService`
+
+New `app/Services/CashflowService.php`. It receives, unchanged, the summary query, the `COALESCE(accounts.currency_id, base)` handling, the per-month conversion with `getLatestRateFromMap()`, the missing/stale/suspicious-rate flags and the running total from `getCashflowData()`:
+
+```
+monthlyRows(User $user, ?int $accountEntityId, bool $withForecast, bool $byAccountAndFlow = false)
+```
+
+- `getCashflowData()` becomes: validate → busy check → `CashflowService` → the same response.
+- The cash plan calls it with `$byAccountAndFlow = true` and gets rows per account, data type and flow, each with its amount in the account's currency and in the base currency.
+
+Conversion and running totals then exist exactly once.
+
+## Cash plan computation
+
+New `app/Services/CashPlanService.php`, `run(User $user, int $months): array`. It is read-only and returns plain arrays, in the same contract style as `BudgetSuggestionService`.
+
+**Horizon:** from the current month, `months` months long (default 12, at most 24), cut at `users.end_date`.
+
+**Accounts:** active accounts (`AccountEntity` of type account). Cash only; investment value is not included.
+
+Per account A and month m, in A's currency:
+
+| Line | Source |
+|---|---|
+| `recorded` | `fact` rows: what has been recorded this month so far, and recorded transactions dated in the future |
+| `income`, `expense`, `investment` | `forecast` and A's own `budget` rows, by `flow` |
+| `transfers` | `forecast` rows with `flow = transfer` (signed: in > 0, out < 0) |
+| `allocated` | Σ over categories c of `share(c, A) × monthlyAmounts(budgets of c without an account)`, converted from base currency into A's currency with the latest rate |
+| `net_operating` | `income + expense + investment + allocated`: planned flows before transfers, i.e. what the account needs or produces by itself |
+| `net` | `recorded + net_operating + transfers` |
+| `balance_end` | A's running total over all its rows up to m, as in cash flow, + cumulative `allocated` |
+
+**Allocation share** `share(c, A)`: A's part of the absolute actuals of category c (and its descendants) in the last 12 complete months, among active accounts only. Budgets with negative and positive amounts use the same rule. Income without an account is allocated to the accounts where it was received. A category with no actuals on active accounts in the window goes to the **Not assigned** row. Every share is returned in `allocation[]`, so the user can always see the split.
+
+**Busy:** while any summary task is running, the endpoint returns the same `busy` response as cash flow in forecast mode (`AccountMonthlySummary::isCalculationInProgress`).
+
+**Missing rates:** handled as in cash flow (missing rate counts as 1, and the currency is listed in `currencies_without_rates`).
+
+## Band and verdict
+
+Per account. `min` is the buffer to keep; `max` is the level above which money is idle. Both are in the account's currency.
+
+- **Low point:** the lowest `balance_end` over the horizon, and its month.
+- **`gap`:** low point < `min`. The amount is `min − low point`, needed by the month of the low point ("top up 450 by March").
+- **`safe_to_invest`:** low point ≥ `min`. The amount is `low point − min`: what can leave the account today without the forecast ever going below the buffer. The account is also marked **idle** when its current balance > `max`.
+- **`no_band`:** no band stored. The proposal is shown instead, and the verdict is computed against the proposal and marked as provisional.
+
+### Band proposal
+
+Computed on every run and never stored automatically. Tolerances and the window go in `config('yaffa.cash_plan')`, mirroring `config('yaffa.budget_suggestions')`.
+
+- **`proposed_min`** = P90 of the monthly **intra-month drawdown** over the last 12 complete months. The drawdown is the balance at the start of the month minus the lowest daily running balance in that month. It is the amount an account needs at the start of the month so that timing (rent on the 1st, salary on the 10th) never takes it below zero. It comes from one per-account daily query of recorded transactions. No other report shows this figure, so it can't conflict with one.
+- **`proposed_max`** = `proposed_min` + the median monthly outflow over the same window.
+- **`outdated`:** a band is stored and differs from the proposal by more than the tolerance. The UI shows "Band looks outdated" next to the proposed values.
+- An account with fewer complete months of history than configured gets no proposal (`null`), with a reason.
+
+### Storage
+
+Nullable `cash_band_min` / `cash_band_max` on `accounts`. They are cast with `MoneyCast` in the account's currency (as `opening_balance` is), added to `Account`'s `#[Fillable]`, and set in one migration with a reversible `down()`. Both are serialized as decimal strings: add them to `UPGRADE.md`'s "API Response Precision" entry.
+
+## API
+
+### `GET /api/v1/reports/cash-plan`
+
+`ReportApiController::cashPlan()`, validated by `App\Http\Requests\API\CashPlanRequest` (`months`: integer 1–24, default 12), `abilities:read` in the controller's `middleware()`. Without a base currency the request gets a 422, as the budget check does. Like the budget check's hand-built payload, amounts are JSON numbers rounded to 2 decimals, not Eloquent decimal strings.
+
+```jsonc
+{
+  "run": { "computed_at": "…", "horizon": { "from": "2026-12-01", "to": "2027-11-01" },
+           "base_currency": { "id": 1, "iso_code": "EUR" }, "currencies_without_rates": [] },
+  "accounts": [{
+    "id": 12, "name": "Current account", "currency": { "id": 1, "iso_code": "EUR" },
+    "current_balance": 2140.5,
+    "months": [{ "month": "2026-12-01", "recorded": -830.0, "income": 2900.0, "expense": -1450.0,
+                 "investment": 0.0, "allocated": -610.0, "transfers": -500.0,
+                 "net_operating": 840.0, "net": -490.0, "balance_end": 1650.5, "net_base": -490.0 }],
+    "band": { "min": 800.0, "max": 3000.0, "proposed_min": 950.0, "proposed_max": 3100.0,
+              "outdated": false, "proposal_reason": null },
+    "verdict": { "type": "safe_to_invest", "amount": 420.0, "month": "2027-03-01",
+                 "idle": false, "provisional": false }
+  }],
+  "not_assigned": { "months": [{ "month": "2026-12-01", "amount": -40.0 }] },
+  "allocation": [{ "category_id": 5, "category_name": "Groceries", "account_id": 12, "share": 0.7 }],
+  "total": { "months": [{ "month": "2026-12-01", "net": -1210.0, "balance_end": 18400.0 }],
+             "safe_to_invest": 2600.0, "gap": 450.0 }
+}
+```
+
+### `PATCH /api/v1/accounts/{accountEntity}/cash-band`
+
+`AccountApiController::patchCashBand()`, validated by `App\Http\Requests\API\CashBandRequest` (`min`, `max`: nullable numbers ≥ 0, `min ≤ max`), authorized through the account policy, `abilities:write`. Sending both as `null` clears the band.
+
+Each new action gets one deny case and one allow case in `tests/Feature/API/ApiAbilityEnforcementTest.php`.
+
+## Report page
+
+- Route `reports.cash-plan` in `routes/web.php`, **with the matching `Breadcrumbs::for()` in `routes/breadcrumbs.php`**. `ReportController::cashPlan()`, a Blade view, and an entry in the Reports menu.
+- A Vue island (Options API): `resources/js/reports/cashplan.js` + `components/CashPlan.vue`.
+  - **Totals:** safe to invest, gap, and the number of accounts outside their band.
+  - **Per-account table:** current balance, band, verdict. It expands to monthly rows: recorded, income, expense, investment, allocated (marked "not in cash flow"), transfers, net, balance.
+  - **Balance chart** per account with the band shaded. It reuses the lazy amCharts setup of `cashflow.js`.
+  - **Band editor:** "Use proposal", edit, clear. Saving sends the PATCH.
+  - **Allocation disclosure:** the category → account shares.
+  - **"Open in cash flow"** link for the same account (or all accounts) with forecast on, so any figure can be checked against the other report in one click.
+- Formatting only through `resources/js/shared/lib/i18n/format.js`; busy polling through `resources/js/shared/lib/busyPoll`.
+- New strings in `lang/en.json`, with raw translations in the other language files.
+
+## Order of work
+
+1. This specification.
+2. Pin the cash flow response in `tests/Feature/API/ReportApiCashflowTest.php` (add a forecast case if one is missing), then extract `CashflowService`. **No change in behavior.**
+3. `flow` column + per-flow rows in the summary job. **Cash flow numbers unchanged.**
+4. `BudgetService::monthlyAmounts()` with the current-month remainder, plus the `TransactionService` dispatch. **Intended cash flow change.** Update its tests deliberately and add an `UPGRADE.md` entry.
+5. `CashPlanService` + `GET` endpoint.
+6. Band storage + `PATCH` endpoint.
+7. Report page.
+8. Feature docs (`.ai/docs/features/cash-plan/`), and updates to `reports/cash-flow-and-forecasting.md` and `assets/budget/budget.md`. Translations.
+
+Each step can be merged on its own. Steps 2 and 3 are pure refactors guarded by the pinned cash flow output.
+
+## Verification
+
+- **Consistency** (`tests/Feature/CashPlanConsistencyTest.php`, Pest). Synthetic data: two accounts, one in another currency; schedules including a transfer and an investment purchase; budgets with and without an account; spending already recorded in the current month. Checks:
+  - for every month, plan `total.net` / `total.balance_end` equal cash flow `account_balance` / `account_balance_running_total`;
+  - per account, `net − allocated` equals the cash flow figure filtered to that account, before conversion;
+  - Σ allocated + not assigned equals the `NULL`-bucket budget rows.
+- **`monthlyAmounts()`:**
+  - current-month remainder;
+  - a row with an account uses up its own actuals before a row without one;
+  - an overspent budget gives 0, never a reversed sign;
+  - months outside the current one are unchanged.
+- **Flow split:** the per-flow rows add up to the previous net rows.
+- **`CashPlanService`:**
+  - allocation shares;
+  - a category without history goes to "Not assigned";
+  - inactive accounts are excluded from shares;
+  - gap and safe-to-invest verdicts;
+  - drawdown proposal and the case with too little history;
+  - busy response;
+  - the GET writes nothing.
+- **PATCH:** validation (min ≤ max, ≥ 0, clearing); someone else's account is refused; `ApiAbilityEnforcementTest` rows.
+- **Manual:** rebuild the summaries, then open the cash plan and the cash flow report (forecast on) side by side. The totals match month by month, and one account matches once its allocated line is taken out.
+
+## Deferred
+
+- A dashboard widget ("this month: safe to invest / gap", per account), using the same endpoint.
+- An artisan command and an MCP read tool, as for the budget check.
+- Splitting `fact` rows by flow (history in income/expense form).
+- Notifications when an account is projected to go below its band.
+- Scenarios.
+
+## Open questions
+
+- Should the budget remainder include the actuals of descendant categories? Follow the budget report's category scope; confirm in step 4.
+- Should allocation shares be weighted towards recent months? v1: a plain 12-month share.
