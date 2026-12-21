@@ -73,6 +73,13 @@ The default dashboard contains seven widgets, which users can remove, add back, 
 - Featured transaction templates (see [templates](../fast-transaction-entry/templates.md))
 - AI documents summary (a setup message without an AI provider)
 
+More can be added from the gallery (see [more widgets](additional-widgets.md)):
+
+- This month: income, expenses, result and budget
+- Investment portfolio: a list of the investments, and a separate widget with the total and a pie chart (add both to see both)
+- Portfolio by investment group, and by account (pie charts)
+- Free cash on investment accounts
+
 ## Technical Description
 
 - The dashboard is the authenticated home route of the application.

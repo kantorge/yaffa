@@ -109,13 +109,49 @@ export function toFormattedCurrency(
       ? STORAGE_SCALE.PRICE
       : (currencySettings.generic_decimal_precision ?? undefined);
 
-  return getCachedNumberFormatter(locale, {
-    style: 'currency',
-    currency: currencySettings.iso_code,
-    currencyDisplay: 'narrowSymbol',
+  const options = {
     minimumFractionDigits: minDigits,
     maximumFractionDigits: maxDigits,
-  }).format(input);
+  };
+
+  try {
+    return getCachedNumberFormatter(locale, {
+      style: 'currency',
+      currency: currencySettings.iso_code,
+      currencyDisplay: 'narrowSymbol',
+      ...options,
+    }).format(input);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+
+    // A code that Intl does not accept, saved before the ISO code was validated
+    return `${getCachedNumberFormatter(locale, options).format(input)} ${currencySettings.iso_code}`;
+  }
+}
+
+/**
+ * Decimal places that amounts of a currency are shown with: its own setting, or the default of the currency.
+ *
+ * @param {Object} currency With iso_code and generic_decimal_precision
+ * @param {string} locale
+ * @returns {number}
+ */
+export function getCurrencyDecimals(currency, locale) {
+  if (currency.generic_decimal_precision != null) {
+    return currency.generic_decimal_precision;
+  }
+
+  try {
+    return getCachedNumberFormatter(locale, {
+      style: 'currency',
+      currency: currency.iso_code,
+    }).resolvedOptions().maximumFractionDigits;
+  } catch {
+    // A code that Intl does not accept: toFormattedCurrency() shows it as a decimal, with at most 3 digits
+    return 3;
+  }
 }
 
 /**

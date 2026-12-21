@@ -661,6 +661,7 @@
   } from '@/shared/lib/helpers';
   import {
     __,
+    getCurrencyDecimals,
     getCurrencySymbol,
     toFormattedCurrency,
   } from '@/shared/lib/i18n';
@@ -966,13 +967,7 @@
           return 2;
         }
 
-        return (
-          currency.generic_decimal_precision ??
-          new Intl.NumberFormat(this.locale, {
-            style: 'currency',
-            currency: currency.iso_code,
-          }).resolvedOptions().maximumFractionDigits
-        );
+        return getCurrencyDecimals(currency, this.locale);
       },
 
       ammountFromCurrencyLabel() {

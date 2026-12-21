@@ -1,6 +1,6 @@
 # Customizable Dashboard Specification
 
-Status: PR 1 (unify widgets) and PR 2 (customization) implemented; PR 3 planned. Uses [gridstack.js](https://github.com/gridstack/gridstack.js) (checked against 14.1.1).
+Status: implemented (PR 1: unify widgets, PR 2: customization, PR 3: new widgets). Uses [gridstack.js](https://github.com/gridstack/gridstack.js) (checked against 14.1.1).
 As-built docs of the current dashboard: `.ai/docs/features/dashboard/`.
 
 ## Context
@@ -130,10 +130,12 @@ Replace each widget's card markup and drop `mb-4` (the grid provides spacing; st
 | Widget | Data | Notes |
 |---|---|---|
 | Investment portfolio | `investments.summary` | Held investments, value in base currency, share of total, link to each |
-| Free cash on investment accounts | `accounts.balance` | Active accounts with `investments != 0`, showing `cash`; total in the top row; `pollUntilReady` as in `AccountBalance` |
+| Free cash on investment accounts | `accounts.balance` | Active accounts with `investments != 0` and `cash` above zero (rounded in the account's currency), showing `cash`; total in the top row; `pollUntilReady` as in `AccountBalance` |
+| Investment portfolio chart | `investments.summary` | Total and pie chart of the investments, details in the tooltip |
+| Portfolio by investment group / by account | `investments.summary` | Total and pie chart. By account splits the value of each investment over the accounts with a positive quantity in `holdings` |
 | This month | `summary` | Income, expense, result, budgeted vs spent. Handle `busy` and the 422 codes for missing base currency or rate. Hide the budget part when nothing is budgeted |
 
-**Investment portfolio needs a small API addition.** The endpoint returns price and quantity in each investment's own currency, so shares can't be added up. Add a `value_base` decimal string in `InvestmentApiController::summary`, using `allCurrencyRatesByMonth()` / `getLatestRateFromMap()` from `CurrencyTrait`. It is `null` when a price or rate is missing; the widget lists those rows but leaves them out of the total, with a warning.
+**Investment portfolio needs a small API addition.** The endpoint returns price and quantity in each investment's own currency, so shares can't be added up. Add a `value_base` decimal string in `InvestmentService::addHoldingValues()`, using `allCurrencyRatesByMonth()` / `getLatestRateFromMap()` from `CurrencyTrait`. It is `null` when a price or rate is missing; the widget lists those rows but leaves them out of the total, with a warning.
 
 Later ideas: net worth trend, budgets close to their limit, stale investment prices, recent transactions, top payees.
 
@@ -141,7 +143,7 @@ Later ideas: net worth trend, budgets close to their limit, stale investment pri
 
 1. **Unify widgets**: `WidgetCard`, seven widgets migrated, same layout as today.
 2. **Customization**: `gridstack` dependency, backend, grid, phone view, edit mode, gallery, "new" marks.
-3. **New widgets**: three widgets and `value_base`.
+3. **New widgets**: six widgets (this month, investment portfolio list and chart, portfolio by group and by account, free cash), `value_base` and `holdings` on `investments.summary`, letters-only currency ISO codes.
 
 Each PR adds strings to all four `lang/*.json` files and rebuilds assets. PR 2 also updates `.ai/docs/features/dashboard/overview.md` (already missing the AI documents and templates widgets) and the API permissions doc.
 

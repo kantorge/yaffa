@@ -305,3 +305,23 @@ it('does not change the height of the waterfall in a month without data', functi
 
     expect($page->script("() => {$card}.offsetHeight"))->toBe($emptyHeight);
 })->group('extended');
+
+it('marks new widgets until the gallery was opened once', function () {
+    $dot = '[data-testid="dashboard-customize"] .dashboard-new-dot';
+
+    $page = visit(route('home'));
+    ($this->startEditing)($page);
+    $page->click('[data-testid="dashboard-add-widget"]');
+    $this->waitUntil($page, "document.querySelector('#widgetGallery.show')");
+    $page->assertScript("[...document.querySelectorAll('#widgetGallery li:has(.badge)')].map((item) => item.dataset.galleryWidget)", ['currentMonth', 'investmentPortfolio', 'investmentPortfolioChart', 'portfolioByGroup', 'portfolioByAccount', 'freeCash']);
+
+    $page->click('#widgetGallery .modal-header .btn-close');
+    $this->waitUntil($page, "!document.querySelector('.modal-backdrop')");
+    $page->click('[data-testid="dashboard-cancel"]');
+    $this->waitUntil($page, "document.querySelector('[data-testid=\"dashboard-customize\"]')");
+    $page->assertNotPresent($dot);
+
+    $page = visit(route('home'));
+    $this->waitUntil($page, "document.querySelector('[data-testid=\"dashboard-customize\"]')");
+    $page->assertNotPresent($dot)->assertNoJavaScriptErrors();
+})->group('extended');

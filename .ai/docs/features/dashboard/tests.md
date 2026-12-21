@@ -30,6 +30,15 @@ touches `resources/**` (`.github/workflows/test-e2e.yml`).
 | Cancel | Asks only if something has changed, then discards. Unknown widgets dropped by a reset count as a change, also for the warning on leaving the page | `DashboardCustomizationTest` | browser |
 | Customizing on a phone | Reorder and remove; columns and widths are kept | `DashboardCustomizationTest` | browser |
 | Widgets keep their place and height | No suggestion, AI provider or base currency: a message is shown; an empty month is as tall as a chart | `DashboardCustomizationTest` | browser |
+| "New" mark | Shown for the announced widgets; disappears after the gallery was opened once | `DashboardCustomizationTest` | browser |
+| Value in base currency | Base and foreign currency; `null` without a price or a rate | `InvestmentSummaryTest` | feature |
+| Investment portfolio | Held investments only; one without a price or rate is listed with the reason and a warning on its row, and the total gets a warning | `DashboardWidgetsTest` | browser |
+| Portfolio charts | By investment, investment group and account, each with the total of the investments; slices listed for assistive technology; in the list widget, the total lines up with the values | `DashboardWidgetsTest` | browser |
+| Portfolio rules | Held investments, order, sums by slice, what counts, shares below 0.1%, a negative account quantity split over the other accounts, the same total in every chart | `portfolio.test.js` | JS unit |
+| Holdings by account | Accounts that hold nothing and schedules are left out | `InvestmentSummaryTest` | feature |
+| Currency ISO code | Three letters only, as amounts cannot be shown otherwise | `CurrencyIsoCodeTest` | feature |
+| Free cash | Active accounts with investments only; not if the cash rounds to zero in the account's currency, or is negative | `DashboardWidgetsTest` | browser |
+| This month | Budget row only if something is budgeted; a missing rate is explained with a link | `DashboardWidgetsTest` | browser |
 
 ## Proposed tests
 
@@ -37,11 +46,10 @@ touches `resources/**` (`.github/workflows/test-e2e.yml`).
 |---|---|---|
 | Guided tours on the nine other pages using the onboarding card | The tour opens, the card closes | browser |
 | Waterfall: fast month switching | A late response for an earlier month is ignored | browser |
-| "New" mark | Disappears after the gallery was opened (needs a widget with `announce`) | browser |
 | Waterfall: failed request | Error row is shown; switching month recovers | browser |
 
 ## Gaps: documented but unverified
 
-1. Account balances: the "still calculating" message, and the switch from it to data.
+1. Account balances, free cash and this month: the "still calculating" message, and the switch from it to data.
 
 Manual: dragging by touch, dark mode, narrow window, keyboard use of the calendar popover.
