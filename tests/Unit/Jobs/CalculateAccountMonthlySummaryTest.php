@@ -225,16 +225,26 @@ class CalculateAccountMonthlySummaryTest extends TestCase
         ])
             ->get();
 
-        // When observing the number of records, we need to take into account the partial overlap
-        $this->assertCount(14, $summaryRecords);
+        // One row per flow: 12 expense months (withdrawal) and 12 investment months (dividend),
+        // 10 of them overlapping
+        $this->assertCount(24, $summaryRecords);
+        $this->assertEqualsCanonicalizing(['expense', 'investment'], $summaryRecords->pluck('flow')->unique()->values()->all());
+        $summaryRecords->where('flow', 'expense')->each(fn ($record) => $this->assertSummaryAmountEquals(-100, $record->amount));
+        $summaryRecords->where('flow', 'investment')->each(fn ($record) => $this->assertSummaryAmountEquals(50, $record->amount));
+
+        // The per-flow rows add up to the previous single net row per month
+        $netByMonth = $summaryRecords
+            ->groupBy(fn ($record) => $record->date->format('Y-m-d'))
+            ->map(fn ($records) => $records->reduce(fn ($sum, $record) => $sum->plus($record->amount->getAmount()), BigDecimal::zero()))
+            ->sortKeys()
+            ->values();
 
         // Define the expected values for the standard transaction
         $expectedBalance = [-100, -100, -50, -50, -50, -50, -50, -50, -50, -50, -50, -50, 50, 50];
 
-        // Loop through the summary records and check that the date and the amount is correct
-        $summaryRecords->each(function ($summaryRecord, $index) use ($expectedBalance) {
-            $this->assertEquals($summaryRecord->date, now()->subMonths(2)->startOfMonth()->addMonths($index));
-            $this->assertSummaryAmountEquals($expectedBalance[$index], $summaryRecord->amount);
+        $this->assertCount(14, $netByMonth);
+        $netByMonth->each(function (BigDecimal $net, $index) use ($expectedBalance) {
+            $this->assertTrue($net->isEqualTo($expectedBalance[$index]), "Month {$index}: {$net}");
         });
 
         Carbon::resetMonthsOverflow();

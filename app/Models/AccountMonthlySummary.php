@@ -29,6 +29,7 @@ use RuntimeException;
  * @property int|null $account_entity_id
  * @property string $transaction_type
  * @property string $data_type
+ * @property string|null $flow income, expense, transfer or investment; null for fact and investment_value rows
  * @property-read Money $amount
  * @property-write Money|string|int|float $amount
  * @property \Illuminate\Support\Carbon $updated_at
@@ -47,7 +48,7 @@ use RuntimeException;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AccountMonthlySummary whereUserId($value)
  * @mixin Eloquent
  */
-#[Fillable('date', 'user_id', 'account_entity_id', 'transaction_type', 'data_type', 'amount')]
+#[Fillable('date', 'user_id', 'account_entity_id', 'transaction_type', 'data_type', 'flow', 'amount')]
 class AccountMonthlySummary extends Model
 {
     use CurrencyTrait;

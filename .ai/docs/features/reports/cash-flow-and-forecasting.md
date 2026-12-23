@@ -62,7 +62,8 @@ It is especially relevant when the user wants to:
 ## Technical Description
 
 - The report reads from monthly account summary data rather than raw transactions one by one.
-- It aggregates by month and transaction type, then converts values to the user's base currency when needed.
+- It aggregates by month and transaction type, then converts values to the user's base currency when needed. The query, the per-month conversion, the rate flags and the running total live in `App\Services\CashflowService::monthlyRows()`; the controller only validates, checks the busy state and shapes the response. The cash plan will reuse the same service, so the two reports can't convert differently.
+- Forecast and budget summary rows are stored one row per `flow` (`income`, `expense`, `transfer`, `investment`); fact and investment value rows have no flow. This report sums every row, so the split doesn't change its numbers.
 - The frontend renders a mixed chart with monthly balance change bars plus line series for running total and investment value.
 - A toggle allows the user to keep chart series on one axis or split them across axes for readability.
 - The forecast-oriented behavior depends on precomputed summary values because recalculating every month directly from all historical transactions and all relevant future schedule instances on demand would be unnecessarily expensive.
@@ -84,6 +85,7 @@ It is especially relevant when the user wants to:
 ## Core Logic / Rules
 
 - If the underlying monthly summary jobs are still running, the endpoint returns a non-error busy message instead of incomplete chart data.
+- A user without a base currency gets a 422, as with the budget check.
 - When forecast is disabled, only fact data is included.
 - When forecast is enabled, additional non-fact summary rows may be included if present in the summary table.
 - Values are grouped by month, transaction type, and effective currency.
@@ -113,7 +115,7 @@ It is especially relevant when the user wants to:
   Account monthly summaries, accounts, and related account entities
 
 - Services and helpers:
-  Currency conversion helpers and chart localization helpers
+  `CashflowService` (summary query, currency conversion, running total) and chart localization helpers
 
 - Frontend components:
   Account select widget, forecast toggle, axis toggle, and amCharts-based visualization

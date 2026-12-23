@@ -388,37 +388,47 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             // in Transaction::scheduleInstances(), from the schedule's own inflation rate).
             // Summed exactly via sumBigDecimal: multiplying a Money's BigDecimal amount by the
             // multiplier here already drops the Money wrapper down to a plain BigDecimal.
-            $amountFrom = $this->sumBigDecimal(
-                $transactionsFrom,
+            $sumFrom = fn (Collection $transactions) => $this->sumBigDecimal(
+                $transactions,
                 fn (ScheduleInstance $transaction) => $transaction->config?->amount_from
                     ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
             );
-            $amountTo = $this->sumBigDecimal(
-                $transactionsTo,
+            $sumTo = fn (Collection $transactions) => $this->sumBigDecimal(
+                $transactions,
                 fn (ScheduleInstance $transaction) => $transaction->config?->amount_to
                     ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
             );
-            $amountInvestment = $this->sumBigDecimal(
-                $investmentTransactions,
-                fn (ScheduleInstance $transaction) => $transaction->cashflow_value
-                    ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
-            );
+            $isTransfer = fn (ScheduleInstance $transaction) => $transaction->transaction_type === TransactionTypeEnum::TRANSFER;
 
-            $amount = $amountInvestment->plus($amountTo)->minus($amountFrom);
+            // One row per flow (cash plan, shared layer B). Their sum is the previous single net row,
+            // so readers that sum every row (the cash flow report) see the same numbers.
+            $amountsByFlow = [
+                'income' => $sumTo($transactionsTo->reject($isTransfer)),
+                'expense' => $sumFrom($transactionsFrom->reject($isTransfer))->negated(),
+                'transfer' => $sumTo($transactionsTo->filter($isTransfer))->minus($sumFrom($transactionsFrom->filter($isTransfer))),
+                'investment' => $this->sumBigDecimal(
+                    $investmentTransactions,
+                    fn (ScheduleInstance $transaction) => $transaction->cashflow_value
+                        ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
+                ),
+            ];
 
-            // Don't store zero values
-            if ($amount->isZero()) {
-                continue;
+            foreach ($amountsByFlow as $flow => $amount) {
+                // Don't store zero values
+                if ($amount->isZero()) {
+                    continue;
+                }
+
+                $results->push([
+                    'date' => Carbon::createFromFormat('Y-m-d', $month),
+                    'user_id' => $this->accountEntity->user_id,
+                    'account_entity_id' => $this->accountEntity->id,
+                    'transaction_type' => 'account_balance',
+                    'data_type' => 'forecast',
+                    'flow' => $flow,
+                    'amount' => (string) $amount,
+                ]);
             }
-
-            $results->push([
-                'date' => Carbon::createFromFormat('Y-m-d', $month),
-                'user_id' => $this->accountEntity->user_id,
-                'account_entity_id' => $this->accountEntity->id,
-                'transaction_type' => 'account_balance',
-                'data_type' => 'forecast',
-                'amount' => (string) $amount,
-            ]);
         }
         return $results;
     }
@@ -701,12 +711,15 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         $horizonEnd = $this->user->end_date;
 
         // Sum every budget's inflation-adjusted, signed (withdrawal/deposit) contribution per
-        // month, so multiple budgets landing in the same month/category are combined rather than
-        // overwriting each other.
-        $amountsByMonth = [];
+        // month and flow, so multiple budgets landing in the same month/category are combined
+        // rather than overwriting each other. Income and expense budgets get separate rows
+        // (cash plan, shared layer B); their sum is the previous single net row.
+        $amountsByMonthAndFlow = [];
 
         foreach ($budgets as $budget) {
             $occurrences = $this->budgetService->projectOccurrences($budget, $horizonStart, $horizonEnd);
+
+            $flow = $budget->transaction_type->amountMultiplier() < 0 ? 'expense' : 'income';
 
             foreach ($occurrences as $occurrenceDate) {
                 $month = $occurrenceDate->format('Y-m-01');
@@ -724,26 +737,29 @@ class CalculateAccountMonthlySummary implements ShouldQueue
                     ->multipliedBy($multiplier)
                     ->multipliedBy($budget->transaction_type->amountMultiplier());
 
-                $amountsByMonth[$month] = ($amountsByMonth[$month] ?? BigDecimal::zero())->plus($amount);
+                $amountsByMonthAndFlow[$month][$flow] = ($amountsByMonthAndFlow[$month][$flow] ?? BigDecimal::zero())->plus($amount);
             }
         }
 
         $results = new Collection();
 
-        foreach ($amountsByMonth as $month => $amount) {
-            // Don't store zero values
-            if ($amount->isZero()) {
-                continue;
-            }
+        foreach ($amountsByMonthAndFlow as $month => $amountsByFlow) {
+            foreach ($amountsByFlow as $flow => $amount) {
+                // Don't store zero values
+                if ($amount->isZero()) {
+                    continue;
+                }
 
-            $results->push([
-                'date' => Carbon::createFromFormat('Y-m-d', $month),
-                'user_id' => $this->user->id,
-                'account_entity_id' => $this->accountEntity?->id,
-                'transaction_type' => 'account_balance',
-                'data_type' => 'budget',
-                'amount' => (string) $amount,
-            ]);
+                $results->push([
+                    'date' => Carbon::createFromFormat('Y-m-d', $month),
+                    'user_id' => $this->user->id,
+                    'account_entity_id' => $this->accountEntity?->id,
+                    'transaction_type' => 'account_balance',
+                    'data_type' => 'budget',
+                    'flow' => $flow,
+                    'amount' => (string) $amount,
+                ]);
+            }
         }
 
         return $results;

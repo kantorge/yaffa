@@ -14,6 +14,12 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Account monthly summaries: rebuild after migrating (forecast rows split by flow)
+
+`php artisan migrate` adds a nullable `account_monthly_summaries.flow` column. Forecast and budget summary rows are now stored one row per flow (income, expense, transfer, investment) instead of one net row per month. The cash flow report sums every row, so its numbers don't change.
+
+**Run `php artisan app:cache:account-monthly-summaries` once after migrating** (or wait for the nightly run at 05:00, which needs the scheduler), so existing forecast and budget rows get their flow. Until then, rows written before the upgrade have no flow.
+
 ### Categories: one level of nesting is now enforced
 
 YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.
