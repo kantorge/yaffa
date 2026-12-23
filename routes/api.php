@@ -199,6 +199,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/accounts/{accountEntity}/monthly-summary', [AccountApiController::class, 'recalculateMonthlySummary'])
         ->whereNumber('accountEntity')
         ->name('accounts.monthly-summary');
+    Route::patch('/accounts/{accountEntity}/cash-band', [AccountApiController::class, 'patchCashBand'])
+        ->whereNumber('accountEntity')
+        ->name('accounts.cash-band');
 
     // AccountEntity endpoints
     Route::patch('/account-entities/{accountEntity}', [AccountEntityApiController::class, 'patchActive'])

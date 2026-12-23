@@ -139,6 +139,7 @@
                     "
                   ></i>
                 </th>
+                <th>{{ __('Band') }}</th>
                 <th>{{ __('Verdict') }}</th>
                 <th></th>
               </tr>
@@ -169,6 +170,27 @@
                   <td class="text-end">
                     {{ money(account.current_balance, account.currency) }}
                   </td>
+                  <td class="small">
+                    <template v-if="account.band.min !== null">
+                      {{ money(account.band.min, account.currency) }} –
+                      {{ money(account.band.max, account.currency) }}
+                      <span v-if="account.band.outdated" class="text-warning">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        {{ __('Band looks outdated') }}
+                      </span>
+                    </template>
+                    <span
+                      v-else-if="account.band.proposed_min !== null"
+                      class="text-muted"
+                    >
+                      {{ __('Proposed') }}:
+                      {{ money(account.band.proposed_min, account.currency) }} –
+                      {{ money(account.band.proposed_max, account.currency) }}
+                    </span>
+                    <span v-else class="text-muted">{{
+                      __('No band set')
+                    }}</span>
+                  </td>
                   <td>
                     <template v-if="account.verdict">
                       <span
@@ -179,6 +201,28 @@
                       </span>
                       <span v-else class="badge text-bg-success">
                         {{ __('Safe to invest') }}
+                      </span>
+                      <span
+                        v-if="account.verdict.idle"
+                        class="badge text-bg-warning ms-1"
+                        :title="
+                          __(
+                            'Idle: the balance is above the maximum of the band.',
+                          )
+                        "
+                      >
+                        {{ __('Idle') }}
+                      </span>
+                      <span
+                        v-if="account.verdict.provisional"
+                        class="badge text-bg-secondary ms-1"
+                        :title="
+                          __(
+                            'Provisional: no band is stored, so the verdict uses the proposal.',
+                          )
+                        "
+                      >
+                        {{ __('Provisional') }}
                       </span>
                       <span class="ms-2">
                         {{
@@ -223,7 +267,75 @@
                 </tr>
                 <tr v-if="expanded[account.id]">
                   <td></td>
-                  <td colspan="4">
+                  <td colspan="5">
+                    <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+                      <div>
+                        <label
+                          class="form-label small mb-0"
+                          :for="`bandMin${account.id}`"
+                        >
+                          {{ __('Minimum') }}
+                        </label>
+                        <input
+                          :id="`bandMin${account.id}`"
+                          v-model="drafts[account.id].min"
+                          type="number"
+                          min="0"
+                          step="any"
+                          class="form-control form-control-sm"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          class="form-label small mb-0"
+                          :for="`bandMax${account.id}`"
+                        >
+                          {{ __('Maximum') }}
+                        </label>
+                        <input
+                          :id="`bandMax${account.id}`"
+                          v-model="drafts[account.id].max"
+                          type="number"
+                          min="0"
+                          step="any"
+                          class="form-control form-control-sm"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        :disabled="account.band.proposed_min === null"
+                        @click="useProposal(account)"
+                      >
+                        {{ __('Use proposal') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-primary"
+                        :disabled="saving || !canSave(account)"
+                        @click="saveBand(account)"
+                      >
+                        {{ __('Save') }}
+                      </button>
+                      <button
+                        v-if="account.band.min !== null"
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        :disabled="saving"
+                        @click="clearBand(account)"
+                      >
+                        {{ __('Clear band') }}
+                      </button>
+                    </div>
+                    <div
+                      v-if="account.band.proposal_reason"
+                      class="small text-muted mb-2"
+                    >
+                      {{ __('Not enough history to propose a band.') }}
+                    </div>
+                    <div v-if="bandError" class="small text-danger mb-2">
+                      {{ bandError }}
+                    </div>
                     <div class="table-responsive">
                       <table class="table table-sm table-borderless small mb-2">
                         <thead>
@@ -348,6 +460,9 @@
         error: null,
         plan: null,
         expanded: {},
+        drafts: {},
+        saving: false,
+        bandError: null,
         chartKey: 'total',
         lines: [
           'recorded',
@@ -365,10 +480,10 @@
     },
 
     computed: {
-      // Phase 3: the band is a buffer of 0, so only accounts with a gap are outside it
+      // Below the band (gap) or above it (idle)
       outsideCount() {
         return this.plan.accounts.filter(
-          (a) => a.verdict && a.verdict.type === 'gap',
+          (a) => a.verdict && (a.verdict.type === 'gap' || a.verdict.idle),
         ).length;
       },
     },
@@ -408,6 +523,12 @@
             },
             onReady: (data) => {
               this.plan = data;
+              this.drafts = Object.fromEntries(
+                data.accounts.map((a) => [
+                  a.id,
+                  { min: a.band.min ?? '', max: a.band.max ?? '' },
+                ]),
+              );
               this.loading = false;
               if (
                 this.chartKey !== 'total' &&
@@ -425,6 +546,57 @@
             },
           },
         );
+      },
+
+      useProposal(account) {
+        this.drafts[account.id] = {
+          min: account.band.proposed_min,
+          max: account.band.proposed_max,
+        };
+      },
+
+      // Both values, with min <= max
+      canSave(account) {
+        const { min, max } = this.drafts[account.id];
+        if (min === '' && max === '') {
+          return false;
+        }
+        return (
+          min !== '' &&
+          max !== '' &&
+          Number(min) >= 0 &&
+          Number(min) <= Number(max)
+        );
+      },
+
+      saveBand(account) {
+        const { min, max } = this.drafts[account.id];
+        return this.patchBand(account, Number(min), Number(max));
+      },
+
+      clearBand(account) {
+        return this.patchBand(account, null, null);
+      },
+
+      patchBand(account, min, max) {
+        this.saving = true;
+        this.bandError = null;
+        return window.axios
+          .patch(window.route('api.v1.accounts.cash-band', account.id), {
+            min,
+            max,
+          })
+          .then(() => {
+            this.saving = false;
+            // Verdicts and totals depend on the band
+            this.load();
+          })
+          .catch((error) => {
+            this.saving = false;
+            this.bandError = __('Failed to save the band: :error', {
+              error: error.response?.data?.message || error.message,
+            });
+          });
       },
 
       showOnChart(accountId) {
@@ -476,6 +648,19 @@
         const zero = valueAxis.axisRanges.create();
         zero.value = 0;
         zero.grid.strokeOpacity = 0.6;
+
+        // The band, shaded; fainter while it is only the proposal
+        const band = account?.band;
+        const low = band?.min ?? band?.proposed_min ?? null;
+        const high = band?.max ?? band?.proposed_max ?? null;
+        if (low !== null && high !== null) {
+          const shade = valueAxis.axisRanges.create();
+          shade.value = low;
+          shade.endValue = high;
+          shade.axisFill.fill = am4core.color('#0d6efd');
+          shade.axisFill.fillOpacity = band.min === null ? 0.06 : 0.14;
+          shade.grid.strokeOpacity = 0;
+        }
 
         const net = chart.series.push(new am4charts.ColumnSeries());
         net.dataFields.valueY = 'net';

@@ -35,6 +35,7 @@ class CashPlanService
     public function __construct(
         private readonly CashflowService $cashflowService,
         private readonly BudgetService $budgetService,
+        private readonly CashBandService $cashBandService,
     ) {
     }
 
@@ -107,12 +108,21 @@ class CashPlanService
                 ];
             }
 
-            // Phase 3: verdicts against a buffer of 0 (the band comes in phase 4)
+            $band = $this->band($account, $lines[$id]['opening'], $from);
             $verdict = null;
             if ($low !== null) {
-                $isGap = $low['amount']->isNegative();
-                $amount = $low['amount']->abs();
-                $verdict = ['type' => $isGap ? 'gap' : 'safe_to_invest', 'amount' => $this->round($amount), 'month' => $low['month']];
+                $buffer = $band['min'] ?? $band['proposed_min'] ?? BigDecimal::zero();
+                $max = $band['max'] ?? $band['proposed_max'];
+                $isGap = $low['amount']->isLessThan($buffer);
+                $amount = $isGap ? $buffer->minus($low['amount']) : $low['amount']->minus($buffer);
+                $idle = $max !== null && $lines[$id]['opening']->isGreaterThan($max);
+                $verdict = [
+                    'type' => $isGap ? 'gap' : 'safe_to_invest',
+                    'amount' => $this->round($amount),
+                    'month' => $low['month'],
+                    'idle' => $idle,
+                    'provisional' => $band['min'] === null,
+                ];
                 $amountBase = $amount->multipliedBy($latestRate[$id]);
                 $isGap ? $totalGap = $totalGap->plus($amountBase) : $totalSafe = $totalSafe->plus($amountBase);
             }
@@ -124,7 +134,14 @@ class CashPlanService
                 'currency' => ['id' => $currency->id, 'iso_code' => $currency->iso_code],
                 'current_balance' => $this->round($lines[$id]['opening']),
                 'months' => $monthsOutput,
-                'band' => null,
+                'band' => array_map(fn ($value) => $value instanceof BigDecimal ? $this->round($value) : $value, [
+                    'min' => $band['min'],
+                    'max' => $band['max'],
+                    'proposed_min' => $band['proposed_min'],
+                    'proposed_max' => $band['proposed_max'],
+                    'outdated' => $band['outdated'],
+                    'proposal_reason' => $band['proposal_reason'],
+                ]),
                 'verdict' => $verdict,
             ];
         }
@@ -152,6 +169,34 @@ class CashPlanService
                 'safe_to_invest' => $this->round($totalSafe),
                 'gap' => $this->round($totalGap),
             ],
+        ];
+    }
+
+    /**
+     * The account's stored band and the band proposed from its history.
+     *
+     * @return array{min: ?BigDecimal, max: ?BigDecimal, proposed_min: ?BigDecimal, proposed_max: ?BigDecimal, outdated: bool, proposal_reason: ?string}
+     */
+    private function band(AccountEntity $account, BigDecimal $balanceAtMonthStart, Carbon $currentMonth): array
+    {
+        /** @var Account $config */
+        $config = $account->config;
+        $min = $config->cash_band_min?->getAmount();
+        $max = $config->cash_band_max?->getAmount();
+        $proposal = $this->cashBandService->proposal($account, $balanceAtMonthStart, $currentMonth);
+
+        $tolerance = (string) config('yaffa.cash_plan.tolerance');
+        $differs = fn (BigDecimal $stored, BigDecimal $proposed) => $stored->minus($proposed)->abs()
+            ->isGreaterThan($proposed->abs()->multipliedBy($tolerance));
+
+        return [
+            'min' => $min,
+            'max' => $max,
+            'proposed_min' => $proposal['min'],
+            'proposed_max' => $proposal['max'],
+            'outdated' => $min !== null && $max !== null && $proposal['min'] !== null
+                && ($differs($min, $proposal['min']) || $differs($max, $proposal['max'])),
+            'proposal_reason' => $proposal['reason'],
         ];
     }
 

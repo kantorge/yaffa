@@ -160,6 +160,7 @@ This release replaces float-based money/quantity arithmetic with exact decimal a
 - `config.price` / `config.commission` / `config.tax` / `config.dividend` / `config.quantity` (investment transactions)
 - `investment_prices[].price`
 - `accounts[].opening_balance`
+- `accounts[].cash_band_min` / `accounts[].cash_band_max` (the cash plan's band; `null` when none is stored)
 - `currency_rates[].rate`
 
 **Action required if you have a custom API integration**: parse these fields as strings (e.g. into a decimal type) rather than assuming a JSON number. The bundled frontend already expects this format, so no action is needed there. Report endpoints (`/api/v1/reports/*`) are unaffected — they still return JSON numbers, since their aggregates are only converted to exact decimals internally and collapsed back to a float at the response boundary.

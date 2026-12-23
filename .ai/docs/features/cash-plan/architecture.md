@@ -38,7 +38,8 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
   "accounts": [{ "id" /* AccountEntity id */, "name", "currency": { "id", "iso_code" }, "current_balance",
                  "months": [{ "month", "recorded", "income", "expense", "investment", "transfers", "allocated",
                               "net_operating", "net", "balance_end", "net_base", "allocated_base" }],
-                 "band": null, "verdict": { "type": "gap" | "safe_to_invest", "amount", "month" } | null }],
+                 "band": { "min", "max", "proposed_min", "proposed_max", "outdated", "proposal_reason" },
+                 "verdict": { "type": "gap" | "safe_to_invest", "amount", "month", "idle", "provisional" } | null }],
   "not_assigned": { "months": [{ "month", "amount" }] },
   "allocation": [{ "category_id", "category_name", "account_id" /* null = not assigned */, "share" }],
   "total": { "months": [{ "month", "net", "balance_end" }], "safe_to_invest", "gap" }
@@ -47,6 +48,12 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
 
 `total.safe_to_invest` / `total.gap` are the per-account verdict amounts converted to base with the latest rate.
 
+## Band
+
+- Storage: `accounts.cash_band_min` / `cash_band_max`, `DECIMAL(30,10)` nullable, `MoneyCast` in the account's currency (decimal strings in the accounts API).
+- `PATCH /api/v1/accounts/{accountEntity}/cash-band` (`AccountApiController::patchCashBand()`, `CashBandRequest`, `abilities:write`, `update` policy): `min`, `max` are both required keys; both numbers ≥ 0 with `min ≤ max`, or both `null` to clear. A payee/non-account entity gets 400.
+- `CashBandService::proposal()` reads the account's recorded standard and investment transactions per day for the window (one query per source and direction), walks back from the balance at the start of the current month, and returns `min`/`max`/`reason`. `CashPlanService::band()` adds the stored values and `outdated`.
+
 ## Permissions
 
-Read-only, the user's own data only (every query is scoped by `user_id`). `abilities:read` for bearer tokens; pinned in `ApiAbilityEnforcementTest`.
+`GET` is read-only; the PATCH changes only the band. The user's own data only (every query is scoped by `user_id`). `abilities:read` for bearer tokens; pinned in `ApiAbilityEnforcementTest`.

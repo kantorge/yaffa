@@ -1,6 +1,6 @@
 # Cash plan
 
-Extracted from the code. Where this differs from `.ai/docs/specifications/cash-plan/specification.md` (design intent), the code and this folder win. Built so far: phases 1–3 of the spec. The min/max band (phase 4) is not built yet.
+Extracted from the code. Where this differs from `.ai/docs/specifications/cash-plan/specification.md` (design intent), the code and this folder win. All four phases of the spec are built, including the min/max band.
 
 ## Feature Summary
 
@@ -14,9 +14,9 @@ A self-hoster who keeps schedules and budgets up to date and wants to know, per 
 
 ## What the page shows
 
-- **Totals:** safe to invest and gap over all accounts (in the base currency), and the number of accounts with a gap.
+- **Totals:** safe to invest and gap over all accounts (in the base currency), and the number of accounts outside their band (a gap, or idle).
 - **Projected balance chart:** all accounts (the cash flow report's own figures) or one account; monthly change as columns, balance as a line.
-- **Per-account table:** current balance, verdict ("Top up 450 by March" / "420, lowest in March"), a link to the cash flow report for the same account with forecast on. Expanding a row shows the months: recorded, income, expense, investment, allocated (in italics, with the note "not in the cash flow report for this account"), transfers, net, balance.
+- **Per-account table:** current balance, band (stored, or the proposal in grey), verdict ("Top up 450 by March" / "420, lowest in March"), a link to the cash flow report for the same account with forecast on. Expanding a row shows the months: recorded, income, expense, investment, allocated (in italics, with the note "not in the cash flow report for this account"), transfers, net, balance.
 - **Budgets without an account:** the category → account shares used for the allocated line, and the categories that went to "Not assigned".
 - **Horizon:** 3–24 months (default 12), cut at the user's end date.
 
@@ -34,11 +34,24 @@ A self-hoster who keeps schedules and budgets up to date and wants to know, per 
 
 `current_balance` is the balance at the **start** of the current month, before this month's recorded transactions (the first month's `balance_end` = `current_balance` + its `net`).
 
-## Verdict (phase 3: buffer of 0)
+## Band and verdict
+
+Each account can have a stored band: `cash_band_min` (the buffer to keep) and `cash_band_max` (the level above which money is idle), in the account's currency. Both are set or both are empty. The user edits it in the expanded account row ("Use proposal", edit, "Clear band"); the chart shades it (fainter while it is only the proposal).
 
 - **Low point:** the lowest `balance_end` over the horizon, and its month.
-- **gap:** the low point is below 0. Amount: how far below, needed by that month.
-- **safe_to_invest:** otherwise. Amount: the low point, i.e. what can leave the account today without the forecast going below 0.
+- **gap:** the low point is below the buffer. Amount: buffer − low point, needed by that month.
+- **safe_to_invest:** otherwise. Amount: low point − buffer, i.e. what can leave the account today without the forecast going below the buffer.
+- **idle:** the current balance is above the maximum. Shown as an extra badge, and counted as outside the band.
+- **provisional:** no band is stored. The buffer is then the proposed minimum (0 when there is no proposal), and the maximum for `idle` the proposed maximum.
+
+### Proposal (`CashBandService`, tolerances in `config('yaffa.cash_plan')`)
+
+Computed on every run from recorded transactions, never stored automatically.
+
+- **proposed_min:** P90 (nearest rank) of the monthly intra-month drawdown over the last 12 complete months: the balance at the start of the month minus the lowest end-of-day balance in it.
+- **proposed_max:** proposed_min + the median monthly outflow (transfers out and investment purchases included).
+- **No proposal** (`proposal_reason: insufficient_history`) with fewer than 6 complete months of history; with 6–11 months, the window is the months there are.
+- **outdated:** a band is stored and its minimum or maximum differs from the proposal by more than 20 %.
 
 ## Known differences from the cash flow report
 

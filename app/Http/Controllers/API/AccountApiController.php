@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use App\Http\Requests\API\CashBandRequest;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Collection;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\DB;
     'getList', 'getAccountListForInvestments', 'getAccountBalance', 'getItem', 'getInvestmentHoldings',
 ])]
 #[Middleware('abilities:write', only: [
-    'recalculateMonthlySummary',
+    'recalculateMonthlySummary', 'patchCashBand',
 ])]
 class AccountApiController extends Controller
 {
@@ -487,5 +488,33 @@ class AccountApiController extends Controller
                 ],
                 Response::HTTP_ACCEPTED
             );
+    }
+
+    /**
+     * Set or clear an account's cash band
+     *
+     * Stores the minimum (buffer to keep) and maximum (level above which money is idle) balance
+     * the cash plan checks the account against, in the account's currency. Both null clears it.
+     *
+     * @throws AuthorizationException
+     */
+    #[Authorize('update', 'accountEntity')]
+    public function patchCashBand(CashBandRequest $request, AccountEntity $accountEntity): JsonResponse
+    {
+        if ($accountEntity->config_type !== 'account') {
+            return response()->json(['message' => __('This account entity is not an account.')], Response::HTTP_BAD_REQUEST);
+        }
+
+        /** @var Account $account */
+        $account = $accountEntity->config;
+        $account->update([
+            'cash_band_min' => $request->validated('min'),
+            'cash_band_max' => $request->validated('max'),
+        ]);
+
+        return response()->json([
+            'min' => $account->cash_band_min?->getAmount()->toFloat(),
+            'max' => $account->cash_band_max?->getAmount()->toFloat(),
+        ]);
     }
 }

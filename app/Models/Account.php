@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\DB;
  * @property int $id
  * @property-read Money $opening_balance
  * @property-write Money|string|int|float $opening_balance
+ * @property Money|null $cash_band_min
+ * @property Money|null $cash_band_max
  * @property int $account_group_id
  * @property int $currency_id
  * @property string|null $default_date_range
@@ -67,7 +69,7 @@ use Illuminate\Support\Facades\DB;
 #[Table(key: 'id')]
 #[WithoutTimestamps]
 #[Unguarded]
-#[Fillable('opening_balance', 'account_group_id', 'currency_id', 'default_date_range', 'preferred_file_import_profile_id')]
+#[Fillable('opening_balance', 'cash_band_min', 'cash_band_max', 'account_group_id', 'currency_id', 'default_date_range', 'preferred_file_import_profile_id')]
 class Account extends Model
 {
     use HasFactory;
@@ -76,6 +78,8 @@ class Account extends Model
     {
         return [
             'opening_balance' => MoneyCast::class . ':10,resolveOpeningBalanceCurrency',
+            'cash_band_min' => MoneyCast::class . ':10,resolveOpeningBalanceCurrency',
+            'cash_band_max' => MoneyCast::class . ':10,resolveOpeningBalanceCurrency',
         ];
     }
 

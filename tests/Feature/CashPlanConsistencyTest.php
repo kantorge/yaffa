@@ -140,7 +140,8 @@ it('gives a gap below zero and otherwise what is safe to invest', function () {
         'type' => 'gap', 'amount' => -$low($accounts[$accountB->id])['balance_end'], 'month' => $low($accounts[$accountB->id])['month'],
     ])->and($accounts[$accountA->id]['verdict'])->toMatchArray([
         'type' => 'safe_to_invest', 'amount' => $low($accounts[$accountA->id])['balance_end'], 'month' => $low($accounts[$accountA->id])['month'],
-    ])->and($accounts[$accountA->id]['band'])->toBeNull();
+    ])->and($accounts[$accountA->id]['band'])->toMatchArray(['min' => null, 'max' => null, 'proposed_min' => null, 'proposal_reason' => 'insufficient_history'])
+        ->and($accounts[$accountA->id]['verdict']['provisional'])->toBeTrue();
 });
 
 it('writes nothing', function () {
