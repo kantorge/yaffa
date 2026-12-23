@@ -207,18 +207,51 @@ Each new action gets one deny case and one allow case in `tests/Feature/API/ApiA
 - Formatting only through `resources/js/shared/lib/i18n/format.js`; busy polling through `resources/js/shared/lib/busyPoll`.
 - New strings in `lang/en.json`, with raw translations in the other language files.
 
-## Order of work
+## Phases
 
-1. This specification.
-2. Pin the cash flow response in `tests/Feature/API/ReportApiCashflowTest.php` (add a forecast case if one is missing), then extract `CashflowService`. **No change in behavior.**
-3. `flow` column + per-flow rows in the summary job. **Cash flow numbers unchanged.**
-4. `BudgetService::monthlyAmounts()` with the current-month remainder, plus the `TransactionService` dispatch. **Intended cash flow change.** Update its tests deliberately and add an `UPGRADE.md` entry.
-5. `CashPlanService` + `GET` endpoint.
-6. Band storage + `PATCH` endpoint.
-7. Report page.
-8. Feature docs (`.ai/docs/features/cash-plan/`), and updates to `reports/cash-flow-and-forecasting.md` and `assets/budget/budget.md`. Translations.
+Four phases, each its own PR from `develop`. The split keeps the change cash flow must **not** show (phase 1) apart from the change it **should** show (phase 2). In one diff, an accidental change to the cash flow numbers would be hidden by the intended one.
 
-Each step can be merged on its own. Steps 2 and 3 are pure refactors guarded by the pinned cash flow output.
+### Phase 1: shared read path and flow split (no visible change)
+
+- Pin the cash flow response in `tests/Feature/API/ReportApiCashflowTest.php` **before** touching the code. Add a forecast case (schedules, a transfer, budgets with and without an account, a second currency) if one is missing.
+- Extract `CashflowService` from `getCashflowData()` (shared layer C).
+- Add the `flow` column, and make the summary job write one row per flow (shared layer B).
+- `UPGRADE.md`: rebuild the summaries after migrating.
+
+**Done when:** the pinned cash flow responses are unchanged, byte for byte apart from `debug`; the per-flow rows add up to the previous net rows; Pint and PHPStan are clean.
+
+### Phase 2: current-month budget remainder (intended cash flow change)
+
+- `BudgetService::currentMonthConsumption()` (remainder rule) and `BudgetService::monthlyAmounts()`, used by `getAccountBalanceBudgetData()` (shared layer A).
+- `TransactionService` dispatches `account_balance-budget` for current-month standard transactions.
+- Update the cash flow tests deliberately, one case per expected difference, and add an `UPGRADE.md` entry for the changed current-month forecast.
+- `.ai/docs/features/reports/cash-flow-and-forecasting.md`: replace the "Known limitation" line with the new rule. `.ai/docs/assets/budget/budget.md`: describe the current-month remainder.
+
+**Done when:** the `monthlyAmounts()` and remainder-rule tests pass; on real data, only the current month of the cash flow forecast moves, by the amount already recorded against budgets; the extra queue load from saving transactions is acceptable.
+
+Ship phases 1 and 2 in the same release, so the summaries are rebuilt only once.
+
+### Phase 3: cash plan report, forecast only
+
+- `CashPlanService` without the band, `GET /api/v1/reports/cash-plan`, `CashPlanRequest`, `ApiAbilityEnforcementTest` row.
+- Allocation of budgets without an account, the "Not assigned" row, `allocation[]`.
+- Verdicts against a buffer of 0: `gap` when the low point is below zero, otherwise `safe_to_invest`. `band` is `null` in the response.
+- Report page: route, breadcrumb, controller, Blade view, menu entry, Vue island with totals, per-account table, balance chart, allocation disclosure, "Open in cash flow" link.
+- Translations; `.ai/docs/features/cash-plan/` (overview, architecture, tests).
+
+**Done when:** `CashPlanConsistencyTest` passes; the report and cash flow (forecast on) agree side by side on real data; ESLint and the translation check are clean; assets are built.
+
+### Phase 4: band
+
+- `cash_band_min`/`cash_band_max` on `accounts`, `PATCH /api/v1/accounts/{accountEntity}/cash-band`, `CashBandRequest`, `ApiAbilityEnforcementTest` row, `UPGRADE.md` "API Response Precision" entry.
+- Band proposal (drawdown P90, median outflow), `config('yaffa.cash_plan')`, `outdated`, `idle`, `provisional`; verdicts against the stored band or the proposal.
+- The `band` object is added to the response (an additive change to the phase 3 contract).
+- UI: band shading on the chart, band editor (use proposal / edit / clear), "Band looks outdated".
+- Update the feature docs and translations.
+
+**Done when:** the band, proposal and PATCH tests pass; the proposals look sensible on real data before the defaults in `config('yaffa.cash_plan')` are settled.
+
+The proposal rules are the least proven part of the design. Phase 3 in use for a while is the best input for tuning them, so phase 4 may adjust the band rules in this spec (record it in the decisions log).
 
 ## Verification
 
@@ -261,3 +294,4 @@ Each step can be merged on its own. Steps 2 and 3 are pure refactors guarded by 
 | 2026-12-21 | The band is stored per account and proposed from history | Same flow as the budget check: the tool proposes, the user decides |
 | 2026-12-23 | Current-month consumption follows the remainder rule (option A) of the budget check | A parent's budget covers descendants without their own budget. Consistent with the budget check and the budget chart |
 | 2026-12-23 | Allocation shares are a plain 12-month share, without recency weighting | A one-off change in a recent month would skew a longer pattern |
+| 2026-12-23 | Built in four phases; phase 1 (no change) and phase 2 (intended change) are separate PRs | An accidental change to the cash flow numbers must not hide behind the intended one |
