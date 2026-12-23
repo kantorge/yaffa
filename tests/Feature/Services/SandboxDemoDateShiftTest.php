@@ -7,9 +7,19 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\SandboxDemoDataExporter;
 use Carbon\Carbon;
+use Illuminate\Filesystem\Filesystem;
+
+// The shift marker and the dumps go to a temporary storage directory, never to the storage of a real sandbox
+beforeEach(function () {
+    $this->originalStoragePath = app()->storagePath();
+    $this->storagePath = sys_get_temp_dir() . '/demo-shift-test-' . uniqid();
+    mkdir($this->storagePath . '/app', 0777, true);
+    app()->useStoragePath($this->storagePath);
+});
 
 afterEach(function () {
-    @unlink(storage_path('app/demo_seed_shifted_to.txt'));
+    app()->useStoragePath($this->originalStoragePath);
+    (new Filesystem())->deleteDirectory($this->storagePath);
 });
 
 it('ends the seed on the target day, keeps budgets on the 1st and dumps it back at the anchor', function () {
@@ -34,7 +44,6 @@ it('ends the seed on the target day, keeps budgets on the 1st and dumps it back 
     $path = storage_path('app/demo_shift_test.sql');
     $exporter->export($path);
     $dump = file_get_contents($path);
-    unlink($path);
 
     expect($dump)->toContain("'2008-12-31'")
         // The export never commits the shift back
@@ -42,6 +51,8 @@ it('ends the seed on the target day, keeps budgets on the 1st and dumps it back 
 });
 
 it('refuses to export without knowing the shift of the last reset', function () {
+    expect(storage_path('app/demo_seed_shifted_to.txt'))->toStartWith($this->storagePath)->not->toBeFile();
+
     app(SandboxDemoDataExporter::class)->export(storage_path('app/demo_shift_test.sql'));
 })->throws(RuntimeException::class, 'app:sandbox:reset-database');
 
@@ -52,7 +63,6 @@ it('leaves the values the reset fills in out of the dump', function () {
     $path = storage_path('app/demo_shift_test.sql');
     app(SandboxDemoDataExporter::class)->dumpTo($path);
     $dump = file_get_contents($path);
-    unlink($path);
 
     expect($dump)->not->toContain('Missing required provider credentials')
         ->and($dump)->not->toContain('last_price_fetch_error_message');

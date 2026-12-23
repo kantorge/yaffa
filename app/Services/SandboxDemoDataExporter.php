@@ -55,9 +55,31 @@ class SandboxDemoDataExporter
      */
     public function shiftAnchorTo(CarbonInterface $target): void
     {
+        // No marker while the dates move: if the shift fails halfway, an export must refuse, not trust the old day
+        $this->forgetShift();
         $this->shiftDates($this->anchor(), $target);
 
-        file_put_contents($this->shiftStatePath(), $target->toDateString());
+        $path = $this->shiftStatePath();
+        $temporaryPath = $path . '.' . uniqid('', true) . '.tmp';
+        if (file_put_contents($temporaryPath, $target->toDateString()) === false || ! rename($temporaryPath, $path)) {
+            @unlink($temporaryPath);
+
+            throw new RuntimeException("Failed to record the seed date shift in {$path}.");
+        }
+    }
+
+    /**
+     * Drop the record of the last shift, before the dates it describes are replaced (a new reset).
+     *
+     * @throws RuntimeException if the record cannot be removed, before anything else changes
+     */
+    public function forgetShift(): void
+    {
+        $path = $this->shiftStatePath();
+
+        if (is_file($path) && ! unlink($path)) {
+            throw new RuntimeException("Failed to remove the stale seed date shift record {$path}.");
+        }
     }
 
     /**

@@ -24,6 +24,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 #[Signature('app:sandbox:reset-database {--skip-date-adjustment : Skip adjusting dates in the database} {--force-sandbox : Allow running this command even if sandbox mode is not enabled}')]
@@ -52,6 +53,10 @@ class ResetDemoDatabase extends Command
         $this->info('Removing AI Document files from storage...');
         $file = new Filesystem();
         $file->cleanDirectory(storage_path('app/ai_documents'));
+
+        // The dates the last reset shifted are about to go, so an export must not use that shift any more
+        $exporter = app(SandboxDemoDataExporter::class);
+        $exporter->forgetShift();
 
         // Actually rebuild the database
         $this->info('Resetting database...');
@@ -213,7 +218,6 @@ class ResetDemoDatabase extends Command
          * shared with the sandbox dump/promote commands via config('demo.seed_date_shift_columns'), and the
          * day used is remembered, so both directions stay in sync. Skipping still records the (zero) shift.
          */
-        $exporter = app(SandboxDemoDataExporter::class);
         if ($this->option('skip-date-adjustment')) {
             $exporter->shiftAnchorTo(Carbon::parse((string) config('demo.seed_anchor_date')));
         } else {
@@ -517,8 +521,11 @@ class ResetDemoDatabase extends Command
             ['document_kind' => 'bank_notification', 'card_last_digits' => '1234', 'transaction_time' => '13:10'],
         ));
 
-        // A document the AI provider could not read, which can be sent again
-        $document(AiDocumentStatus::ProcessingFailed->value, 'receipt', [], now()->subDays(1));
+        // A document the AI provider could not read, which can be sent again: it has a receipt to read
+        $failed = $document(AiDocumentStatus::ProcessingFailed->value, 'receipt', [], now()->subDays(1));
+        $failedPath = "ai_documents/{$demoUser->id}/{$failed->id}/receipt.txt";
+        Storage::disk('local')->put($failedPath, "VALLEY SUPERMARKET\n" . now()->subDays(1)->format('m/d/Y') . " 10:12\n\nMineral water 6x1.5l   4.80\nPasta 500g             1.90\nCroissant x4           3.60\n\nTOTAL                 10.30\nMastercard ****5678   10.30\n");
+        $failed->aiDocumentFiles()->create(['file_path' => $failedPath, 'file_name' => 'receipt.txt', 'file_type' => 'txt']);
 
         // Documents a person reviewed and turned into the latest transactions of two payees
         foreach (['FreshPicks Market' => 'receipt', 'Fork & Knife Tavern' => 'bank_notification'] as $payeeName => $kind) {
@@ -540,8 +547,8 @@ class ResetDemoDatabase extends Command
                 app(TransactionDraftService::class)->fromTransaction($transaction) + ['date' => $transaction->date->toDateString(), 'raw' => ['payee' => $payeeName, 'document_kind' => $kind]],
                 $transaction->date->copy()->setTime(19, 30),
             );
+            // Like finalizing in the app: the transaction refers to its document, no origin to confirm
             $transaction->forceFill(['ai_document_id' => $finalized->id])->saveQuietly();
-            TransactionOrigin::record($demoUser, $transaction, TransactionOrigin::RELATION_CREATED, $finalized);
         }
     }
 
