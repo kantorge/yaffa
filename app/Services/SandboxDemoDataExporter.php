@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -108,7 +108,8 @@ class SandboxDemoDataExporter
      * and scope_raw an optional raw where clause restricting which rows are shifted, unit whether the shift
      * is by whole days (the default, exactly reversible) or by whole calendar months (keeps the 1st of a
      * month on the 1st, for budget periods), rrule_column an optional RRULE string column whose UNTIL date
-     * is shifted. shiftDates($b, $a) undoes shiftDates($a, $b).
+     * is shifted, snap_column an optional date column moved onto the nearest occurrence of that rule
+     * afterwards (see snapToRule()). shiftDates($b, $a) undoes shiftDates($a, $b).
      */
     public function shiftDates(CarbonInterface $from, CarbonInterface $to): void
     {
@@ -129,7 +130,42 @@ class SandboxDemoDataExporter
             if (isset($definition['rrule_column'])) {
                 $this->shiftRruleUntil($table, $definition, $unit, $amount);
             }
+
+            if (isset($definition['snap_column'])) {
+                $this->snapToRule($table, $definition);
+            }
         }
+    }
+
+    /**
+     * Move a date shifted by days onto the nearest occurrence of its row's rule. A day shift keeps daily and
+     * weekly rules intact, but a monthly rule starting on the 6th can end up with a next date on the 7th, as
+     * months differ in length; next_date is recorded verbatim, so it must be an occurrence. The nearest one is
+     * the same occurrence moved by a few days, so the shift back to the anchor restores the original date.
+     *
+     * @param  array<string, mixed>  $definition
+     */
+    private function snapToRule(string $table, array $definition): void
+    {
+        $column = $definition['snap_column'];
+        $rrule = $definition['rrule_column'];
+        $recurrence = app(RecurrenceRuleService::class);
+
+        $this->scoped($table, $definition)
+            ->whereNotNull($column)
+            ->whereNotNull('start_date')
+            ->get(['id', 'start_date', $column, $rrule])
+            ->each(function ($row) use ($table, $column, $rrule, $recurrence): void {
+                $date = Carbon::parse($row->{$column});
+                $nearest = collect($recurrence->getRecurrenceBetween(Carbon::parse($row->start_date), $row->{$rrule}, $date->copy()->subDays(16), $date->copy()->addDays(16)))
+                    ->map(fn ($occurrence) => Carbon::instance($occurrence->getStart())->startOfDay())
+                    ->sortBy(fn (Carbon $occurrence) => abs($occurrence->diffInDays($date, false)))
+                    ->first();
+
+                if ($nearest !== null && ! $nearest->isSameDay($date)) {
+                    DB::table($table)->where('id', $row->id)->update([$column => $nearest->toDateString()]);
+                }
+            });
     }
 
     /**

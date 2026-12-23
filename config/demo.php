@@ -21,11 +21,12 @@ return [
     // Shifts are by whole days, so the seed ends today; 'unit' => 'month' shifts by calendar months
     // instead (budgets, whose periods start on the 1st). An optional rrule_column names a RFC 5545
     // RRULE column whose UNTIL date is shifted too (it is stored inside the string, so it can't be
-    // listed under columns). scope/scope_raw limit the rows: user 2 (the test user) and investment
+    // listed under columns), snap_column a date moved afterwards onto the nearest occurrence of that rule
+    // (a day shift can move a monthly next date off its day of month). scope/scope_raw limit the rows: user 2 (the test user) and investment
     // prices added after the load (fetched ones have created_at) are not seed data of user 1.
     'seed_date_shift_columns' => [
         'transactions' => ['columns' => ['date'], 'scope' => ['user_id' => 1]],
-        'transaction_schedules' => ['columns' => ['start_date', 'next_date'], 'scope' => null, 'rrule_column' => 'rrule'],
+        'transaction_schedules' => ['columns' => ['start_date', 'next_date'], 'scope' => null, 'rrule_column' => 'rrule', 'snap_column' => 'next_date'],
         'budgets' => ['columns' => ['start_date'], 'scope' => ['user_id' => 1], 'rrule_column' => 'rrule', 'unit' => 'month'],
         'transaction_templates' => ['columns' => ['last_used_at'], 'scope' => ['user_id' => 1]],
         'investment_prices' => [

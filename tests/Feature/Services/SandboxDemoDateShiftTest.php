@@ -4,6 +4,7 @@ use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Investment;
 use App\Models\Transaction;
+use App\Models\TransactionSchedule;
 use App\Models\User;
 use App\Services\SandboxDemoDataExporter;
 use Carbon\Carbon;
@@ -66,4 +67,29 @@ it('leaves the values the reset fills in out of the dump', function () {
 
     expect($dump)->not->toContain('Missing required provider credentials')
         ->and($dump)->not->toContain('last_price_fetch_error_message');
+});
+
+it('keeps the next date of a monthly schedule on its rule, and restores it when shifting back', function () {
+    $user = User::factory()->create(['id' => 1]);
+    $transaction = Transaction::factory()->for($user)->withdrawal_schedule($user)->create();
+    $transaction->transactionSchedule->update([
+        'start_date' => '2007-07-15',
+        'next_date' => '2008-11-15',
+        'frequency' => 'MONTHLY',
+        'interval' => 1,
+        'end_date' => null,
+        'count' => null,
+    ]);
+    $exporter = app(SandboxDemoDataExporter::class);
+
+    // The same number of days moves the 15th of July to the 6th, but the 15th of November to the 7th
+    $exporter->shiftDates(Carbon::parse('2008-12-31'), Carbon::parse('2026-12-23'));
+
+    $schedule = TransactionSchedule::findOrFail($transaction->transactionSchedule->id);
+    expect($schedule->start_date->toDateString())->toBe('2025-07-06')
+        ->and($schedule->next_date->toDateString())->toBe('2026-11-06');
+
+    $exporter->shiftDates(Carbon::parse('2026-12-23'), Carbon::parse('2008-12-31'));
+
+    expect(TransactionSchedule::findOrFail($transaction->transactionSchedule->id)->next_date->toDateString())->toBe('2008-11-15');
 });
