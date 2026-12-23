@@ -67,11 +67,20 @@ Move the inner loop of `CalculateAccountMonthlySummary::getAccountBalanceBudgetD
 - signed by `transaction_type->amountMultiplier()`
 - inflation compounded with `InflationCalculator::applyAnnualRate()`
 - occurrences from `projectOccurrences()` (so through `RecurrenceRuleService`, as CLAUDE.md requires)
-- **current-month remainder (new):** for the current month, the amount is `max(0, |budget| − |actual so far|)`, with the budget's sign. Actual so far is the recorded standard transactions of the current month in the budget's category scope (the same scope the budget report uses for that row; confirm whether descendants count when building it):
-  - on the budget's account, for a row with an account;
-  - on any account, for a row without one.
+- **current-month remainder (new):** for the current month, the amount is `max(0, |budget| − |consumed|)`, with the budget's sign. `consumed` comes from `BudgetService::currentMonthConsumption(User $user): array<budgetId, BigDecimal>`. It is computed once per run and passed in, so the rule below exists in one place only.
 
-  If one category has both kinds of row, the row with an account uses up its own account's actuals first, and the row without one gets what is left. No actual is subtracted twice. If several rows of the same kind fall in the same month, they use up the actuals in a fixed order (by start date, then id).
+**Which actuals use up which budget: the remainder rule.** This is the rule the budget check already uses (`BudgetSuggestionService::buildUnits()`, "remainder rule, option A" in `budget-drift-suggestions/specification.md`).
+- A parent's budget covers the parent's own transactions and those of its descendants that have **no budget of their own**.
+- A child with its own budget is covered by that budget only. Its spending, including any overspend, never reduces the parent's budget.
+- The parent's budget is therefore the budget for the *rest* of the subtree. It does not contain the child budgets: they add to it, just as the budget chart sums the parent and child rows when both are selected.
+
+Algorithm, bottom-up over the category tree, using only this month's recorded standard transactions:
+1. At category c, an actual on account X is matched by c's row for account X, or else by c's row without an account.
+2. If c has neither row, the actual moves up to c's parent, and the same check runs there. An actual that reaches the root unmatched reduces no budget.
+3. A matched actual stays at c, even if it is more than the row's amount. The row's remainder is then 0 and the excess doesn't move up.
+4. If several rows at c match, they use up the actuals in a fixed order: rows with an account before rows without, then by start date, then by id. No actual is counted twice.
+
+The budget check's units also give a separate unit to a child that is only *regular* (no budget, but enough history). That only decides where a proposal goes. It doesn't affect consumption here: a child without a budget row has nothing to use up, so its spending moves up.
 
 The job keeps summing `monthlyAmounts()` per bucket. The cash plan calls the same method for each budget without an account, per category, before allocating. By construction, the per-category amounts add up to the job's `NULL`-bucket rows.
 
@@ -123,7 +132,7 @@ Per account A and month m, in A's currency:
 | `net` | `recorded + net_operating + transfers` |
 | `balance_end` | A's running total over all its rows up to m, as in cash flow, + cumulative `allocated` |
 
-**Allocation share** `share(c, A)`: A's part of the absolute actuals of category c (and its descendants) in the last 12 complete months, among active accounts only. Budgets with negative and positive amounts use the same rule. Income without an account is allocated to the accounts where it was received. A category with no actuals on active accounts in the window goes to the **Not assigned** row. Every share is returned in `allocation[]`, so the user can always see the split.
+**Allocation share** `share(c, A)`: A's part of the absolute actuals that c's budget covers under the remainder rule (c's own transactions, plus those of descendants without a budget of their own), over the last 12 complete months, among active accounts only. Each month counts equally: there is no weighting toward recent months, because a one-off change in a recent month would skew a longer pattern. Budgets with negative and positive amounts use the same rule. Income without an account is allocated to the accounts where it was received. A category with no actuals on active accounts in the window goes to the **Not assigned** row. Every share is returned in `allocation[]`, so the user can always see the split.
 
 **Busy:** while any summary task is running, the endpoint returns the same `busy` response as cash flow in forecast mode (`AccountMonthlySummary::isCalculationInProgress`).
 
@@ -221,6 +230,7 @@ Each step can be merged on its own. Steps 2 and 3 are pure refactors guarded by 
   - current-month remainder;
   - a row with an account uses up its own actuals before a row without one;
   - an overspent budget gives 0, never a reversed sign;
+  - remainder rule: spending in an unbudgeted child reduces the parent's budget; spending in a budgeted child, including overspend, does not; an actual on an account that a child's scoped row doesn't match moves up to the parent;
   - months outside the current one are unchanged.
 - **Flow split:** the per-flow rows add up to the previous net rows.
 - **`CashPlanService`:**
@@ -242,7 +252,12 @@ Each step can be merged on its own. Steps 2 and 3 are pure refactors guarded by 
 - Notifications when an account is projected to go below its band.
 - Scenarios.
 
-## Open questions
+## Decisions log
 
-- Should the budget remainder include the actuals of descendant categories? Follow the budget report's category scope; confirm in step 4.
-- Should allocation shares be weighted towards recent months? v1: a plain 12-month share.
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-21 | Budgets without an account are allocated by historical share, in the cash plan only | The cash flow report's account filter stays as it is; the difference is shown as its own line |
+| 2026-12-21 | The current-month budget counts only its remainder, in both reports | Fixes the double counting in the cash flow forecast and keeps the two reports identical |
+| 2026-12-21 | The band is stored per account and proposed from history | Same flow as the budget check: the tool proposes, the user decides |
+| 2026-12-23 | Current-month consumption follows the remainder rule (option A) of the budget check | A parent's budget covers descendants without their own budget. Consistent with the budget check and the budget chart |
+| 2026-12-23 | Allocation shares are a plain 12-month share, without recency weighting | A one-off change in a recent month would skew a longer pattern |
