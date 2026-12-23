@@ -12,10 +12,12 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Http\Requests\API\BudgetChartRequest;
 use App\Http\Requests\API\BudgetSuggestionsRequest;
+use App\Http\Requests\API\CashPlanRequest;
 use App\Http\Requests\API\CashflowRequest;
 use App\Services\BudgetSuggestionService;
 use App\Services\BudgetChartService;
 use App\Services\CashflowService;
+use App\Services\CashPlanService;
 use App\Services\CategoryService;
 use App\Services\CategoryWaterfallCacheService;
 use Brick\Math\BigDecimal;
@@ -31,7 +33,7 @@ use InvalidArgumentException;
 #[Middleware('auth:sanctum')]
 #[Middleware('verified')]
 #[Middleware('abilities:read', only: [
-    'budgetChart', 'budgetSuggestions', 'getCategoryWaterfallData', 'getCashflowData',
+    'budgetChart', 'budgetSuggestions', 'getCategoryWaterfallData', 'getCashflowData', 'cashPlan',
 ])]
 class ReportApiController extends Controller
 {
@@ -412,5 +414,28 @@ class ReportApiController extends Controller
             ],
             Response::HTTP_OK
         );
+    }
+
+    /**
+     * Per-account cash plan for the coming months (read-only; see the cash-plan spec). Reads the
+     * forecast summaries, so it waits for every summary task, like the cash flow forecast.
+     */
+    public function cashPlan(CashPlanRequest $request, CashPlanService $service): JsonResponse
+    {
+        if (AccountMonthlySummary::isCalculationInProgress($request->user()->id)) {
+            return response()->json([
+                'result' => 'busy',
+                'message' => __('Account summary calculations are in progress.'),
+            ]);
+        }
+
+        try {
+            $result = $service->run($request->user(), (int) ($request->validated('months') ?? 12));
+        } catch (InvalidArgumentException $e) {
+            // The user has no base currency yet.
+            abort(Response::HTTP_UNPROCESSABLE_ENTITY, $e->getMessage());
+        }
+
+        return response()->json($result);
     }
 }

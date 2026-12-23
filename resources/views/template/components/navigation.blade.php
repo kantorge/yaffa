@@ -91,6 +91,11 @@
                 text="{{ __('Cash flow') }}"
             />
             <x-nav-link
+                href="{{ route('reports.cash-plan') }}"
+                iconClasses="fa-solid fa-scale-balanced"
+                text="{{ __('Cash plan') }}"
+            />
+            <x-nav-link
                 href="{{ route('reports.investment_timeline') }}"
                 iconClasses="fa-solid fa-chart-gantt"
                 text="{{ __('Investment timeline') }}"

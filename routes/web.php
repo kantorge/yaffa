@@ -127,6 +127,7 @@ Route::get('/transaction-templates/{template}/edit', [TransactionTemplateControl
  * Report related routes
  ******************/
 Route::get('/reports/cashflow', [ReportController::class, 'cashFlow'])->name('reports.cashflow');
+Route::get('/reports/cash-plan', [ReportController::class, 'cashPlan'])->name('reports.cash-plan');
 Route::get('/reports/budgetchart', [ReportController::class, 'budgetChart'])->name('reports.budgetchart');
 Route::get('/reports/schedule', [ReportController::class, 'getSchedules'])->name('report.schedules');
 Route::get('/reports/transactions', [ReportController::class, 'transactionsByCriteria'])

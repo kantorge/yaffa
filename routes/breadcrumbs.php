@@ -243,6 +243,11 @@ Breadcrumbs::for('reports.cashflow', function (BreadcrumbTrail $trail) {
     $trail->push(__('Reports'));
     $trail->push(__('Cash Flow'), route('reports.cashflow'));
 });
+Breadcrumbs::for('reports.cash-plan', function (BreadcrumbTrail $trail) {
+    $trail->parent('home');
+    $trail->push(__('Reports'));
+    $trail->push(__('Cash plan'), route('reports.cash-plan'));
+});
 Breadcrumbs::for('reports.budgetchart', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
     $trail->push(__('Reports'));

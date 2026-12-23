@@ -24,13 +24,18 @@ class CashflowService
     /**
      * @return array{
      *     months: array<string, array{month: string, account_balance: BigDecimal, account_balance_running_total: BigDecimal, investment_value: BigDecimal}>,
+     *     rows: array<int, array{month: string, account_entity_id: int|null, data_type: string, flow: string|null, transaction_type: string, amount: BigDecimal, amount_base: BigDecimal}>,
      *     currenciesWithoutRates: array<int, array<string, mixed>>,
      *     debug: array<int, array<string, mixed>>
      * }
      *
+     * With $byAccountAndFlow, the summaries are also grouped by account, data type and flow, and
+     * returned in `rows` with their amount in the account's currency and in the base currency.
+     * `months` is the same either way: it sums the same rows with the same conversion.
+     *
      * @throws InvalidArgumentException when the user has no base currency
      */
-    public function monthlyRows(User $user, ?int $accountEntityId, bool $withForecast): array
+    public function monthlyRows(User $user, ?int $accountEntityId, bool $withForecast, bool $byAccountAndFlow = false): array
     {
         // Get monthly average currency rate for all currencies
         $baseCurrency = $this->getBaseCurrency($user->id);
@@ -80,6 +85,12 @@ class CashflowService
                 'transaction_type',
                 'currency_id'
             ])
+            ->when(
+                $byAccountAndFlow,
+                fn ($query) => $query
+                    ->addSelect('account_monthly_summaries.account_entity_id', 'account_monthly_summaries.data_type', 'account_monthly_summaries.flow')
+                    ->groupBy('account_monthly_summaries.account_entity_id', 'account_monthly_summaries.data_type', 'account_monthly_summaries.flow')
+            )
             ->get();
 
         // Group monthly summaries by month, and get all relevant details
@@ -87,6 +98,7 @@ class CashflowService
         $currenciesWithMissingRates = [];
         $debugRows = [];
         $compact = [];
+        $rows = [];
 
         // Pre-seed every month in the presented range with zero values, so a month with no
         // underlying summary rows (e.g. zero net change that month) still appears in chartData
@@ -104,7 +116,7 @@ class CashflowService
             }
         }
 
-        $monthlySummaries->each(function ($summary) use (&$compact, &$currenciesWithMissingRates, &$debugRows, $baseCurrency, $allRatesMap) {
+        $monthlySummaries->each(function ($summary) use (&$compact, &$rows, &$currenciesWithMissingRates, &$debugRows, $baseCurrency, $allRatesMap, $byAccountAndFlow) {
             $month = $summary->date;
 
             // Calculate the amount in the base currency, using the currency rate closest to the given date.
@@ -160,6 +172,18 @@ class CashflowService
             // Based on the data_type and transaction_type, assign the amount to the correct field
             $compact[$month][$summary->transaction_type] = $compact[$month][$summary->transaction_type]->plus($amount);
 
+            if ($byAccountAndFlow) {
+                $rows[] = [
+                    'month' => $month,
+                    'account_entity_id' => $summary->account_entity_id === null ? null : (int) $summary->account_entity_id,
+                    'data_type' => $summary->data_type,
+                    'flow' => $summary->flow,
+                    'transaction_type' => $summary->transaction_type,
+                    'amount' => BigDecimal::of($summary->amount),
+                    'amount_base' => $amount,
+                ];
+            }
+
             // Collect per-row debug data for browser console inspection
             $flags = array_values(array_filter([
                 $isMissingRate ? 'missing_rate' : null,
@@ -205,6 +229,7 @@ class CashflowService
 
         return [
             'months' => $compact,
+            'rows' => $rows,
             // If there are currencies with missing rates, load their names for the warning message
             'currenciesWithoutRates' => $this->getMissingRateCurrencies($currenciesWithMissingRates),
             'debug' => $debugRows,

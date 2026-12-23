@@ -379,6 +379,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('reports.budget-suggestions');
     Route::get('/reports/cashflow', [ReportApiController::class, 'getCashflowData'])
         ->name('reports.cashflow');
+    Route::get('/reports/cash-plan', [ReportApiController::class, 'cashPlan'])
+        ->name('reports.cash-plan');
     Route::get(
         '/reports/waterfall/{transactionType}/{dataType}/{year}/{month?}',
         [ReportApiController::class, 'getCategoryWaterfallData']

@@ -10,6 +10,7 @@ use App\Models\Budget;
 use App\Models\TransactionItem;
 use App\Models\User;
 use Brick\Math\BigDecimal;
+use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -213,7 +214,7 @@ class BudgetService
         // [category][account] => signed amount in the account's currency; withdrawals negative
         $pools = [];
         $currencies = [];
-        foreach ($this->currentMonthActuals($user, $monthStart, $monthEnd) as $row) {
+        foreach ($this->actuals($user, $monthStart, $monthEnd) as $row) {
             $amount = BigDecimal::of($row->total);
             if ($row->transaction_type === TransactionTypeEnum::WITHDRAWAL->value) {
                 $amount = $amount->negated();
@@ -237,55 +238,118 @@ class BudgetService
         $parents = $user->categories()->pluck('parent_id', 'id')->all();
         $consumed = [];
 
-        foreach ($this->bottomUp($parents) as $categoryId) {
-            if (empty($pools[$categoryId])) {
-                continue;
-            }
-
-            /** @var Collection<int, Budget> $rows */
-            $rows = $rowsByCategory->get($categoryId, collect());
-            $pool = $pools[$categoryId];
-            $nullRows = $rows->whereNull('account_id');
-
+        $this->settleBottomUp($pools, $parents, $rowsByCategory, function (int $categoryId, Collection $rows, array $pool) use (&$consumed, $toBase, $monthStart, $monthEnd): void {
             foreach ($rows->whereNotNull('account_id') as $budget) {
                 if (isset($pool[$budget->account_id])) {
                     $consumed[$budget->id] = $this->consume($pool[$budget->account_id], $budget, $monthStart, $monthEnd);
                 }
             }
 
-            if ($nullRows->isNotEmpty()) {
-                $basePool = [];
-                foreach ($pool as $accountId => $amount) {
-                    $basePool[$accountId] = $amount->multipliedBy($toBase($accountId));
-                }
-                ksort($basePool);
+            $nullRows = $rows->whereNull('account_id');
+            if ($nullRows->isEmpty()) {
+                return;
+            }
 
-                foreach ($nullRows as $budget) {
-                    $capacity = $this->currentMonthCapacity($budget, $monthStart, $monthEnd);
-                    $taken = BigDecimal::zero();
-                    foreach ($basePool as $accountId => $amount) {
-                        $taken = $taken->plus($this->take($basePool[$accountId], $budget, $capacity->minus($taken)));
-                    }
-                    $consumed[$budget->id] = $taken;
-                }
+            $basePool = [];
+            foreach ($pool as $accountId => $amount) {
+                $basePool[$accountId] = $amount->multipliedBy($toBase($accountId));
+            }
+            ksort($basePool);
 
-                // Every account is matched at this category: nothing moves up
+            foreach ($nullRows as $budget) {
+                $capacity = $this->currentMonthCapacity($budget, $monthStart, $monthEnd);
+                $taken = BigDecimal::zero();
+                foreach ($basePool as $accountId => $amount) {
+                    $taken = $taken->plus($this->take($basePool[$accountId], $budget, $capacity->minus($taken)));
+                }
+                $consumed[$budget->id] = $taken;
+            }
+        });
+
+        return $consumed;
+    }
+
+    /**
+     * The actuals each budget without an account covers under the remainder rule, over
+     * [$from, $to]: absolute amounts (withdrawals and deposits) per account, converted to the base
+     * currency with the rate of their month. Only the given accounts count. Used by the cash plan
+     * to split a budget without an account across accounts by historical share.
+     *
+     * @param int[] $accountIds
+     * @return array<int, array<int, BigDecimal>> category id => account id => amount
+     */
+    public function coveredActuals(User $user, Carbon $from, Carbon $to, array $accountIds): array
+    {
+        $rowsByCategory = Budget::query()
+            ->where('user_id', $user->id)
+            ->where('active', true)
+            ->get(['id', 'category_id', 'account_id'])
+            ->groupBy('category_id');
+        $baseCurrencyId = $this->getBaseCurrency($user->id)?->id;
+        if ($rowsByCategory->isEmpty() || $baseCurrencyId === null) {
+            return [];
+        }
+
+        $ratesMap = $this->allCurrencyRatesByMonth($user->id);
+        // The account's currency, not the transaction's stored one
+        $currencies = AccountEntity::query()->accounts()->whereKey($accountIds)
+            ->join('accounts', 'accounts.id', '=', 'account_entities.config_id')
+            ->pluck('accounts.currency_id', 'account_entities.id')
+            ->all();
+        $pools = [];
+        foreach ($this->actuals($user, $from, $to) as $row) {
+            if (!isset($currencies[$row->account_id])) {
+                continue;
+            }
+            $rate = $this->getLatestRateFromMap($currencies[$row->account_id], Carbon::parse($row->month), $ratesMap, $baseCurrencyId) ?? '1';
+            $pools[$row->category_id][$row->account_id] = ($pools[$row->category_id][$row->account_id] ?? BigDecimal::zero())
+                ->plus(BigDecimal::of($row->total)->multipliedBy($rate));
+        }
+
+        $covered = [];
+        $this->settleBottomUp($pools, $user->categories()->pluck('parent_id', 'id')->all(), $rowsByCategory, function (int $categoryId, Collection $rows, array $pool) use (&$covered): void {
+            if ($rows->whereNull('account_id')->isNotEmpty()) {
+                $covered[$categoryId] = $pool;
+            }
+        });
+
+        return $covered;
+    }
+
+    /**
+     * The remainder rule's walk over the category tree, deepest first. At each category with
+     * actuals, $settle receives the category's budget rows and its pool (account id => amount).
+     * Then an account's actuals stay if a row of the category is for that account or has no
+     * account; the rest move up to the parent. Actuals that reach the root unmatched are dropped.
+     *
+     * @param array<int, array<int, BigDecimal>> $pools category id => account id => amount
+     * @param array<int, int|null> $parents id => parent_id
+     * @param Collection<int|string, \Illuminate\Database\Eloquent\Collection<int, Budget>> $rowsByCategory
+     * @param Closure(int, Collection<int, Budget>, array<int, BigDecimal>): void $settle
+     */
+    private function settleBottomUp(array $pools, array $parents, Collection $rowsByCategory, Closure $settle): void
+    {
+        foreach ($this->bottomUp($parents) as $categoryId) {
+            if (empty($pools[$categoryId])) {
+                continue;
+            }
+
+            $rows = $rowsByCategory->get($categoryId, collect());
+            $settle($categoryId, $rows, $pools[$categoryId]);
+
+            // A row without an account matches every account: nothing moves up
+            $parentId = $parents[$categoryId] ?? null;
+            if ($rows->whereNull('account_id')->isNotEmpty() || $parentId === null || !array_key_exists($parentId, $parents)) {
                 continue;
             }
 
             $matchedAccounts = $rows->pluck('account_id')->flip();
-            $parentId = $parents[$categoryId] ?? null;
-            if ($parentId === null || !array_key_exists($parentId, $parents)) {
-                continue;
-            }
-            foreach ($pool as $accountId => $amount) {
+            foreach ($pools[$categoryId] as $accountId => $amount) {
                 if (!$matchedAccounts->has($accountId)) {
                     $pools[$parentId][$accountId] = ($pools[$parentId][$accountId] ?? BigDecimal::zero())->plus($amount);
                 }
             }
         }
-
-        return $consumed;
     }
 
     /**
@@ -340,9 +404,10 @@ class BudgetService
     }
 
     /**
-     * This month's recorded withdrawals and deposits, summed per category, account and direction.
+     * Recorded withdrawals and deposits in [$from, $to], summed per month, category, account and
+     * direction, in the transaction's currency (the account's currency).
      */
-    private function currentMonthActuals(User $user, Carbon $monthStart, Carbon $monthEnd): Collection
+    private function actuals(User $user, Carbon $from, Carbon $to): Collection
     {
         $withdrawal = TransactionTypeEnum::WITHDRAWAL->value;
 
@@ -353,16 +418,17 @@ class BudgetService
             ->where('transactions.schedule', false)
             ->where('transactions.config_type', 'standard')
             ->whereIn('transactions.transaction_type', [$withdrawal, TransactionTypeEnum::DEPOSIT->value])
-            ->whereBetween('transactions.date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->whereBetween('transactions.date', [$from->toDateString(), $to->toDateString()])
             ->whereNotNull('transaction_items.category_id')
             ->selectRaw(
-                'transaction_items.category_id, transactions.transaction_type, transactions.currency_id, '
+                "DATE_FORMAT(transactions.date, '%Y-%m-01') AS month, "
+                . 'transaction_items.category_id, transactions.transaction_type, transactions.currency_id, '
                 . 'CASE WHEN transactions.transaction_type = ? THEN transaction_details_standard.account_from_id '
                 . 'ELSE transaction_details_standard.account_to_id END AS account_id, '
                 . 'SUM(transaction_items.amount) AS total',
                 [$withdrawal]
             )
-            ->groupBy('transaction_items.category_id', 'transactions.transaction_type', 'transactions.currency_id', 'account_id')
+            ->groupBy('month', 'transaction_items.category_id', 'transactions.transaction_type', 'transactions.currency_id', 'account_id')
             ->toBase()
             ->get();
     }
