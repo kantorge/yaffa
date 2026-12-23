@@ -20,10 +20,16 @@ class GetCurrencyRates extends Command
     public function handle(): int
     {
         $from = null;
-        if ($this->option('from')) {
+        $fromOption = $this->option('from');
+        if ($fromOption !== null) {
             try {
-                $from = Carbon::createFromFormat('Y-m-d', (string) $this->option('from'))->startOfDay();
+                $from = Carbon::createFromFormat('!Y-m-d', (string) $fromOption);
             } catch (Throwable) {
+                $from = null;
+            }
+
+            // A round trip refuses dates PHP would roll over (2021-02-30) and unpadded ones (2021-1-5)
+            if (! $from || $from->format('Y-m-d') !== $fromOption) {
                 $this->error('The --from option must be a date in Y-m-d format.');
 
                 return Command::FAILURE;

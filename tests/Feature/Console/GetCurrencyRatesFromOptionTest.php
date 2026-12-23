@@ -29,8 +29,15 @@ it('queues the job without a start date when --from is not given', function (): 
     Queue::assertPushed(GetCurrencyRatesJob::class, fn (GetCurrencyRatesJob $job): bool => $job->from === null);
 });
 
-it('rejects a --from value that is not a Y-m-d date', function (): void {
-    $this->artisan('app:currency-rates:get', ['--from' => 'last year'])->assertExitCode(1);
+it('rejects a --from value that is not a Y-m-d date', function (string $from): void {
+    $this->artisan('app:currency-rates:get', ['--from' => $from])->assertExitCode(1);
 
     Queue::assertNothingPushed();
+})->with(['last year', '2021-02-30', '2021-1-5', '0', '']);
+
+it('treats a job queued before the from property existed as having no start date', function (): void {
+    // Unserializing skips the constructor and the properties missing from the payload, like this does
+    $job = (new ReflectionClass(GetCurrencyRatesJob::class))->newInstanceWithoutConstructor();
+
+    expect($job->from)->toBeNull();
 });

@@ -18,12 +18,18 @@ class GetCurrencyRates implements ShouldQueue
     use SerializesModels;
 
     /**
+     * Declared with a default rather than promoted, so a job queued before this property existed unserializes as null.
+     */
+    public ?Carbon $from = null;
+
+    /**
      * Create a new job instance. Without $from, only the rates missing since the latest stored one are retrieved.
      */
     public function __construct(
         public Currency $currency,
-        public ?Carbon $from = null,
+        ?Carbon $from = null,
     ) {
+        $this->from = $from;
     }
 
     /**
