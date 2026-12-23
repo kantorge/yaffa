@@ -197,7 +197,7 @@ The feature is tightly integrated with reporting and transaction views through a
 ### Jobs / Commands / Scheduling
 
 - `GetCurrencyRates` job
-- `GetCurrencyRates` console command
+- `GetCurrencyRates` console command (`app:currency-rates:get`): fetches from the latest stored rate, or the last 30 days when there is none; `--from=Y-m-d` fetches from that date instead (the sandbox reset uses it for the demo user's whole history)
 - Daily scheduler entry in [routes/console.php](routes/console.php#L24)
 
 ### Related Features

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Currency;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -16,14 +17,13 @@ class GetCurrencyRates implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public Currency $currency;
-
     /**
-     * Create a new job instance.
+     * Create a new job instance. Without $from, only the rates missing since the latest stored one are retrieved.
      */
-    public function __construct(Currency $currency)
-    {
-        $this->currency = $currency;
+    public function __construct(
+        public Currency $currency,
+        public ?Carbon $from = null,
+    ) {
     }
 
     /**
@@ -31,7 +31,12 @@ class GetCurrencyRates implements ShouldQueue
      */
     public function handle(): void
     {
-        // Invoke missing currency rate retrieval method for the currency
+        if ($this->from !== null) {
+            $this->currency->retrieveCurrencyRateToBase($this->from);
+
+            return;
+        }
+
         $this->currency->retrieveMissingCurrencyRateToBase();
     }
 }
