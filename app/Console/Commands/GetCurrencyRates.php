@@ -34,6 +34,13 @@ class GetCurrencyRates extends Command
 
                 return Command::FAILURE;
             }
+
+            // Currency::retrieveCurrencyRateToBase() retrieves up to yesterday, the API refuses a later start
+            if ($from->isAfter(Carbon::yesterday())) {
+                $this->error('The --from option must not be later than yesterday.');
+
+                return Command::FAILURE;
+            }
         }
 
         // Check if specific currencies are requested
