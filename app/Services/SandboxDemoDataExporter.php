@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
@@ -43,65 +45,103 @@ class SandboxDemoDataExporter
         'transaction_templates',
         'received_mails',
         'investment_prices',
+        'ai_hints',
     ];
 
     /**
-     * Number of whole months between config('demo.seed_anchor_date') and today, matching
-     * the calculation app:sandbox:reset-database uses to shift seed dates forward.
+     * Move the seed dates from config('demo.seed_anchor_date') to the given day (today, at a reset), and
+     * remember that day, so a later export can move them back exactly. Ends the seed data on that day, not
+     * at the end of its month, so nothing is dated in the future.
      */
-    public function diffMonths(): int
+    public function shiftAnchorTo(CarbonInterface $target): void
     {
-        $anchor = Carbon::parse((string) config('demo.seed_anchor_date'));
-        $today = Carbon::today();
+        $this->shiftDates($this->anchor(), $target);
 
-        return ($today->year - $anchor->year) * 12 + ($today->month - $anchor->month);
+        file_put_contents($this->shiftStatePath(), $target->toDateString());
     }
 
     /**
-     * Shift every configured date column by the given number of months (negative to shift back).
+     * The day the seed anchor was moved to by the last reset.
+     *
+     * @throws RuntimeException if the database was not reset since this was introduced: an export would
+     * otherwise guess the shift, and a wrong guess moves every date of demo.sql.
+     */
+    public function shiftedTo(): Carbon
+    {
+        $path = $this->shiftStatePath();
+
+        if (! is_file($path)) {
+            throw new RuntimeException("{$path} is missing. Run app:sandbox:reset-database before exporting.");
+        }
+
+        return Carbon::parse(mb_trim((string) file_get_contents($path)));
+    }
+
+    /**
+     * Shift every configured date column by the distance between two days.
      *
      * config('demo.seed_date_shift_columns') is keyed by table name, each entry shaped as
-     * array{columns: list<string>, scope: array<string, mixed>|null, rrule_column?: string} - columns
-     * are the date columns to shift, scope is an optional where()-clause array restricting which
-     * rows are shifted, rrule_column is an optional RRULE string column whose UNTIL date is shifted.
+     * array{columns: list<string>, scope: array<string, mixed>|null, scope_raw?: string, unit?: 'day'|'month',
+     * rrule_column?: string} - columns are the date columns to shift, scope an optional where()-clause array
+     * and scope_raw an optional raw where clause restricting which rows are shifted, unit whether the shift
+     * is by whole days (the default, exactly reversible) or by whole calendar months (keeps the 1st of a
+     * month on the 1st, for budget periods), rrule_column an optional RRULE string column whose UNTIL date
+     * is shifted. shiftDates($b, $a) undoes shiftDates($a, $b).
      */
-    public function shiftDates(int $months): void
+    public function shiftDates(CarbonInterface $from, CarbonInterface $to): void
     {
+        $days = (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay(), false);
+        $months = ($to->year - $from->year) * 12 + ($to->month - $from->month);
+
         foreach (config('demo.seed_date_shift_columns') as $table => $definition) {
+            $unit = ($definition['unit'] ?? 'day') === 'month' ? 'MONTH' : 'DAY';
+            $amount = $unit === 'MONTH' ? $months : $days;
+
             $updates = [];
             foreach ($definition['columns'] as $column) {
-                $updates[$column] = DB::raw("DATE_ADD({$column}, INTERVAL {$months} MONTH)");
+                $updates[$column] = DB::raw("DATE_ADD({$column}, INTERVAL {$amount} {$unit})");
             }
 
-            DB::table($table)
-                ->when($definition['scope'], fn ($query) => $query->where($definition['scope']))
-                ->update($updates);
+            $this->scoped($table, $definition)->update($updates);
 
             if (isset($definition['rrule_column'])) {
-                $this->shiftRruleUntil($table, $definition['rrule_column'], $definition['scope'], $months);
+                $this->shiftRruleUntil($table, $definition, $unit, $amount);
             }
         }
     }
 
     /**
-     * Shift the UNTIL date embedded in an RRULE string column. Uses the same end-of-month clamping
-     * as MySQL's DATE_ADD (addMonthsNoOverflow), so an UNTIL stays consistent with the start_date
+     * @param  array<string, mixed>  $definition
+     */
+    private function scoped(string $table, array $definition): Builder
+    {
+        return DB::table($table)
+            ->when($definition['scope'] ?? null, fn (Builder $query, array $scope) => $query->where($scope))
+            ->when($definition['scope_raw'] ?? null, fn (Builder $query, string $raw) => $query->whereRaw($raw));
+    }
+
+    /**
+     * Shift the UNTIL date embedded in an RRULE string column. Month shifts use the same end-of-month
+     * clamping as MySQL's DATE_ADD (addMonthsNoOverflow), so an UNTIL stays consistent with the start_date
      * shifted by shiftDates() above. Only the date part is touched; any T-time suffix is kept.
      *
-     * @param  array<string, mixed>|null  $scope
+     * @param  array<string, mixed>  $definition
      */
-    private function shiftRruleUntil(string $table, string $column, ?array $scope, int $months): void
+    private function shiftRruleUntil(string $table, array $definition, string $unit, int $amount): void
     {
-        DB::table($table)
-            ->when($scope, fn ($query) => $query->where($scope))
+        $column = $definition['rrule_column'];
+
+        $this->scoped($table, $definition)
             ->where($column, 'like', '%UNTIL=%')
             ->get(['id', $column])
-            ->each(function ($row) use ($table, $column, $months): void {
+            ->each(function ($row) use ($table, $column, $unit, $amount): void {
                 $shifted = preg_replace_callback(
                     '/UNTIL=(\d{8})/',
-                    fn (array $m): string => 'UNTIL=' . Carbon::createFromFormat('!Ymd', $m[1])
-                        ->addMonthsNoOverflow($months)
-                        ->format('Ymd'),
+                    function (array $m) use ($unit, $amount): string {
+                        $date = Carbon::createFromFormat('!Ymd', $m[1]);
+
+                        return 'UNTIL=' . ($unit === 'MONTH' ? $date->addMonthsNoOverflow($amount) : $date->addDays($amount))->format('Ymd');
+                    },
                     $row->{$column}
                 );
 
@@ -109,12 +149,22 @@ class SandboxDemoDataExporter
             });
     }
 
+    private function anchor(): Carbon
+    {
+        return Carbon::parse((string) config('demo.seed_anchor_date'));
+    }
+
+    private function shiftStatePath(): string
+    {
+        return storage_path('app/demo_seed_shifted_to.txt');
+    }
+
     /**
      * Dump the sandbox tables to the given file path as one multi-row INSERT per table, column
      * list stated once with each row's values on its own line below - so rows are easy to scan
      * and a diff shows exactly which rows changed, without repeating the column list on every
      * line. created_at/updated_at columns are omitted everywhere (unused by the app, and would
-     * otherwise churn on every dump), and config('demo.seed_only_tables') is limited to rows
+     * otherwise churn on every dump), so are config('demo.runtime_columns') (set by the reset itself), and config('demo.seed_only_tables') is limited to rows
      * with created_at IS NULL - i.e. rows that came from demo.sql itself, not ones added
      * afterwards by reset-database's own Eloquent-based post-load steps (see the config comment
      * for why this reliably tells them apart).
@@ -131,7 +181,11 @@ class SandboxDemoDataExporter
         $sql = "START TRANSACTION;\nSET FOREIGN_KEY_CHECKS=0;\n\n";
 
         foreach (self::TABLES as $table) {
-            $columns = array_values(array_diff(Schema::getColumnListing($table), ['created_at', 'updated_at']));
+            $columns = array_values(array_diff(
+                Schema::getColumnListing($table),
+                ['created_at', 'updated_at'],
+                config("demo.runtime_columns.{$table}", [])
+            ));
             $columnList = implode(',', array_map(fn (string $column): string => "`{$column}`", $columns));
 
             $query = DB::table($table)
@@ -214,8 +268,7 @@ class SandboxDemoDataExporter
     }
 
     /**
-     * Shift seed dates back to the anchor baseline, dump to the given path, then restore
-     * the live dates. The whole operation runs inside a database transaction that is always
+     * Shift seed dates back to the anchor baseline and dump to the given path. The whole operation runs inside a database transaction that is always
      * rolled back - the shifted dates are never actually committed, so concurrent readers never
      * see them and a killed process can never leave the database in a shifted state. The dump
      * file itself is unaffected by the rollback, since it is a filesystem write.
@@ -225,11 +278,8 @@ class SandboxDemoDataExporter
         DB::beginTransaction();
 
         try {
-            $months = $this->diffMonths();
-
-            $this->shiftDates(-$months);
+            $this->shiftDates($this->shiftedTo(), $this->anchor());
             $this->dumpTo($path);
-            $this->shiftDates($months);
         } finally {
             DB::rollBack();
         }
