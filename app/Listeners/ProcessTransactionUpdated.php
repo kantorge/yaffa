@@ -6,6 +6,7 @@ use App\Enums\TransactionType as TransactionTypeEnum;
 use App\Events\TransactionUpdated;
 use App\Jobs\CalculateAccountMonthlySummary;
 use App\Jobs\RecalculatePayeeProfile;
+use App\Models\AccountEntity;
 use App\Models\Transaction;
 use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
@@ -185,6 +186,44 @@ class ProcessTransactionUpdated
         // recalculateMonthlySummaries correctly handles all transaction types (including transfer, which
         // updates both accounts), and uses targeted sync dispatch for non-scheduled transactions so
         // results are immediately available without a full account-wide recalculation.
+        $this->recalculatePreviousCurrentMonthBudgets($transaction, $changedAttributes);
+
         $this->transactionService->recalculateMonthlySummaries($transaction);
+    }
+
+    /**
+     * recalculateMonthlySummaries() refreshes the current month's budget buckets for the
+     * transaction as it is now. If it was in the current month before the change, the buckets its
+     * old date or old accounts fed must be refreshed too.
+     */
+    private function recalculatePreviousCurrentMonthBudgets(Transaction $transaction, array $changedAttributes): void
+    {
+        if ($transaction->schedule) {
+            return;
+        }
+
+        $oldDate = isset($changedAttributes['transaction']['date'])
+            ? Carbon::parse($changedAttributes['transaction']['date'])
+            : $transaction->date;
+
+        if (! $oldDate?->isSameMonth(now())) {
+            return;
+        }
+
+        /** @var TransactionDetailStandard $config */
+        $config = $transaction->config;
+        $stillInCurrentMonth = $transaction->date->isSameMonth(now());
+        $accounts = [];
+        foreach (['account_from_id' => $config->accountFrom, 'account_to_id' => $config->accountTo] as $key => $current) {
+            if (isset($changedAttributes['config'][$key])) {
+                $accounts[] = AccountEntity::find($changedAttributes['config'][$key]);
+            } elseif (! $stillInCurrentMonth) {
+                $accounts[] = $current;
+            }
+        }
+
+        if ($accounts !== [] || ! $stillInCurrentMonth) {
+            $this->transactionService->recalculateCurrentMonthBudgets($transaction->user, $accounts);
+        }
     }
 }

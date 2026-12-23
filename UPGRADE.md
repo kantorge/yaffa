@@ -20,6 +20,14 @@ Most 4.x upgrades do not require any special manual steps beyond the usual appli
 
 **Run `php artisan app:cache:account-monthly-summaries` once after migrating** (or wait for the nightly run at 05:00, which needs the scheduler), so existing forecast and budget rows get their flow. Until then, rows written before the upgrade have no flow.
 
+### Cash flow forecast: the current month counts only the unspent part of each budget
+
+With forecast on, the cash flow report used to count the current month's budgets in full, even where part of them was already recorded. That spending was counted twice, so this month's predicted cash was too low. Now a budget counts only what is left of it this month: its amount minus what this month's recorded transactions have used up, never less than 0. Other months are unchanged.
+
+Which transactions use up which budget follows the budget check's rule: a budget covers its own category and the subcategories without a budget of their own, and a budget for one account is used up before a budget without an account. Saving a transaction dated in the current month now also recalculates the affected budget summaries in the background.
+
+The rebuild above (`php artisan app:cache:account-monthly-summaries`) also applies this change. Until then, or until the nightly run, the current month still shows the old figure.
+
 ### Categories: one level of nesting is now enforced
 
 YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.

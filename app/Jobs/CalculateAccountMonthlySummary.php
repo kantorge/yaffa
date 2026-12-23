@@ -14,7 +14,6 @@ use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
 use App\Models\User;
 use App\Services\BudgetService;
-use App\Services\InflationCalculator;
 use App\Services\InvestmentService;
 use App\Support\ScheduleInstance;
 use Brick\Math\BigDecimal;
@@ -668,28 +667,18 @@ class CalculateAccountMonthlySummary implements ShouldQueue
     }
 
     /**
-     * Get the monthly summary data for the budget of the account (accountEntity) provided at class level.
-     * Optionally, we use the transactions of the user, if the account is not provided.
-     *
-     * This function uses a custom calculation. All active budget transactions are retrieved,
-     * all instances are calculated, and then the sum of the cashflow_value is calculated for each month,
-     * starting from the current month.
-     */
-    /**
      * Get the monthly summary data for the budget of the account (accountEntity) provided at
      * class level, or the account-agnostic bucket if none is provided (FR-3).
      *
      * Reads only active, standalone Budget rows attributed to this exact bucket (a row's own
      * account_id must match $this->accountEntity, or be null when no account is provided) -
      * mirroring how getAccountBalanceForecastData() filters on transactionSchedule.active.
+     * Amounts come from BudgetService::monthlyAmounts(): in the current month, only the part of
+     * each budget not yet used up by recorded transactions.
      */
     private function getAccountBalanceBudgetData(): Collection
     {
-        // $budget->amount (MoneyCast) resolves its currency via Budget::currency() on every
-        // access below - eager-load what that needs (the account-scoped path, and the user
-        // relation for the account-agnostic/base-currency fallback) instead of lazy-loading it
-        // per row.
-        $budgets = Budget::with(['account.config.currency', 'user'])
+        $budgets = Budget::query()
             ->where('user_id', $this->user->id)
             ->where('active', true)
             ->when(
@@ -704,39 +693,21 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             return new Collection();
         }
 
-        $inflationCalculator = new InflationCalculator();
         // BudgetService/RecurrenceRuleService type-hint Illuminate\Support\Carbon (not this
         // file's Carbon\Carbon import) - Carbon::now() here would be the wrong, incompatible type.
         $horizonStart = \Illuminate\Support\Carbon::now()->startOfMonth();
         $horizonEnd = $this->user->end_date;
+        $consumption = $this->budgetService->currentMonthConsumption($this->user);
 
-        // Sum every budget's inflation-adjusted, signed (withdrawal/deposit) contribution per
-        // month and flow, so multiple budgets landing in the same month/category are combined
-        // rather than overwriting each other. Income and expense budgets get separate rows
-        // (cash plan, shared layer B); their sum is the previous single net row.
+        // Sum every budget's contribution per month and flow, so multiple budgets landing in the
+        // same month are combined rather than overwriting each other. Income and expense budgets
+        // get separate rows (cash plan, shared layer B); their sum is the single net row.
         $amountsByMonthAndFlow = [];
 
         foreach ($budgets as $budget) {
-            $occurrences = $this->budgetService->projectOccurrences($budget, $horizonStart, $horizonEnd);
-
             $flow = $budget->transaction_type->amountMultiplier() < 0 ? 'expense' : 'income';
 
-            foreach ($occurrences as $occurrenceDate) {
-                $month = $occurrenceDate->format('Y-m-01');
-                // Same "apply to a unit multiplier" pattern as Transaction::scheduleInstances()'s
-                // inflationMultiplier, so the exact BigDecimal amount below is only ever multiplied
-                // (never added to/subtracted from a float).
-                // Cast to string: BigDecimal::multipliedBy() below deprecates a raw float operand.
-                $multiplier = (string) $inflationCalculator->applyAnnualRate(
-                    1.0,
-                    $budget->inflation,
-                    $budget->start_date,
-                    $occurrenceDate,
-                );
-                $amount = $budget->amount->getAmount()
-                    ->multipliedBy($multiplier)
-                    ->multipliedBy($budget->transaction_type->amountMultiplier());
-
+            foreach ($this->budgetService->monthlyAmounts($budget, $horizonStart, $horizonEnd, $consumption) as $month => $amount) {
                 $amountsByMonthAndFlow[$month][$flow] = ($amountsByMonthAndFlow[$month][$flow] ?? BigDecimal::zero())->plus($amount);
             }
         }
