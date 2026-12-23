@@ -209,7 +209,7 @@ Each new action gets one deny case and one allow case in `tests/Feature/API/ApiA
 
 ## Phases
 
-Four phases, each its own PR from `develop`. The split keeps the change cash flow must **not** show (phase 1) apart from the change it **should** show (phase 2). In one diff, an accidental change to the cash flow numbers would be hidden by the intended one.
+Four phases, all on the branch `feat/cashflow-optimizing`, merged into `develop` as one PR. Each phase is its own commit (or set of commits), and no commit mixes two phases. This keeps the change cash flow must **not** show (phase 1) apart from the change it **should** show (phase 2): in one diff, an accidental change to the cash flow numbers would be hidden by the intended one, so the PR is reviewed commit by commit, and the golden files change only in the phase 2 commit.
 
 ### Phase 1: shared read path and flow split (no visible change)
 
@@ -229,7 +229,7 @@ Four phases, each its own PR from `develop`. The split keeps the change cash flo
 
 **Done when:** the `monthlyAmounts()` and remainder-rule tests pass; on real data, only the current month of the cash flow forecast moves, by the amount already recorded against budgets; the extra queue load from saving transactions is acceptable.
 
-Ship phases 1 and 2 in the same release, so the summaries are rebuilt only once.
+Phases 1 and 2 ship in the same release, so the summaries are rebuilt only once.
 
 ### Phase 3: cash plan report, forecast only
 
@@ -295,3 +295,4 @@ The proposal rules are the least proven part of the design. Phase 3 in use for a
 | 2026-12-23 | Current-month consumption follows the remainder rule (option A) of the budget check | A parent's budget covers descendants without their own budget. Consistent with the budget check and the budget chart |
 | 2026-12-23 | Allocation shares are a plain 12-month share, without recency weighting | A one-off change in a recent month would skew a longer pattern |
 | 2026-12-23 | Built in four phases; phase 1 (no change) and phase 2 (intended change) are separate PRs | An accidental change to the cash flow numbers must not hide behind the intended one |
+| 2026-12-23 | All four phases go into `feat/cashflow-optimizing` and one PR, one commit (or set of commits) per phase. Replaces the separate PRs | Phase 2 builds on phase 1's `flow` column, and later phases build on both. Separate commits still keep the intended cash flow change apart from the no-change refactor |
