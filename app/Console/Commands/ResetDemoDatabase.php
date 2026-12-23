@@ -244,6 +244,10 @@ class ResetDemoDatabase extends Command
         Artisan::call('app:process-ai-documents');
 
         // Next, run automated data retrieval commands to populate the database with current data.
+        // demo.sql has no currency rates, so they are retrieved for the whole history of the demo user.
+        $this->info('Retrieving currency rates...');
+        Artisan::call('app:currency-rates:get', ['--from' => $demoUser->start_date->toDateString()]);
+
         $this->info('Retrieving investment data...');
         Artisan::call('app:investment-prices:get');
 
