@@ -252,11 +252,6 @@
           price: this.formData.price,
         };
 
-        // Include id when updating for validation rule to work
-        if (this.isEditMode) {
-          data.id = this.editPrice.id;
-        }
-
         try {
           let response;
           if (this.isEditMode) {
