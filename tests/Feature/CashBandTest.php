@@ -363,3 +363,36 @@ it('shows the stored band read-only on the account form, with a link to the cash
         ->assertSee('data-max="1000.5"', false)
         ->assertSee('data-credit-line="0"', false);
 });
+
+it('rejects a band that does not fit the column, instead of failing in the database', function () {
+    [, $account] = bandFixture(1);
+    $url = route('api.v1.accounts.cash-band', $account);
+
+    $this->patchJson($url, ['min' => 0, 'max' => str_repeat('9', 21)])->assertUnprocessable()->assertJsonValidationErrors('max');
+    $this->patchJson($url, ['min' => 0, 'max' => str_repeat('9', 20)])->assertOk();
+
+    $account->config->fresh()->update(['cash_plan_credit_line' => true]);
+    $this->patchJson($url, ['min' => '-' . str_repeat('9', 21), 'max' => 0])->assertUnprocessable()->assertJsonValidationErrors('min');
+    $this->patchJson($url, ['min' => '-' . str_repeat('9', 20), 'max' => 0])->assertOk();
+});
+
+it('clears the band when the account changes currency, and limits the opening balance to its column', function () {
+    [$user, $account] = bandFixture(1);
+    $eur = Currency::factory()->for($user)->fromIsoCodes(['EUR'])->create(['base' => null, 'auto_update' => false]);
+    $save = fn (int $currencyId, string $openingBalance = '1000') => $this->actingAs($user, 'web')
+        ->patch(route('account-entity.update', ['type' => 'account', 'account_entity' => $account->id]), [
+            'name' => $account->name, 'active' => 1, 'config_type' => 'account',
+            'config' => ['opening_balance' => $openingBalance, 'account_group_id' => $account->config->account_group_id, 'currency_id' => $currencyId],
+        ]);
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 100, 'max' => 1000])->assertOk();
+
+    $save($account->config->currency_id)->assertSessionHasNoErrors();
+    expect($account->config->fresh()->cash_band_max)->not->toBeNull();
+
+    $save($eur->id)->assertSessionHasNoErrors();
+    expect($account->config->fresh()->currency_id)->toBe($eur->id)
+        ->and($account->config->fresh()->cash_band_min)->toBeNull()
+        ->and($account->config->fresh()->cash_band_max)->toBeNull();
+
+    $save($eur->id, str_repeat('9', 21))->assertSessionHasErrors('config.opening_balance');
+});

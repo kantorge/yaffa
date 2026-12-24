@@ -65,8 +65,8 @@ class AccountEntityRequest extends FormRequest
                     'required',
                     'numeric',
                     // Fit in signed DECIMAL(30,10) range
-                    'min:-999999999999999999999.9999999999',
-                    'max:999999999999999999999.9999999999',
+                    'min:-99999999999999999999.9999999999',
+                    'max:99999999999999999999.9999999999',
                 ],
                 'config.account_group_id' => [
                     'required',

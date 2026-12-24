@@ -10,6 +10,8 @@ use App\Models\Currency;
 use App\Models\Investment;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\CashflowService;
+use App\Services\CashPlanService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -209,6 +211,54 @@ it('splits the recorded months by flow, investment included, and continues them 
         // The balance after the last past month is the balance the forecast starts from
         expect(collect($account['history'])->last()['balance_end'])->toEqual($account['current_balance']);
     }
+});
+
+it('looks a rate up once per currency and month, however many accounts and flows share it', function () {
+    [$accountA] = buildCashPlanFixture();
+    $service = new class () extends CashflowService {
+        /** @var string[] */
+        public array $lookups = [];
+
+        public function getLatestRateFromMap(?int $currencyId, \Carbon\Carbon $date, array $allRatesMap, int $baseCurrencyId): ?string
+        {
+            $this->lookups[] = $currencyId . '|' . $date->toDateString();
+
+            return parent::getLatestRateFromMap($currencyId, $date, $allRatesMap, $baseCurrencyId);
+        }
+    };
+
+    $result = $service->monthlyRows($accountA->user, null, true, true);
+
+    expect(count($result['rows']))->toBeGreaterThan(count($service->lookups))
+        ->and($service->lookups)->toBe(array_values(array_unique($service->lookups)));
+});
+
+it('runs no extra query per budgeted subcategory', function () {
+    [$accountA] = buildCashPlanFixture();
+    $user = $accountA->user;
+    $addBudget = function () use ($user) {
+        $child = Category::factory()->for($user)->create(['parent_id' => Category::factory()->for($user)->create(['parent_id' => null])->id]);
+        Budget::factory()->create([
+            'user_id' => $user->id, 'category_id' => $child->id, 'account_id' => null, 'transaction_type' => 'withdrawal', 'amount' => 10,
+            'frequency' => 'MONTHLY', 'interval' => 1, 'start_date' => '2026-01-01', 'end_date' => null, 'count' => null, 'inflation' => null, 'active' => true,
+        ]);
+    };
+    $queries = function () use ($user): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        app(CashPlanService::class)->run($user, 12);
+
+        return count(DB::getQueryLog());
+    };
+
+    $addBudget();
+    $queries(); // fills the caches
+    $one = $queries();
+    $addBudget();
+    $addBudget();
+    $queries();
+
+    expect($queries())->toBe($one);
 });
 
 it('writes nothing', function () {

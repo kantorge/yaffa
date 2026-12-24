@@ -29,7 +29,7 @@ use RuntimeException;
  * @property int|null $account_entity_id
  * @property string $transaction_type
  * @property string $data_type
- * @property string|null $flow income, expense, transfer or investment; null for fact and investment_value rows
+ * @property string|null $flow income, expense, transfer or investment; null for the opening balance and investment_value rows
  * @property-read Money $amount
  * @property-write Money|string|int|float $amount
  * @property \Illuminate\Support\Carbon $updated_at

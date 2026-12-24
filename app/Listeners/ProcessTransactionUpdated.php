@@ -194,7 +194,7 @@ class ProcessTransactionUpdated
     /**
      * recalculateMonthlySummaries() refreshes the current month's budget buckets for the
      * transaction as it is now. If it was in the current month before the change, the buckets its
-     * old date or old accounts fed must be refreshed too.
+     * old date, old type or old accounts fed must be refreshed too.
      */
     private function recalculatePreviousCurrentMonthBudgets(Transaction $transaction, array $changedAttributes): void
     {
@@ -212,17 +212,23 @@ class ProcessTransactionUpdated
 
         /** @var TransactionDetailStandard $config */
         $config = $transaction->config;
-        $stillInCurrentMonth = $transaction->date->isSameMonth(now());
+        $typeChanged = isset($changedAttributes['transaction']['transaction_type']);
+        if ($transaction->transaction_type === TransactionTypeEnum::TRANSFER && ! $typeChanged) {
+            return;
+        }
+
+        // Otherwise recalculateMonthlySummaries() covers the accounts that stayed the same
+        $leftBuckets = $typeChanged || ! $transaction->date->isSameMonth(now());
         $accounts = [];
         foreach (['account_from_id' => $config->accountFrom, 'account_to_id' => $config->accountTo] as $key => $current) {
             if (isset($changedAttributes['config'][$key])) {
                 $accounts[] = AccountEntity::find($changedAttributes['config'][$key]);
-            } elseif (! $stillInCurrentMonth) {
+            } elseif ($leftBuckets) {
                 $accounts[] = $current;
             }
         }
 
-        if ($accounts !== [] || ! $stillInCurrentMonth) {
+        if ($accounts !== [] || $leftBuckets) {
             $this->transactionService->recalculateCurrentMonthBudgets($transaction->user, $accounts);
         }
     }

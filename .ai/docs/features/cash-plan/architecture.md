@@ -34,7 +34,7 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
 
 ```jsonc
 {
-  "run": { "computed_at", "bias", "horizon": { "from", "to" }, "base_currency": { "id", "iso_code" }, "currencies_without_rates": [] },
+  "run": { "computed_at", "bias", "horizon": { "from", "to" }, "base_currency": { "id", "iso_code" }, "summaries_outdated" /* rows from before the flow split */, "currencies_without_rates": [] },
   "accounts": [{ "id" /* AccountEntity id */, "name", "currency": { "id", "iso_code" }, "current_balance",
                  "plan": { "included", "credit_line" } /* effective flags */,
                  "months": [{ "month", "income", "expense", "investment", "transfers", "allocated", "recorded" /* of which already recorded */,
@@ -55,7 +55,7 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
 - Storage: `accounts.cash_band_min` / `cash_band_max`, `DECIMAL(30,10)` nullable, `MoneyCast` in the account's currency (decimal strings in the accounts API).
 - Flags: `accounts.cash_plan_included` (default `true`) and `accounts.cash_plan_credit_line` (default `false`), `boolean` casts, so the accounts API returns them as JSON booleans under `config`. Set through `AccountEntityRequest` (`config.*`, `sometimes|boolean`; the form sends a hidden `0` before each checkbox, an absent key keeps the stored value) and `AccountEntityController::store()`/`update()`.
 - **Seam:** `Account::isCashPlanIncluded()` and `Account::isCashPlanCreditLine()` (false when not included). `CashPlanService`, `CashBandService` and `CashBandRequest` read only these, so a later account kind can change the rule in one place.
-- `Account`'s `saving` hook clears the band when an existing account's flags change (`isDirty()`, which compares cast values, so re-saving the same flags keeps it).
+- `Account`'s `saving` hook clears the band when an existing account's flags or currency change (`isDirty()`, which compares cast values, so re-saving the same values keeps it).
 - `PATCH /api/v1/accounts/{accountEntity}/cash-band` (`AccountApiController::patchCashBand()`, `CashBandRequest`, `abilities:write`, `update` policy): `min`, `max` are both required keys; by the account's current flags, `0 ≤ min ≤ max` (normal), `min ≤ max = 0` (credit line), or only both `null` (not reviewed, `prohibited`); both `null` always clears. A payee/non-account entity gets 400.
 - `CashBandService::proposal()` reads the account's recorded standard and investment transactions per day for the window (one query per source and direction), walks back from the balance at the start of the current month, and returns `min`/`max`/`reason`; for a credit line, `min = −percentile(deepest debt)` and `max = 0`. `CashPlanService::band()` adds the stored values and `outdated`. It is not called for an account that is not reviewed.
 

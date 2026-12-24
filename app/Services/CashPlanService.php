@@ -371,7 +371,7 @@ class CashPlanService
             ->where('user_id', $user->id)
             ->where('active', true)
             ->whereNull('account_id')
-            ->with('category')
+            ->with('category.parent')
             ->get()
             ->groupBy('category_id');
         if ($budgetsByCategory->isEmpty() || $monthKeys === []) {

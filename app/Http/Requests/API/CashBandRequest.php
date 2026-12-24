@@ -8,7 +8,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CashBandRequest extends FormRequest
 {
-    private const string LIMIT = '999999999999999999999';
+    /** The largest whole number that fits DECIMAL(30,10) */
+    private const string LIMIT = '99999999999999999999';
 
     public function authorize(): bool
     {

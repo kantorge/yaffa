@@ -57,7 +57,7 @@ An Account is modelled as two linked records:
 
 1. **`account_entities`** — the shared identity layer. Stores the account's name, active flag, import alias, user ownership (`user_id`), and a polymorphic reference to the type-specific config (`config_type = 'account'`, `config_id`). This table is shared with Payees.
 
-2. **`accounts`** — the account-specific configuration layer. Stores the opening balance, the assigned account group, the assigned currency, and the optional default date range preset.
+2. **`accounts`** — the account-specific configuration layer. Stores the opening balance, the assigned account group, the assigned currency, and the optional default date range preset. It also stores how the [cash plan](../../features/cash-plan/overview.md) treats the account (`cash_plan_included`, `cash_plan_credit_line`) and its optional band (`cash_band_min`, `cash_band_max`, in the account's currency).
 
 This two-table structure allows shared query and permission logic to operate over both accounts and payees (e.g., name uniqueness scoped to `config_type + user_id`, a single policy class, a single controller).
 

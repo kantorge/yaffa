@@ -9,11 +9,16 @@ use App\Models\CurrencyRate;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Events\TransactionUpdated;
+use App\Enums\TransactionType;
+use App\Jobs\CalculateAccountMonthlySummary;
 use App\Listeners\ProcessTransactionUpdated;
 use App\Services\BudgetService;
+use App\Services\InvestmentService;
 use App\Services\TransactionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Current-month budget remainder (cash plan, shared layer A): BudgetService::monthlyAmounts()
@@ -141,6 +146,7 @@ it('applies the remainder rule over the category tree', function () {
 it('refreshes the budget buckets when a current-month transaction is recorded', function () {
     $account = ($this->account)();
     $category = ($this->category)();
+    remainderBudget($this->user, $category, null, 300);
     $current = remainderActual($this->user, $account, $this->payee, $category, 10);
     $past = remainderActual($this->user, $account, $this->payee, $category, 10, 'withdrawal', '2026-02-10');
 
@@ -156,7 +162,9 @@ it('refreshes the budget buckets when a current-month transaction is recorded', 
 });
 
 it('refreshes the budget buckets when a transaction moves out of the current month', function () {
-    $transaction = remainderActual($this->user, ($this->account)(), $this->payee, ($this->category)(), 10, 'withdrawal', '2026-02-05');
+    $category = ($this->category)();
+    remainderBudget($this->user, $category, null, 300);
+    $transaction = remainderActual($this->user, ($this->account)(), $this->payee, $category, 10, 'withdrawal', '2026-02-05');
 
     Bus::fake();
     (new ProcessTransactionUpdated())->handle(new TransactionUpdated($transaction->fresh(), ['transaction' => ['date' => '2026-03-05']]));
@@ -171,4 +179,148 @@ it('does not refresh the budget buckets for a schedule', function () {
     (new ProcessTransactionUpdated())->handle(new TransactionUpdated($transaction->fresh(), []));
 
     expect(Bus::batched(fn ($batch) => str_contains($batch->name, 'account_balance-budget')))->toBeEmpty();
+});
+
+/** The stored budget rows of this month for one bucket (null: the bucket without an account) */
+function storedBudget(User $user, ?AccountEntity $account = null, string $month = '2026-03-01'): float
+{
+    return (float) DB::table('account_monthly_summaries')
+        ->where('user_id', $user->id)
+        ->where('account_entity_id', $account?->id)
+        ->where('data_type', 'budget')
+        ->where('date', $month)
+        ->sum('amount');
+}
+
+function runBudgetTask(User $user): void
+{
+    (new CalculateAccountMonthlySummary($user, 'account_balance-budget'))->handle(app(InvestmentService::class), app(BudgetService::class));
+}
+
+it('refreshes the bucket without an account when a budget for an account is added, changed or deleted', function () {
+    $account = ($this->account)();
+    $category = ($this->category)();
+    remainderBudget($this->user, $category, null, 300);
+    remainderActual($this->user, $account, $this->payee, $category, 80);
+    runBudgetTask($this->user);
+    expect(storedBudget($this->user))->toBe(-220.0);
+
+    // The new budget takes over the 80 spent on its account
+    $service = app(BudgetService::class);
+    $budget = $service->store($this->user, [
+        'category_id' => $category->id, 'account_id' => $account->id, 'transaction_type' => 'withdrawal', 'amount' => 100,
+        'frequency' => 'MONTHLY', 'interval' => 1, 'start_date' => '2026-01-01', 'active' => true,
+    ]);
+    expect(storedBudget($this->user))->toBe(-300.0)
+        ->and(storedBudget($this->user, $account))->toBe(-20.0);
+
+    // It covers only 50 of the 80; the rest uses up the budget without an account
+    $service->update($budget, ['amount' => 50]);
+    expect(storedBudget($this->user))->toBe(-270.0)
+        ->and(storedBudget($this->user, $account))->toBe(0.0);
+
+    $service->delete($budget);
+    expect(storedBudget($this->user))->toBe(-220.0);
+});
+
+it('refreshes the budget buckets when the category tree changes', function () {
+    $account = ($this->account)();
+    $parent = ($this->category)();
+    $child = ($this->category)();
+    remainderBudget($this->user, $parent, null, 300);
+    remainderActual($this->user, $account, $this->payee, $child, 80);
+    runBudgetTask($this->user);
+    expect(storedBudget($this->user))->toBe(-300.0);
+
+    // As a subcategory without a budget, its spending uses up the parent's budget
+    $child->update(['parent_id' => $parent->id]);
+    expect(storedBudget($this->user))->toBe(-220.0);
+
+    // The database deletes the budgets of a deleted category
+    $unused = ($this->category)();
+    remainderBudget($this->user, $unused, null, 40);
+    runBudgetTask($this->user);
+    expect(storedBudget($this->user))->toBe(-260.0);
+    $unused->delete();
+    expect(storedBudget($this->user))->toBe(-220.0);
+});
+
+it('refreshes the budget buckets when categories are merged', function (string $action) {
+    $source = ($this->category)();
+    $target = ($this->category)();
+    remainderBudget($this->user, $target, null, 300);
+    remainderActual($this->user, ($this->account)(), $this->payee, $source, 80);
+    runBudgetTask($this->user);
+    expect(storedBudget($this->user))->toBe(-300.0);
+
+    $this->actingAs($this->user)->post(route('categories.merge.submit'), [
+        'category_source' => $source->id, 'category_target' => $target->id, 'action' => $action,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(storedBudget($this->user))->toBe(-220.0);
+})->with(['delete', 'close']);
+
+it('queues the refresh only after an open database transaction is committed', function () {
+    Bus::fake();
+
+    DB::transaction(function () {
+        app(BudgetService::class)->recalculateBudgetBuckets($this->user);
+        Bus::assertNothingBatched();
+    });
+
+    Bus::assertBatchCount(1);
+});
+
+it('holds a lock on the bucket from the delete to the insert, so two workers never double it', function () {
+    remainderBudget($this->user, ($this->category)(), null, 300);
+    runBudgetTask($this->user);
+
+    $key = CalculateAccountMonthlySummary::lockKey($this->user->id, 'account_balance-budget', null);
+    $free = [];
+    DB::listen(function ($query) use (&$free, $key) {
+        if (preg_match('/^(delete from|insert into) `account_monthly_summaries`/', $query->sql, $match)) {
+            $free[$match[1]] = Cache::lock($key, 1)->get();
+        }
+    });
+    runBudgetTask($this->user);
+
+    expect($free)->toBe(['delete from' => false, 'insert into' => false])
+        ->and(storedBudget($this->user, null, '2026-04-01'))->toBe(-300.0)
+        // Released afterwards
+        ->and(Cache::lock($key, 1)->get())->toBeTrue();
+});
+
+it('does not refresh the budget buckets for a transfer or without an active budget', function () {
+    $account = ($this->account)();
+    $category = ($this->category)();
+    $withdrawal = remainderActual($this->user, $account, $this->payee, $category, 10);
+    $transfer = Transaction::factory()->for($this->user)->transfer($this->user)->create(['date' => '2026-03-05', 'schedule' => false]);
+
+    Bus::fake();
+    app(TransactionService::class)->recalculateMonthlySummaries($withdrawal->fresh());
+    Bus::assertNothingBatched();
+
+    remainderBudget($this->user, $category, null, 300);
+    app(TransactionService::class)->recalculateMonthlySummaries($transfer->fresh());
+    (new ProcessTransactionUpdated())->handle(new TransactionUpdated($transfer->fresh(), []));
+    Bus::assertNothingBatched();
+
+    // It was a withdrawal before the change, so it no longer uses up a budget
+    (new ProcessTransactionUpdated())->handle(new TransactionUpdated($transfer->fresh(), ['transaction' => ['transaction_type' => TransactionType::WITHDRAWAL]]));
+    Bus::assertBatched(fn ($batch) => str_contains($batch->name, 'account_balance-budget'));
+});
+
+it('refreshes the old account\'s bucket when a current-month transaction moves to another account', function () {
+    [$old, $new] = [($this->account)(), ($this->account)()];
+    $category = ($this->category)();
+    remainderBudget($this->user, $category, null, 300);
+    $transaction = remainderActual($this->user, $new, $this->payee, $category, 10);
+
+    Bus::fake();
+    (new ProcessTransactionUpdated())->handle(new TransactionUpdated($transaction->fresh(), ['config' => ['account_from_id' => $old->id]]));
+
+    $accounts = Bus::batched(fn ($batch) => str_contains($batch->name, 'account_balance-budget'))
+        ->flatMap(fn ($batch) => $batch->jobs)
+        ->map(fn ($job) => (fn () => $this->accountEntity?->id)->call($job));
+    expect($accounts)->toContain($old->id, $new->id, null);
 });

@@ -116,46 +116,26 @@ class CashflowService
             }
         }
 
-        $monthlySummaries->each(function ($summary) use (&$compact, &$rows, &$currenciesWithMissingRates, &$debugRows, $baseCurrency, $allRatesMap, $byAccountAndFlow) {
+        // The lookup walks the currency's rates and parses their dates, so do it once per currency
+        // and month, however many accounts and flows share them.
+        $rateCache = [];
+        $rateFor = function (int $currencyId, string $date) use (&$rateCache, $baseCurrency, $allRatesMap): array {
+            return $rateCache[$currencyId][$date] ??= $this->rateWithSource($currencyId, $date, $allRatesMap, $baseCurrency->id);
+        };
+
+        $monthlySummaries->each(function ($summary) use (&$compact, &$rows, &$currenciesWithMissingRates, &$debugRows, $baseCurrency, $rateFor, $byAccountAndFlow) {
             $month = $summary->date;
 
             // Calculate the amount in the base currency, using the currency rate closest to the given date.
             // If the account entity is missing (for generic budgets), the base currency is used.
             // When no rate is found for a currency/period, the amount falls back to a 1:1 conversion.
             $isBaseCurrency = $summary->currency_id === $baseCurrency->id;
-            $rate = $this->getLatestRateFromMap(
-                $summary->currency_id,
-                Carbon::parse($summary->date),
-                $allRatesMap,
-                $baseCurrency->id
-            );
-
-            // Resolve the source month for the rate that was actually applied
-            $debugRateSourceMonth = null;
-            if (!$isBaseCurrency && $rate !== null && array_key_exists($summary->currency_id, $allRatesMap)) {
-                foreach ($allRatesMap[$summary->currency_id] as $rateDate => $rateValue) {
-                    if (Carbon::parse($rateDate)->lte(Carbon::parse($summary->date))) {
-                        $debugRateSourceMonth = $rateDate;
-                        break;
-                    }
-                }
-
-                if ($debugRateSourceMonth === null) {
-                    $debugRateSourceMonth = array_key_last($allRatesMap[$summary->currency_id]);
-                }
-            }
+            [$rate, $debugRateSourceMonth, $isStaleRate] = $rateFor($summary->currency_id, $summary->date);
 
             // Track if this currency had no rate (fell back to 1:1)
             $isMissingRate = !$isBaseCurrency && $rate === null;
             if ($isMissingRate) {
                 $currenciesWithMissingRates[$summary->currency_id] = true;
-            }
-
-            // Flag a stale rate when the source month is more than one month before the data month
-            $isStaleRate = false;
-            if ($debugRateSourceMonth !== null) {
-                $monthsApart = (int) Carbon::parse($summary->date)->diffInMonths(Carbon::parse($debugRateSourceMonth));
-                $isStaleRate = $monthsApart > 1;
             }
 
             // Flag a suspicious rate value (e.g. off by a factor of thousands due to wrong unit)
@@ -182,6 +162,9 @@ class CashflowService
                     'amount' => BigDecimal::of($summary->amount),
                     'amount_base' => $amount,
                 ];
+
+                // The debug rows are for the cash flow page's console only
+                return;
             }
 
             // Collect per-row debug data for browser console inspection
@@ -234,5 +217,33 @@ class CashflowService
             'currenciesWithoutRates' => $this->getMissingRateCurrencies($currenciesWithMissingRates),
             'debug' => $debugRows,
         ];
+    }
+
+    /**
+     * The rate the cash flow report applies to a currency in a month.
+     *
+     * @param array<int, array<string, string>> $allRatesMap
+     * @return array{0: string|null, 1: string|null, 2: bool} the rate (null for the base currency or
+     *     when there is none), the month it comes from, and whether that is more than a month earlier
+     */
+    private function rateWithSource(int $currencyId, string $date, array $allRatesMap, int $baseCurrencyId): array
+    {
+        $month = Carbon::parse($date);
+        $rate = $this->getLatestRateFromMap($currencyId, $month, $allRatesMap, $baseCurrencyId);
+        if ($rate === null) {
+            return [null, null, false];
+        }
+
+        // Resolve the source month for the rate that was actually applied
+        $sourceMonth = null;
+        foreach ($allRatesMap[$currencyId] as $rateDate => $rateValue) {
+            if (Carbon::parse($rateDate)->lte($month)) {
+                $sourceMonth = $rateDate;
+                break;
+            }
+        }
+        $sourceMonth ??= array_key_last($allRatesMap[$currencyId]);
+
+        return [$rate, $sourceMonth, (int) $month->diffInMonths(Carbon::parse($sourceMonth)) > 1];
     }
 }

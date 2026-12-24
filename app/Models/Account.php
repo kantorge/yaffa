@@ -88,13 +88,13 @@ class Account extends Model
     }
 
     /**
-     * A band is only meaningful for the way the cash plan treats the account, so changing that
-     * clears it, on every write path (form, API).
+     * A band is only meaningful for the way the cash plan treats the account and in the account's
+     * currency, so changing either clears it, on every write path (form, API).
      */
     protected static function booted(): void
     {
         static::saving(function (Account $account): void {
-            if ($account->exists && $account->isDirty(['cash_plan_included', 'cash_plan_credit_line'])) {
+            if ($account->exists && $account->isDirty(['cash_plan_included', 'cash_plan_credit_line', 'currency_id'])) {
                 $account->cash_band_min = null;
                 $account->cash_band_max = null;
             }

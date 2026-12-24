@@ -29,6 +29,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 
 #[Timeout(240)]
 class CalculateAccountMonthlySummary implements ShouldQueue
@@ -79,6 +80,14 @@ class CalculateAccountMonthlySummary implements ShouldQueue
     }
 
     /**
+     * The lock that serializes runs for one bucket of summary rows (user, task, account).
+     */
+    public static function lockKey(int $userId, string $task, ?int $accountEntityId): string
+    {
+        return "account-monthly-summary:{$userId}:{$task}:" . ($accountEntityId ?? 'none');
+    }
+
+    /**
      * Dispatch a single instance of this job as its own named batch, so it shows up in
      * AccountMonthlySummary::isCalculationInProgress() the same way the full recalculation
      * command's batches do. Unlike CalculateAccountMonthlySummaries::dispatchBatch(), this does
@@ -113,6 +122,15 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         $this->investmentService = $investmentService;
         $this->budgetService = $budgetService;
 
+        // Every task deletes its bucket's rows, calculates, then inserts: two workers on the same
+        // bucket would both insert and double the amounts. Taken here rather than with the
+        // WithoutOverlapping middleware, which would silently drop a dispatch_sync() run.
+        Cache::lock(self::lockKey($this->user->id, $this->task, $this->accountEntity?->id), 240)
+            ->block(60, fn () => $this->runTask());
+    }
+
+    private function runTask(): void
+    {
         switch ($this->task) {
             case 'account_balance-fact':
                 $this->handleAccountBalanceFact();

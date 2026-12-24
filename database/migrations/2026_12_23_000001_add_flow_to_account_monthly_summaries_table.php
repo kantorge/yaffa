@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Splits forecast and budget summary rows by flow (income, expense, transfer, investment), so
- * the cash plan can show them separately. NULL for fact and investment_value rows, and for
+ * Splits account balance summary rows by flow (income, expense, transfer, investment), so
+ * the cash plan can show them separately. NULL for the opening balance and investment_value rows, and for
  * rows written before this column existed until the summaries are rebuilt (see UPGRADE.md).
  * Readers that sum every row, such as the cash flow report, are unaffected.
  */

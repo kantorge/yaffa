@@ -43,7 +43,7 @@ Two independent flags on the account, set in the account's add/edit form (sectio
 
 The account's edit form also shows the stored band read-only ("Band: min – max", or "Credit limit" for a credit line), with a link to the cash plan: the band is edited only in the report, next to its proposal.
 
-If both are set, "not reviewed" wins and the credit-line flag is ignored. Changing either flag clears the stored band (an `Account` `saving` hook, so the form and any other write path behave the same). The response carries `plan: { included, credit_line }` per account, with the effective values (`credit_line` is `false` when not reviewed). The flags describe how the cash plan treats an account, not what the account is.
+If both are set, "not reviewed" wins and the credit-line flag is ignored. Changing either flag, or the account's currency, clears the stored band (an `Account` `saving` hook, so the form and any other write path behave the same). The response carries `plan: { included, credit_line }` per account, with the effective values (`credit_line` is `false` when not reviewed). The flags describe how the cash plan treats an account, not what the account is.
 
 ## Band and verdict
 

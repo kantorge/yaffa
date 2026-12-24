@@ -13,6 +13,7 @@ use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -29,24 +30,17 @@ class BudgetService
     {
         $budget = $user->budgets()->create($data);
 
-        $this->recalculateAccountBalanceBudget($user, $budget->account_id);
+        $this->recalculateBudgetBuckets($user);
 
         return $budget;
     }
 
     public function update(Budget $budget, array $data): Budget
     {
-        $originalAccountId = $budget->account_id;
-
         $budget->fill($data);
         $budget->save();
 
-        // The budget bucket a row feeds is keyed by its own account_id (FR-3); if that changed,
-        // both the old account's (or the account-agnostic) bucket and the new one need recalculating.
-        $this->recalculateAccountBalanceBudget($budget->user, $originalAccountId);
-        if ($budget->account_id !== $originalAccountId) {
-            $this->recalculateAccountBalanceBudget($budget->user, $budget->account_id);
-        }
+        $this->recalculateBudgetBuckets($budget->user);
 
         return $budget;
     }
@@ -68,21 +62,11 @@ class BudgetService
                 ->where('user_id', $user->id)
                 ->firstOrFail();
 
-            $originalAccountId = $sourceBudget->account_id;
-
             $sourceBudget->fill($data['original_schedule_config']);
             $sourceBudget->save();
 
-            $newBudget = $this->store($user, $data);
-
-            // store() above already recalculated the new budget's own account_id bucket, which
-            // reflects the source budget's just-saved end_date too when both share an account -
-            // only a *different* source account needs its own, separate recalculation.
-            if ($originalAccountId !== $newBudget->account_id) {
-                $this->recalculateAccountBalanceBudget($user, $originalAccountId);
-            }
-
-            return $newBudget;
+            // store() recalculates every budget bucket after the commit, the source budget's too
+            return $this->store($user, $data);
         });
     }
 
@@ -91,13 +75,12 @@ class BudgetService
         $success = false;
         $error = null;
         $user = $budget->user;
-        $accountId = $budget->account_id;
 
         try {
             $success = (bool) $budget->delete();
 
             if ($success) {
-                $this->recalculateAccountBalanceBudget($user, $accountId);
+                $this->recalculateBudgetBuckets($user);
             } else {
                 $error = __('Budget could not be deleted');
             }
@@ -113,17 +96,25 @@ class BudgetService
     }
 
     /**
-     * Recalculate the account-balance budget bucket (FR-3) a Budget row with the given
-     * account_id feeds - the account-specific bucket when set, the account-agnostic bucket
-     * (account_entity_id = null) otherwise. Queued rather than dispatch_sync, matching the
-     * existing forecast-bucket convention (TransactionService::recalculateSummaryStandard), since
-     * the horizon runs out to the user's end_date rather than a single month.
+     * Recalculate every account-balance budget bucket of the user (FR-3): one per account, and the
+     * bucket without an account. The current month counts only the unspent remainder, and which
+     * budget a transaction uses up depends on the user's other budgets and on the category tree,
+     * so changing one budget or category can change any bucket. A bucket without budgets is cheap.
+     *
+     * Queued, since the horizon runs out to the user's end_date, and only once an open database
+     * transaction is committed, so the worker sees the change.
      */
-    private function recalculateAccountBalanceBudget(User $user, ?int $accountId): void
+    public function recalculateBudgetBuckets(User $user): void
     {
-        $accountEntity = $accountId ? AccountEntity::find($accountId) : null;
+        DB::afterCommit(function () use ($user): void {
+            $jobs = $user->accounts()->get()
+                ->map(fn (AccountEntity $account) => new CalculateAccountMonthlySummary($user, 'account_balance-budget', $account))
+                ->push(new CalculateAccountMonthlySummary($user, 'account_balance-budget'));
 
-        CalculateAccountMonthlySummary::dispatchNamed($user, 'account_balance-budget', $accountEntity);
+            Bus::batch($jobs->all())
+                ->name(CalculateAccountMonthlySummary::batchName($user->id, 'account_balance-budget'))
+                ->dispatch();
+        });
     }
 
     /**
