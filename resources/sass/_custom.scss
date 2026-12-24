@@ -144,6 +144,35 @@ table.dataTable tr.table-warning {
     background-color: #feefd0 !important;
 }
 
+// Dark mode: translucent tints instead of the light pastels above, with light text
+// (Bootstrap's .table-danger/.table-warning set dark text for the pastel backgrounds).
+[data-coreui-theme="dark"] table.dataTable {
+    // Neutral tint on the regular (not overdue / due today) schedule rows, so all rows look unified
+    &#scheduleTable tbody tr:not(.table-danger):not(.table-warning) {
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+    tr.table-danger {
+        background-color: rgba(var(--cui-danger-rgb), 0.12) !important;
+    }
+    tr.table-warning {
+        background-color: rgba(var(--cui-warning-rgb), 0.10) !important;
+    }
+    tr.table-danger,
+    tr.table-warning {
+        --cui-table-color: var(--cui-body-color);
+        // Bootstrap tints the borders yellow/red here; keep the neutral dark-mode border
+        --cui-table-border-color: rgba(255, 255, 255, 0.15);
+        color: var(--cui-body-color);
+    }
+    // Colored accent on the left edge: tells the two states apart even with a subtle tint
+    tr.table-danger > td:first-child {
+        border-left: 3px solid rgba(var(--cui-danger-rgb), 0.6);
+    }
+    tr.table-warning > td:first-child {
+        border-left: 3px solid rgba(var(--cui-warning-rgb), 0.6);
+    }
+}
+
 // Dark mode table adjustments:
 // Default border (#323a49) is only 8 RGB points above the card-body (#2a303d) — nearly invisible.
 [data-coreui-theme="dark"] .table {
