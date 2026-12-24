@@ -14,11 +14,11 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
-### Account monthly summaries: rebuild after migrating (forecast rows split by flow)
+### Account monthly summaries: rebuild after migrating (forecast, budget and recorded rows split by flow)
 
-`php artisan migrate` adds a nullable `account_monthly_summaries.flow` column. Forecast and budget summary rows are now stored one row per flow (income, expense, transfer, investment) instead of one net row per month. The cash flow report sums every row, so its numbers don't change.
+`php artisan migrate` adds a nullable `account_monthly_summaries.flow` column. Forecast and budget summary rows are now stored one row per flow (income, expense, transfer, investment) instead of one net row per month, and so are recorded (`fact`) rows: investment cash flow is split from income, expense and transfers. The opening balance row and investment value rows have no flow. The cash flow report sums every row, so its numbers don't change.
 
-**Run `php artisan app:cache:account-monthly-summaries` once after migrating** (or wait for the nightly run at 05:00, which needs the scheduler), so existing forecast and budget rows get their flow. Until then, rows written before the upgrade have no flow.
+`php artisan migrate` also queues a recalculation of every user's summaries, so existing rows get their flow once a queue worker processes it (the Docker image starts one). No manual step is needed. If the queue was not reachable during the migration, the nightly run at 05:00 (needs the scheduler) does it, or run `php artisan app:cache:account-monthly-summaries`. Until then, rows written before the upgrade have no flow, and the cash plan shows a note (it would otherwise show a scheduled transfer as income or expense).
 
 ### Cash flow forecast: the current month counts only the unspent part of each budget
 
@@ -26,7 +26,7 @@ With forecast on, the cash flow report used to count the current month's budgets
 
 Which transactions use up which budget follows the budget check's rule: a budget covers its own category and the subcategories without a budget of their own, and a budget for one account is used up before a budget without an account. Saving a transaction dated in the current month now also recalculates the affected budget summaries in the background.
 
-The rebuild above (`php artisan app:cache:account-monthly-summaries`) also applies this change. Until then, or until the nightly run, the current month still shows the old figure.
+The queued rebuild above also applies this change. Until it has run, the current month still shows the old figure.
 
 ### Categories: one level of nesting is now enforced
 

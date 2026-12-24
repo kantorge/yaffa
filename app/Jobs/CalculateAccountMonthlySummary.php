@@ -254,25 +254,30 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             // Create a Carbon instance of the month
             $carbonMonth = Carbon::instance($month);
 
-            $amount = AccountMonthlySummary::calculateAccountBalanceFact(
+            // One row per flow (income, expense, transfer, investment); their sum is the month's
+            // recorded net change, so readers that sum every row are unaffected.
+            $amounts = AccountMonthlySummary::calculateAccountBalanceFactByFlow(
                 $this->accountEntity,
                 $carbonMonth
             );
 
-            // Don't store zero values
-            if ($amount->isZero()) {
-                continue;
-            }
+            foreach ($amounts as $flow => $amount) {
+                // Don't store zero values
+                if ($amount->isZero()) {
+                    continue;
+                }
 
-            // Push new data to the results collection, which represents an AccountMonthlySummary model
-            $results->push([
-                'date' => $carbonMonth,
-                'user_id' => $this->accountEntity->user_id,
-                'account_entity_id' => $this->accountEntity->id,
-                'transaction_type' => 'account_balance',
-                'data_type' => 'fact',
-                'amount' => (string) $amount,
-            ]);
+                // Push new data to the results collection, which represents an AccountMonthlySummary model
+                $results->push([
+                    'date' => $carbonMonth,
+                    'user_id' => $this->accountEntity->user_id,
+                    'account_entity_id' => $this->accountEntity->id,
+                    'transaction_type' => 'account_balance',
+                    'data_type' => 'fact',
+                    'flow' => $flow,
+                    'amount' => (string) $amount,
+                ]);
+            }
         }
 
         // Only add the opening balance for a full (non-partial) recalculation.
@@ -291,6 +296,7 @@ class CalculateAccountMonthlySummary implements ShouldQueue
                 'account_entity_id' => $this->accountEntity->id,
                 'transaction_type' => 'account_balance',
                 'data_type' => 'fact',
+                'flow' => null,
                 'amount' => $this->accountEntity->config instanceof Account
                     ? (string) $this->accountEntity->config->opening_balance->getAmount()
                     : '0',

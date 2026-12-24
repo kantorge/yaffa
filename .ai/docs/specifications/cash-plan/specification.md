@@ -143,7 +143,7 @@ Per account A and month m, in A's currency:
 Per account. `min` is the buffer to keep; `max` is the level above which money is idle. Both are in the account's currency.
 
 - **Low point:** the lowest `balance_end` over the horizon, and its month.
-- **`gap`:** low point < `min`. The amount is `min − low point`, needed by the month of the low point ("top up 450 by March").
+- **`gap`:** low point < `min`. The amount is `min − low point` (the deepest shortfall). The deadline is the first month whose `balance_end` is below `min` (`first_month`, `first_amount`), not the low point's month ("top up 120 by January, 450 in total by March").
 - **`safe_to_invest`:** low point ≥ `min`. The amount is `low point − min`: what can leave the account today without the forecast ever going below the buffer. The account is also marked **idle** when its current balance > `max`.
 - **`no_band`:** no band stored. The proposal is shown instead, and the verdict is computed against the proposal and marked as provisional.
 
@@ -299,3 +299,7 @@ The proposal rules are the least proven part of the design. Phase 3 in use for a
 | 2026-12-24 | The band is set or cleared as a pair (`min` and `max` both numbers, or both `null`) | The verdict needs a minimum; a lone maximum has no use |
 | 2026-12-24 | The verdict stays `gap` / `safe_to_invest`, with `provisional: true` when there is no stored band; `idle` compares the start-of-month balance with the maximum | One shape for the response; the page's "current balance" is that start-of-month figure |
 | 2026-12-24 | Proposal defaults: window 12 months, at least 6 months of history, P90, tolerance 20 % (`config('yaffa.cash_plan')`). Drawdown uses end-of-day balances | Starting values; to be tuned on real data before release |
+| 2026-12-24 | Recorded (`fact`) rows are split by flow too, and the plan shows the last 12 months with the same columns as the forecast. `recorded` stays only as an informational column; the flow lines include recorded amounts | A recorded transfer or investment was invisible as such, and past and future months could not be compared. Replaces "fact rows are not split in v1" |
+| 2026-12-24 | The gap deadline is the first month below the buffer; the amount stays the deepest shortfall | With a steadily falling balance the low point is the last month, so "by November 2027" hid an immediate need |
+| 2026-12-24 | The band proposal takes an `estimate` like the budget check: `neutral`, `conservative` (worst-month drawdown, P75 outflow), `conservative_rounded` (also rounded up to two significant digits). Provisional verdicts, `idle` and `outdated` follow the chosen proposal | A buffer is a safety figure; the user should be able to ask for a cautious, round one without editing it by hand |
+| 2026-12-24 | A gap is shown with its buffer and a below-zero month; "Gap" (red) is for a negative balance, "Below buffer" (amber) otherwise. A provisional gap adds only its below-zero part to `total.gap` | The buffer is a proposal until stored; a positive balance reading "Top up millions" was misleading, and one-off months can inflate the proposal |

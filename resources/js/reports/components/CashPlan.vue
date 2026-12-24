@@ -1,39 +1,108 @@
 <template>
   <div>
-    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
-      <div>
-        <label class="form-label mb-1" for="cashPlanMonths">
-          {{ __('Months ahead') }}
-        </label>
-        <select
-          id="cashPlanMonths"
-          v-model.number="months"
-          class="form-select form-select-sm"
-          :disabled="loading"
-          @change="load"
-        >
-          <option v-for="n in [3, 6, 12, 18, 24]" :key="n" :value="n">
-            {{ n }}
-          </option>
-        </select>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+          <div class="card-body d-flex flex-column gap-2">
+            <div class="d-flex align-items-end gap-2">
+              <div>
+                <label
+                  class="form-label small text-muted mb-1"
+                  for="cashPlanMonths"
+                >
+                  {{ __('Months ahead') }}
+                </label>
+                <select
+                  id="cashPlanMonths"
+                  v-model.number="months"
+                  class="form-select form-select-sm"
+                  :disabled="loading"
+                  @change="load"
+                >
+                  <option v-for="n in [3, 6, 12, 18, 24]" :key="n" :value="n">
+                    {{ n }}
+                  </option>
+                </select>
+              </div>
+              <div class="flex-grow-1">
+                <label
+                  class="form-label small text-muted mb-1"
+                  for="cashPlanBias"
+                >
+                  {{ __('Estimate') }}
+                </label>
+                <select
+                  id="cashPlanBias"
+                  v-model="bias"
+                  class="form-select form-select-sm"
+                  :disabled="loading"
+                  @change="load"
+                >
+                  <option value="neutral">{{ __('Neutral') }}</option>
+                  <option value="conservative">{{ __('Conservative') }}</option>
+                  <option value="conservative_rounded">
+                    {{ __('Conservative and rounded') }}
+                  </option>
+                </select>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                :disabled="loading"
+                :title="__('Reload')"
+                :aria-label="__('Reload')"
+                @click="load"
+              >
+                <i class="fa fa-fw fa-refresh"></i>
+              </button>
+            </div>
+            <a
+              class="btn btn-sm btn-outline-secondary"
+              :href="cashflowUrl(null)"
+              target="_blank"
+              rel="noopener"
+            >
+              <i class="fa-solid fa-chart-line me-1"></i>
+              {{ __('Open in cash flow') }}
+            </a>
+          </div>
+        </div>
       </div>
-      <button
-        type="button"
-        class="btn btn-sm btn-primary"
-        :disabled="loading"
-        :title="__('Reload')"
-        :aria-label="__('Reload')"
-        @click="load"
-      >
-        <i class="fa fa-fw fa-refresh"></i>
-      </button>
-      <a
-        class="btn btn-sm btn-outline-secondary ms-auto"
-        :href="cashflowUrl(null)"
-      >
-        <i class="fa-solid fa-chart-line me-1"></i>
-        {{ __('Open in cash flow') }}
-      </a>
+      <template v-if="plan && !loading && !error">
+        <div class="col-sm-6 col-xl-3">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="text-muted small">{{ __('Safe to invest') }}</div>
+              <div class="fs-4 text-success">
+                {{ money(plan.total.safe_to_invest, plan.run.base_currency) }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="text-muted small">{{ __('Gap') }}</div>
+              <div
+                class="fs-4"
+                :class="plan.total.gap > 0 ? 'text-danger' : 'text-muted'"
+              >
+                {{ money(plan.total.gap, plan.run.base_currency) }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="text-muted small">
+                {{ __('Accounts outside their band') }}
+              </div>
+              <div class="fs-4">{{ outsideCount }}</div>
+            </div>
+          </div>
+        </div>
+      </template>
     </div>
 
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -58,49 +127,21 @@
         {{ __('reports.cashflow.missingRatesWarningSuffix') }}
       </div>
 
+      <div v-if="plan.run.summaries_outdated" class="alert alert-warning">
+        {{
+          __(
+            'Some figures still come from summaries calculated before an upgrade, so transfers may show as income or expense. They are refreshed automatically every night, or recalculate them now in the maintenance settings.',
+          )
+        }}
+      </div>
+
       <div v-if="!plan.accounts.length" class="alert alert-info">
         {{ __('There are no active accounts to plan for.') }}
       </div>
 
-      <div class="row g-3 mb-3">
-        <div class="col-sm-4">
-          <div class="card h-100">
-            <div class="card-body">
-              <div class="text-muted small">{{ __('Safe to invest') }}</div>
-              <div class="fs-4 text-success">
-                {{ money(plan.total.safe_to_invest, plan.run.base_currency) }}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-sm-4">
-          <div class="card h-100">
-            <div class="card-body">
-              <div class="text-muted small">{{ __('Gap') }}</div>
-              <div
-                class="fs-4"
-                :class="plan.total.gap > 0 ? 'text-danger' : 'text-muted'"
-              >
-                {{ money(plan.total.gap, plan.run.base_currency) }}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-sm-4">
-          <div class="card h-100">
-            <div class="card-body">
-              <div class="text-muted small">
-                {{ __('Accounts outside their band') }}
-              </div>
-              <div class="fs-4">{{ outsideCount }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div class="card mb-3">
         <div class="card-header d-flex align-items-center gap-2">
-          <span class="card-title mb-0">{{ __('Projected balance') }}</span>
+          <div class="card-title">{{ __('Projected balance') }}</div>
           <select
             v-model="chartKey"
             class="form-select form-select-sm w-auto ms-auto"
@@ -120,26 +161,25 @@
 
       <div class="card mb-3">
         <div class="card-header">
-          <span class="card-title mb-0">{{ __('Accounts') }}</span>
+          <div class="card-title">{{ __('Accounts') }}</div>
         </div>
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0">
             <thead>
               <tr>
                 <th></th>
-                <th>{{ __('Account') }}</th>
-                <th class="text-end">
-                  {{ __('Current balance') }}
+                <th class="cp-col-account">
+                  {{ __('Account and balance') }}
                   <i
                     class="fa-solid fa-circle-info text-muted"
                     :title="
                       __(
-                        'At the start of this month, before the transactions recorded this month.',
+                        'The balance is the one at the start of this month, before the transactions recorded this month.',
                       )
                     "
                   ></i>
                 </th>
-                <th>{{ __('Band') }}</th>
+                <th class="ps-4 pe-5 cp-col-band">{{ __('Band') }}</th>
                 <th>{{ __('Verdict') }}</th>
                 <th></th>
               </tr>
@@ -147,7 +187,7 @@
             <tbody>
               <template v-for="account in plan.accounts" :key="account.id">
                 <tr>
-                  <td>
+                  <td class="text-center">
                     <button
                       type="button"
                       class="btn btn-sm btn-link p-0"
@@ -166,83 +206,144 @@
                       ></i>
                     </button>
                   </td>
-                  <td>{{ account.name }}</td>
-                  <td class="text-end">
-                    {{ money(account.current_balance, account.currency) }}
+                  <td>
+                    <div class="fw-semibold">{{ account.name }}</div>
+                    <div
+                      class="small"
+                      :class="{ 'text-danger': account.current_balance < 0 }"
+                    >
+                      {{ money(account.current_balance, account.currency) }}
+                    </div>
                   </td>
-                  <td class="small">
-                    <template v-if="account.band.min !== null">
+                  <td class="text-nowrap ps-4 pe-5">
+                    <span v-if="account.band.min !== null" class="fw-medium">
                       {{ money(account.band.min, account.currency) }} –
                       {{ money(account.band.max, account.currency) }}
-                      <span v-if="account.band.outdated" class="text-warning">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                        {{ __('Band looks outdated') }}
-                      </span>
-                    </template>
+                      <i
+                        v-if="account.band.outdated"
+                        class="fa-solid fa-triangle-exclamation text-warning ms-1"
+                        :title="outdatedHint(account)"
+                        :aria-label="outdatedHint(account)"
+                      ></i>
+                    </span>
                     <span
                       v-else-if="account.band.proposed_min !== null"
                       class="text-muted"
                     >
-                      {{ __('Proposed') }}:
                       {{ money(account.band.proposed_min, account.currency) }} –
                       {{ money(account.band.proposed_max, account.currency) }}
+                      <i
+                        class="fa-solid fa-wand-magic-sparkles ms-1"
+                        :title="proposedHint"
+                        :aria-label="proposedHint"
+                      ></i>
                     </span>
                     <span v-else class="text-muted">{{
                       __('No band set')
                     }}</span>
+                    <div
+                      class="cp-range mt-1"
+                      role="img"
+                      :aria-label="rangeBars[account.id].label"
+                    >
+                      <div class="progress">
+                        <div
+                          class="progress-bar bg-transparent"
+                          :style="{
+                            width: rangeBars[account.id].bandLeft + '%',
+                          }"
+                        ></div>
+                        <div
+                          v-if="rangeBars[account.id].band"
+                          class="progress-bar"
+                          :class="rangeBars[account.id].band.class"
+                          :style="{
+                            width: rangeBars[account.id].band.width + '%',
+                          }"
+                          :title="rangeBars[account.id].band.title"
+                        ></div>
+                      </div>
+                      <span
+                        v-if="rangeBars[account.id].zero !== null"
+                        class="cp-zero"
+                        :style="{ left: rangeBars[account.id].zero + '%' }"
+                      ></span>
+                      <span
+                        v-for="dot in rangeBars[account.id].dots"
+                        :key="dot.key"
+                        class="cp-dot"
+                        :class="dot.class"
+                        :style="{ left: dot.left + '%' }"
+                        :title="dot.title"
+                      ></span>
+                    </div>
                   </td>
                   <td>
                     <template v-if="account.verdict">
-                      <span
+                      <div class="d-flex flex-wrap gap-1 mb-1">
+                        <span
+                          v-if="account.verdict.type === 'gap'"
+                          class="badge"
+                          :class="
+                            account.verdict.below_zero_month
+                              ? 'text-bg-danger'
+                              : 'text-bg-warning'
+                          "
+                          :title="
+                            account.verdict.below_zero_month
+                              ? __('The balance is expected to go below zero.')
+                              : __(
+                                  'The balance stays above zero but is expected to fall below the buffer.',
+                                )
+                          "
+                        >
+                          {{
+                            account.verdict.below_zero_month
+                              ? __('Gap')
+                              : __('Below buffer')
+                          }}
+                        </span>
+                        <span
+                          v-else
+                          class="badge text-bg-success"
+                          :title="
+                            __(
+                              'What can leave the account today without the forecast going below the buffer.',
+                            )
+                          "
+                        >
+                          {{ __('Safe to invest') }}
+                        </span>
+                        <span
+                          v-if="account.verdict.idle"
+                          class="badge text-bg-warning"
+                          :title="
+                            __(
+                              'Idle: the balance is above the maximum of the band.',
+                            )
+                          "
+                        >
+                          {{ __('Idle') }}
+                        </span>
+                        <span
+                          v-if="account.verdict.provisional"
+                          class="badge text-bg-secondary"
+                          :title="
+                            __(
+                              'Provisional: no band is stored, so the verdict uses the proposal.',
+                            )
+                          "
+                        >
+                          {{ __('Provisional') }}
+                        </span>
+                      </div>
+                      <div class="small">{{ verdictText(account) }}</div>
+                      <div
                         v-if="account.verdict.type === 'gap'"
-                        class="badge text-bg-danger"
+                        class="small text-muted"
                       >
-                        {{ __('Gap') }}
-                      </span>
-                      <span v-else class="badge text-bg-success">
-                        {{ __('Safe to invest') }}
-                      </span>
-                      <span
-                        v-if="account.verdict.idle"
-                        class="badge text-bg-warning ms-1"
-                        :title="
-                          __(
-                            'Idle: the balance is above the maximum of the band.',
-                          )
-                        "
-                      >
-                        {{ __('Idle') }}
-                      </span>
-                      <span
-                        v-if="account.verdict.provisional"
-                        class="badge text-bg-secondary ms-1"
-                        :title="
-                          __(
-                            'Provisional: no band is stored, so the verdict uses the proposal.',
-                          )
-                        "
-                      >
-                        {{ __('Provisional') }}
-                      </span>
-                      <span class="ms-2">
-                        {{
-                          account.verdict.type === 'gap'
-                            ? __('Top up :amount by :month', {
-                                amount: money(
-                                  account.verdict.amount,
-                                  account.currency,
-                                ),
-                                month: monthLabel(account.verdict.month),
-                              })
-                            : __(':amount, lowest in :month', {
-                                amount: money(
-                                  account.verdict.amount,
-                                  account.currency,
-                                ),
-                                month: monthLabel(account.verdict.month),
-                              })
-                        }}
-                      </span>
+                        {{ bufferText(account) }}
+                      </div>
                     </template>
                   </td>
                   <td class="text-end text-nowrap">
@@ -258,6 +359,8 @@
                     <a
                       class="btn btn-sm btn-outline-secondary ms-1"
                       :href="cashflowUrl(account.id)"
+                      target="_blank"
+                      rel="noopener"
                       :title="__('Open in cash flow')"
                       :aria-label="__('Open in cash flow')"
                     >
@@ -267,7 +370,7 @@
                 </tr>
                 <tr v-if="expanded[account.id]">
                   <td></td>
-                  <td colspan="5">
+                  <td colspan="4">
                     <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
                       <div>
                         <label
@@ -336,12 +439,12 @@
                     <div v-if="bandError" class="small text-danger mb-2">
                       {{ bandError }}
                     </div>
+                    <p class="small text-muted mb-2">{{ bandNote }}</p>
                     <div class="table-responsive">
                       <table class="table table-sm table-borderless small mb-2">
                         <thead>
                           <tr class="text-muted">
                             <th>{{ __('Month') }}</th>
-                            <th class="text-end">{{ __('Recorded') }}</th>
                             <th class="text-end">{{ __('Income') }}</th>
                             <th class="text-end">{{ __('Expense') }}</th>
                             <th class="text-end">{{ __('Investment') }}</th>
@@ -354,12 +457,34 @@
                             </th>
                             <th class="text-end">{{ __('Transfers') }}</th>
                             <th class="text-end">{{ __('Net') }}</th>
+                            <th class="text-end">
+                              {{ __('Recorded') }}
+                              <i
+                                class="fa-solid fa-circle-info"
+                                :title="recordedNote"
+                              ></i>
+                            </th>
                             <th class="text-end">{{ __('Balance') }}</th>
                           </tr>
                         </thead>
                         <tbody>
-                          <tr v-for="m in account.months" :key="m.month">
-                            <td>{{ monthLabel(m.month) }}</td>
+                          <tr
+                            v-for="m in monthRows(account)"
+                            :key="m.month"
+                            :class="{
+                              'text-body-secondary': m.past,
+                              'border-top': m.current,
+                            }"
+                          >
+                            <td>
+                              {{ monthLabel(m.month) }}
+                              <span
+                                v-if="m.current"
+                                class="badge text-bg-secondary ms-1"
+                              >
+                                {{ __('This month') }}
+                              </span>
+                            </td>
                             <td
                               v-for="line in lines"
                               :key="line"
@@ -386,11 +511,31 @@
             </tbody>
           </table>
         </div>
+        <div class="card-footer small text-muted d-flex flex-wrap gap-3">
+          <span>
+            <span class="cp-dot cp-dot-inline bg-body-emphasis"></span>
+            {{ __('Balance at month start') }}
+          </span>
+          <span>
+            <span class="cp-dot cp-dot-inline bg-success"></span>
+            {{ __('Forecast low') }}
+          </span>
+          <span>
+            <span class="cp-dot cp-dot-inline cp-dot-sm bg-secondary"></span>
+            {{ __('Forecast high') }}
+          </span>
+          <span>
+            <span class="cp-band-key bg-primary"></span>
+            {{ __('Band') }}
+          </span>
+        </div>
       </div>
 
       <details v-if="plan.allocation.length" class="card mb-3">
         <summary class="card-header">
-          {{ __('Budgets without an account') }}
+          <span class="card-title fw-bold fs-6">{{
+            __('Budgets without an account')
+          }}</span>
         </summary>
         <div class="card-body">
           <p class="small text-muted">
@@ -400,31 +545,49 @@
               )
             }}
           </p>
-          <table class="table table-sm small mb-0">
-            <thead>
-              <tr>
-                <th>{{ __('Category') }}</th>
-                <th>{{ __('Account') }}</th>
-                <th class="text-end">{{ __('Share') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="row in plan.allocation"
-                :key="`${row.category_id}-${row.account_id}`"
-              >
-                <td>{{ row.category_name }}</td>
-                <td>
-                  {{
-                    row.account_id === null
-                      ? __('Not assigned')
-                      : accountName(row.account_id)
-                  }}
-                </td>
-                <td class="text-end">{{ percent(row.share) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="d-flex flex-wrap gap-3 small mb-3">
+            <span v-for="item in allocationLegend" :key="item.key">
+              <span class="badge me-1" :class="item.color">&nbsp;</span>
+              {{ item.name }}
+            </span>
+          </div>
+          <div ref="allocation">
+            <div
+              v-for="category in allocationBars"
+              :key="category.id"
+              class="row align-items-center g-2 mb-2"
+            >
+              <div class="col-sm-4 small text-truncate" :title="category.name">
+                {{ category.name }}
+              </div>
+              <div class="col-sm-8">
+                <div
+                  class="progress-stacked"
+                  role="group"
+                  :aria-label="category.name"
+                >
+                  <div
+                    v-for="part in category.parts"
+                    :key="part.key"
+                    class="progress"
+                    role="progressbar"
+                    :style="{ width: part.share * 100 + '%' }"
+                    :aria-label="part.name"
+                    :aria-valuenow="Math.round(part.share * 100)"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    data-coreui-toggle="tooltip"
+                    data-coreui-placement="top"
+                    :title="`${part.name}: ${percent(part.share)}`"
+                  >
+                    <div class="progress-bar" :class="part.color">
+                      {{ part.share >= 0.1 ? percent(part.share) : '' }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </details>
     </template>
@@ -440,6 +603,7 @@
     toFormattedDate,
     toFormattedNumber,
   } from '@/shared/lib/i18n';
+  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
   import { pollUntilReady } from '@/shared/lib/busyPoll';
   import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
@@ -463,16 +627,23 @@
         drafts: {},
         saving: false,
         bandError: null,
+        bias: 'neutral',
         chartKey: 'total',
         lines: [
-          'recorded',
           'income',
           'expense',
           'investment',
           'allocated',
           'transfers',
           'net',
+          'recorded',
         ],
+        recordedNote: __(
+          'The part of the net already recorded as transactions: all of a past month, part of this month, normally nothing later.',
+        ),
+        bandNote: __(
+          'Proposed minimum: the biggest dip below the start-of-month balance in most months. Proposed maximum: that plus a typical month of spending.',
+        ),
         allocatedNote: __(
           'Not in the cash flow report for this account: it is a share of budgets without an account.',
         ),
@@ -480,10 +651,72 @@
     },
 
     computed: {
+      rangeBars() {
+        return Object.fromEntries(
+          this.plan.accounts.map((a) => [a.id, this.rangeBar(a)]),
+        );
+      },
+
+      proposedHint() {
+        return __(
+          "Proposed from the account's recorded history. No band is stored yet.",
+        );
+      },
+
+      // One 100 % bar per category; every account keeps its colour across bars
+      allocationBars() {
+        const bars = new Map();
+        for (const row of this.plan.allocation) {
+          if (!bars.has(row.category_id)) {
+            bars.set(row.category_id, {
+              id: row.category_id,
+              name: row.category_name,
+              parts: [],
+            });
+          }
+          bars.get(row.category_id).parts.push({
+            key: row.account_id ?? 'none',
+            name:
+              row.account_id === null
+                ? __('Not assigned')
+                : this.accountName(row.account_id),
+            share: row.share,
+            color: this.allocationColor(row.account_id),
+          });
+        }
+        return [...bars.values()];
+      },
+
+      allocationLegend() {
+        const used = new Set(this.plan.allocation.map((r) => r.account_id));
+        return [
+          ...this.plan.accounts
+            .filter((a) => used.has(a.id))
+            .map((a) => ({
+              key: a.id,
+              name: a.name,
+              color: this.allocationColor(a.id),
+            })),
+          ...(used.has(null)
+            ? [
+                {
+                  key: 'none',
+                  name: __('Not assigned'),
+                  color: this.allocationColor(null),
+                },
+              ]
+            : []),
+        ];
+      },
+
       // Below the band (gap) or above it (idle)
       outsideCount() {
         return this.plan.accounts.filter(
-          (a) => a.verdict && (a.verdict.type === 'gap' || a.verdict.idle),
+          (a) =>
+            a.verdict &&
+            ((a.verdict.type === 'gap' &&
+              (!a.verdict.provisional || a.verdict.below_zero_month)) ||
+              a.verdict.idle),
         ).length;
       },
     },
@@ -514,7 +747,7 @@
           () =>
             window.axios
               .get(window.route('api.v1.reports.cash-plan'), {
-                params: { months: this.months },
+                params: { months: this.months, bias: this.bias },
               })
               .then((response) => response.data),
           {
@@ -536,7 +769,12 @@
               ) {
                 this.chartKey = 'total';
               }
-              this.$nextTick(this.drawChart);
+              this.$nextTick(() => {
+                this.drawChart();
+                if (this.$refs.allocation) {
+                  initializeBootstrapTooltips(this.$refs.allocation);
+                }
+              });
             },
             onError: (error) => {
               this.loading = false;
@@ -546,6 +784,14 @@
             },
           },
         );
+      },
+
+      // The past months and the forecast in one list, with the same columns
+      monthRows(account) {
+        return [
+          ...account.history.map((m) => ({ ...m, past: true })),
+          ...account.months.map((m, i) => ({ ...m, current: i === 0 })),
+        ];
       },
 
       useProposal(account) {
@@ -698,6 +944,21 @@
         });
       },
 
+      allocationColor(accountId) {
+        if (accountId === null) {
+          return 'bg-secondary';
+        }
+        const palette = [
+          'bg-primary',
+          'bg-info',
+          'bg-success',
+          'bg-warning',
+          'bg-danger',
+        ];
+        const index = this.plan.accounts.findIndex((a) => a.id === accountId);
+        return palette[index % palette.length];
+      },
+
       accountName(id) {
         return this.plan.accounts.find((a) => a.id === id)?.name ?? id;
       },
@@ -717,6 +978,135 @@
         });
       },
 
+      outdatedHint(account) {
+        return __(
+          'Band looks outdated: it differs from the proposal (:min – :max) by more than the allowed tolerance.',
+          {
+            min: this.money(account.band.proposed_min, account.currency),
+            max: this.money(account.band.proposed_max, account.currency),
+          },
+        );
+      },
+
+      // The buffer a gap is measured against, and whether the balance really goes negative
+      bufferText(account) {
+        const v = account.verdict;
+        const buffer = this.money(v.buffer, account.currency);
+        return v.below_zero_month
+          ? __('Buffer :buffer, below zero from :month', {
+              buffer,
+              month: this.monthLabel(v.below_zero_month),
+            })
+          : __('Buffer :buffer, the balance stays above zero', { buffer });
+      },
+
+      // The deadline is the first month below the buffer; the total is the deepest shortfall
+      verdictText(account) {
+        const v = account.verdict;
+        const amount = (value) => this.money(value, account.currency);
+        if (v.type !== 'gap') {
+          return __(':amount, lowest in :month', {
+            amount: amount(v.amount),
+            month: this.monthLabel(v.month),
+          });
+        }
+        if (!v.first_month || v.first_month === v.month) {
+          return __('Top up :amount by :month', {
+            amount: amount(v.amount),
+            month: this.monthLabel(v.month),
+          });
+        }
+        const params = {
+          first: amount(v.first_amount),
+          amount: amount(v.amount),
+          month: this.monthLabel(v.month),
+          first_month: this.monthLabel(v.first_month),
+        };
+        return v.first_month === this.plan.run.horizon.from
+          ? __('Top up :first this month, :amount in total by :month', params)
+          : __(
+              'Top up :first by :first_month, :amount in total by :month',
+              params,
+            );
+      },
+
+      // Where the month-start balance, the forecast's low and high and the band sit on one scale
+      rangeBar(account) {
+        // No forecast months (the horizon is cut at the end date): the opening balance only
+        const months = account.months.length
+          ? account.months
+          : [{ month: null, balance_end: account.current_balance }];
+        const stored = account.band.min !== null;
+        const bandMin = stored ? account.band.min : account.band.proposed_min;
+        const bandMax = stored ? account.band.max : account.band.proposed_max;
+        const hasBand = bandMin !== null && bandMax !== null;
+        const opening = account.current_balance;
+        const lowMonth = months.reduce((a, b) =>
+          b.balance_end < a.balance_end ? b : a,
+        );
+        const highMonth = months.reduce((a, b) =>
+          b.balance_end > a.balance_end ? b : a,
+        );
+
+        const values = [opening, lowMonth.balance_end, highMonth.balance_end];
+        if (hasBand) {
+          values.push(bandMin, bandMax);
+        }
+        const rawLow = Math.min(...values);
+        const rawHigh = Math.max(...values);
+        const pad = (rawHigh - rawLow || Math.abs(rawHigh) || 1) * 0.06;
+        const low = rawLow - pad;
+        const span = rawHigh + pad - low;
+        const at = (value) => Math.round(((value - low) / span) * 1000) / 10;
+        const amount = (value) => this.money(value, account.currency);
+
+        const verdict = account.verdict;
+        let lowClass = 'bg-success';
+        if (verdict?.type === 'gap') {
+          lowClass = verdict.below_zero_month ? 'bg-danger' : 'bg-warning';
+        }
+
+        const bandTitle = hasBand
+          ? `${__('Band')}: ${amount(bandMin)} – ${amount(bandMax)}`
+          : null;
+        return {
+          label: `${__('Balance at month start')}: ${amount(opening)}; ${__('Forecast low')}: ${amount(lowMonth.balance_end)}; ${__('Forecast high')}: ${amount(highMonth.balance_end)}`,
+          bandLeft: hasBand ? at(bandMin) : 0,
+          band: hasBand
+            ? {
+                width: at(bandMax) - at(bandMin),
+                title: bandTitle,
+                // Solid when stored, striped and fainter while it is only the proposal
+                class: [
+                  account.band.outdated ? 'bg-warning' : 'bg-primary',
+                  stored ? '' : 'progress-bar-striped opacity-75',
+                ],
+              }
+            : null,
+          zero: low < 0 && low + span > 0 ? at(0) : null,
+          dots: [
+            {
+              key: 'high',
+              left: at(highMonth.balance_end),
+              class: 'cp-dot-sm bg-secondary',
+              title: `${__('Forecast high')}: ${amount(highMonth.balance_end)}${highMonth.month ? ', ' + this.monthLabel(highMonth.month) : ''}`,
+            },
+            {
+              key: 'low',
+              left: at(lowMonth.balance_end),
+              class: lowClass,
+              title: `${__('Forecast low')}: ${amount(lowMonth.balance_end)}${lowMonth.month ? ', ' + this.monthLabel(lowMonth.month) : ''}`,
+            },
+            {
+              key: 'opening',
+              left: at(opening),
+              class: 'bg-body-emphasis',
+              title: `${__('Balance at month start')}: ${amount(opening)}`,
+            },
+          ],
+        };
+      },
+
       monthLabel(month) {
         return toFormattedDate(
           month,
@@ -729,3 +1119,69 @@
     },
   };
 </script>
+
+<style scoped>
+  /* The band takes the free width; the name and the balance only what they need */
+  .cp-col-account {
+    width: 18rem;
+  }
+
+  .cp-col-band {
+    width: 45%;
+    min-width: 18rem;
+  }
+
+  .cp-range {
+    position: relative;
+    width: 100%;
+    height: 22px;
+  }
+
+  .cp-range .progress {
+    position: absolute;
+    top: 5px;
+    left: 0;
+    right: 0;
+    height: 12px;
+  }
+
+  .cp-zero {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--cui-secondary-color);
+  }
+
+  .cp-dot {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--cui-body-bg);
+  }
+
+  .cp-dot-sm {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+  }
+
+  /* The legend's dots sit in the text flow */
+  .cp-dot-inline {
+    position: static;
+    display: inline-block;
+    margin: 0 0.25rem 0 0;
+    box-shadow: none;
+  }
+
+  .cp-band-key {
+    display: inline-block;
+    width: 1.25rem;
+    height: 10px;
+    margin-right: 0.25rem;
+    border-radius: 5px;
+  }
+</style>

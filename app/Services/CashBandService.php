@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AccountEntity;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -15,16 +16,23 @@ use Illuminate\Support\Facades\DB;
  *   the lowest daily balance in it. It is what the account needs at the start of a month so that
  *   timing (rent on the 1st, salary on the 10th) never takes it below zero.
  * - maximum: the minimum plus the median monthly outflow.
+ *
+ * The bias works like the budget check's estimate: `conservative` keeps more cash (the worst month's
+ * drawdown, a heavier month's outflow); `conservative_rounded` also rounds both up to two
+ * significant digits.
  */
 class CashBandService
 {
     public const string REASON_INSUFFICIENT_HISTORY = 'insufficient_history';
 
+    public const array BIASES = ['neutral', 'conservative', 'conservative_rounded'];
+
     /**
      * @param BigDecimal $balanceAtMonthStart the account's balance before the current month's transactions
+     * @param string $bias one of self::BIASES
      * @return array{min: BigDecimal|null, max: BigDecimal|null, reason: string|null}
      */
-    public function proposal(AccountEntity $account, BigDecimal $balanceAtMonthStart, Carbon $currentMonth): array
+    public function proposal(AccountEntity $account, BigDecimal $balanceAtMonthStart, Carbon $currentMonth, string $bias = 'neutral'): array
     {
         $none = ['min' => null, 'max' => null, 'reason' => self::REASON_INSUFFICIENT_HISTORY];
 
@@ -51,7 +59,8 @@ class CashBandService
         $drawdowns = [];
         $outflows = [];
         for ($i = 0; $i < $months; $i++) {
-            $monthKey = $windowStart->copy()->addMonths($i)->format('Y-m');
+            $month = $windowStart->copy()->addMonths($i);
+            $monthKey = $month->format('Y-m');
             $opening = $balance;
             $lowest = $balance;
             $outflow = BigDecimal::zero();
@@ -70,9 +79,30 @@ class CashBandService
             $outflows[] = $outflow;
         }
 
-        $min = $this->percentile($drawdowns, (float) config('yaffa.cash_plan.drawdown_percentile'));
+        $conservative = $bias !== 'neutral';
+        $min = $this->percentile($drawdowns, (float) config($conservative
+            ? 'yaffa.cash_plan.conservative_drawdown_percentile'
+            : 'yaffa.cash_plan.drawdown_percentile'));
+        $max = $min->plus($this->percentile($outflows, $conservative ? (float) config('yaffa.cash_plan.conservative_outflow_percentile') : 0.5));
 
-        return ['min' => $min, 'max' => $min->plus($this->percentile($outflows, 0.5)), 'reason' => null];
+        if ($bias === 'conservative_rounded') {
+            // Both are rounded up from their exact values, so the maximum never ends up below the minimum
+            $min = $this->roundUp($min);
+            $max = $this->roundUp($max);
+        }
+
+        return ['min' => $min, 'max' => $max, 'reason' => null];
+    }
+
+    /**
+     * Rounds up to two significant digits of the amount (1 234 -> 1 300; below 100: to the unit).
+     */
+    private function roundUp(BigDecimal $amount): BigDecimal
+    {
+        $digits = mb_strlen((string) $amount->abs()->toScale(0, RoundingMode::Down)->getUnscaledValue());
+        $step = BigDecimal::of(10)->power(max($digits - 2, 0));
+
+        return $amount->dividedBy($step, 0, RoundingMode::Up)->multipliedBy($step);
     }
 
     /**

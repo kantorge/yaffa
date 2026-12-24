@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Http\Traits\CurrencyTrait;
 use App\Models\Account;
 use App\Models\AccountEntity;
+use App\Models\AccountMonthlySummary;
 use App\Models\Budget;
 use App\Models\User;
 use Brick\Math\BigDecimal;
@@ -42,7 +43,7 @@ class CashPlanService
     /**
      * @throws InvalidArgumentException when the user has no base currency
      */
-    public function run(User $user, int $months): array
+    public function run(User $user, int $months, string $bias = 'neutral'): array
     {
         $baseCurrency = $this->getBaseCurrency($user->id)
             ?? throw new InvalidArgumentException('The user has no base currency.');
@@ -76,55 +77,103 @@ class CashPlanService
 
         [$allocatedBase, $notAssigned, $allocation] = $this->allocate($user, $from, $to, $monthKeys, $accounts);
 
-        $lines = $this->linesByAccount($cashflow['rows'], $accounts, $monthKeys);
+        $historyKeys = array_map(
+            fn (int $i) => $from->copy()->subMonths(self::SHARE_WINDOW_MONTHS - $i)->format('Y-m-d'),
+            range(0, self::SHARE_WINDOW_MONTHS - 1)
+        );
+        $lines = $this->linesByAccount($cashflow['rows'], $accounts, $monthKeys, $historyKeys);
+
+        // One month of an account, the same shape for past and forecast months. $balance is advanced
+        // by the month's net.
+        $monthRow = function (string $month, array $line, BigDecimal $allocBase, BigDecimal $allocated, BigDecimal &$balance): array {
+            $netOperating = $line['income']->plus($line['expense'])->plus($line['investment'])->plus($allocated);
+            $net = $netOperating->plus($line['transfers']);
+            $balance = $balance->plus($net);
+
+            return [
+                'month' => $month,
+                ...array_map($this->round(...), array_intersect_key($line, array_flip(self::LINES))),
+                'allocated' => $this->round($allocated),
+                'net_operating' => $this->round($netOperating),
+                'net' => $this->round($net),
+                'balance_end' => $this->round($balance),
+                'net_base' => $this->round($line['base']->plus($allocBase)),
+                'allocated_base' => $this->round($allocBase),
+            ];
+        };
 
         $totalSafe = BigDecimal::zero();
         $totalGap = BigDecimal::zero();
         $accountsOutput = [];
         foreach ($accounts as $id => $account) {
+            // The recorded months before this one, from the first month with activity. Allocation is
+            // forecast-only: past spending is in the recorded lines.
+            $pastKeys = array_values(array_filter(
+                $historyKeys,
+                fn (string $month) => $lines[$id]['first_month'] !== null && $month >= $lines[$id]['first_month']
+            ));
+            $pastNet = BigDecimal::zero();
+            foreach ($pastKeys as $month) {
+                $line = $lines[$id]['history'][$month];
+                $pastNet = $pastNet->plus($line['income'])->plus($line['expense'])->plus($line['investment'])->plus($line['transfers']);
+            }
+            $pastBalance = $lines[$id]['opening']->minus($pastNet);
+            $historyOutput = [];
+            foreach ($pastKeys as $month) {
+                $historyOutput[] = $monthRow($month, $lines[$id]['history'][$month], BigDecimal::zero(), BigDecimal::zero(), $pastBalance);
+            }
+
             $balance = $lines[$id]['opening'];
             $low = null;
+            $endBalances = [];
             $monthsOutput = [];
             foreach ($monthKeys as $month) {
-                $line = $lines[$id]['months'][$month];
                 $allocBase = $allocatedBase[$id][$month] ?? BigDecimal::zero();
                 $allocated = $allocBase->dividedBy($latestRate[$id], 10, RoundingMode::HalfUp);
-                $netOperating = $line['income']->plus($line['expense'])->plus($line['investment'])->plus($allocated);
-                $net = $line['recorded']->plus($netOperating)->plus($line['transfers']);
-                $balance = $balance->plus($net);
+                $monthsOutput[] = $monthRow($month, $lines[$id]['months'][$month], $allocBase, $allocated, $balance);
+                $endBalances[$month] = $balance;
                 if ($low === null || $balance->isLessThan($low['amount'])) {
                     $low = ['amount' => $balance, 'month' => $month];
                 }
-
-                $monthsOutput[] = [
-                    'month' => $month,
-                    ...array_map($this->round(...), array_intersect_key($line, array_flip(self::LINES))),
-                    'allocated' => $this->round($allocated),
-                    'net_operating' => $this->round($netOperating),
-                    'net' => $this->round($net),
-                    'balance_end' => $this->round($balance),
-                    'net_base' => $this->round($line['base']->plus($allocBase)),
-                    'allocated_base' => $this->round($allocBase),
-                ];
             }
 
-            $band = $this->band($account, $lines[$id]['opening'], $from);
+            $band = $this->band($account, $lines[$id]['opening'], $from, $bias);
             $verdict = null;
             if ($low !== null) {
                 $buffer = $band['min'] ?? $band['proposed_min'] ?? BigDecimal::zero();
                 $max = $band['max'] ?? $band['proposed_max'];
                 $isGap = $low['amount']->isLessThan($buffer);
                 $amount = $isGap ? $buffer->minus($low['amount']) : $low['amount']->minus($buffer);
+                // The deadline is the first month below the buffer; the amount is the deepest shortfall
+                $first = null;
+                $belowZero = null;
+                if ($isGap) {
+                    foreach ($endBalances as $month => $end) {
+                        if ($first === null && $end->isLessThan($buffer)) {
+                            $first = ['month' => $month, 'amount' => $buffer->minus($end)];
+                        }
+                        if ($belowZero === null && $end->isNegative()) {
+                            $belowZero = $month;
+                        }
+                    }
+                }
                 $idle = $max !== null && $lines[$id]['opening']->isGreaterThan($max);
                 $verdict = [
                     'type' => $isGap ? 'gap' : 'safe_to_invest',
                     'amount' => $this->round($amount),
                     'month' => $low['month'],
+                    'first_month' => $first['month'] ?? null,
+                    'first_amount' => $first !== null ? $this->round($first['amount']) : null,
+                    'below_zero_month' => $belowZero,
+                    'buffer' => $this->round($buffer),
                     'idle' => $idle,
                     'provisional' => $band['min'] === null,
                 ];
-                $amountBase = $amount->multipliedBy($latestRate[$id]);
-                $isGap ? $totalGap = $totalGap->plus($amountBase) : $totalSafe = $totalSafe->plus($amountBase);
+                // A shortfall against a proposed buffer is a guess, so only the part below zero counts
+                // in the total until a band is stored
+                $counted = $isGap && $band['min'] === null ? BigDecimal::max(BigDecimal::zero(), $low['amount']->negated()) : $amount;
+                $amountBase = $counted->multipliedBy($latestRate[$id]);
+                $isGap ? $totalGap = $totalGap = $totalGap->plus($amountBase) : $totalSafe = $totalSafe->plus($amountBase);
             }
 
             $currency = $this->currencyOf($account);
@@ -134,6 +183,7 @@ class CashPlanService
                 'currency' => ['id' => $currency->id, 'iso_code' => $currency->iso_code],
                 'current_balance' => $this->round($lines[$id]['opening']),
                 'months' => $monthsOutput,
+                'history' => $historyOutput,
                 'band' => array_map(fn ($value) => $value instanceof BigDecimal ? $this->round($value) : $value, [
                     'min' => $band['min'],
                     'max' => $band['max'],
@@ -154,6 +204,8 @@ class CashPlanService
                 'computed_at' => Carbon::now()->toIso8601String(),
                 'horizon' => ['from' => $monthKeys[0] ?? null, 'to' => $monthKeys[count($monthKeys) - 1] ?? null],
                 'base_currency' => ['id' => $baseCurrency->id, 'iso_code' => $baseCurrency->iso_code],
+                'bias' => $bias,
+                'summaries_outdated' => $this->summariesOutdated($user),
                 'currencies_without_rates' => [
                     ...$cashflow['currenciesWithoutRates'],
                     ...$this->getMissingRateCurrencies(array_values($extraMissing)),
@@ -177,13 +229,13 @@ class CashPlanService
      *
      * @return array{min: ?BigDecimal, max: ?BigDecimal, proposed_min: ?BigDecimal, proposed_max: ?BigDecimal, outdated: bool, proposal_reason: ?string}
      */
-    private function band(AccountEntity $account, BigDecimal $balanceAtMonthStart, Carbon $currentMonth): array
+    private function band(AccountEntity $account, BigDecimal $balanceAtMonthStart, Carbon $currentMonth, string $bias): array
     {
         /** @var Account $config */
         $config = $account->config;
         $min = $config->cash_band_min?->getAmount();
         $max = $config->cash_band_max?->getAmount();
-        $proposal = $this->cashBandService->proposal($account, $balanceAtMonthStart, $currentMonth);
+        $proposal = $this->cashBandService->proposal($account, $balanceAtMonthStart, $currentMonth, $bias);
 
         $tolerance = (string) config('yaffa.cash_plan.tolerance');
         $differs = fn (BigDecimal $stored, BigDecimal $proposed) => $stored->minus($proposed)->abs()
@@ -202,19 +254,28 @@ class CashPlanService
 
     /**
      * Each account's rows of the cash flow report, in its own currency: what was recorded before
-     * the horizon (`opening`) and the horizon's months by line, plus their base-currency sum.
+     * the horizon (`opening`), the horizon's months by line, the months of the history window by
+     * line (recorded only), the first month with recorded activity and the base-currency sum of
+     * every month's rows. `recorded` is informational: the part of a month that is already
+     * recorded as transactions. It is included in the flow lines, not added to them.
      *
      * @param array<int, array<string, mixed>> $rows CashflowService::monthlyRows(..., true)['rows']
      * @param iterable<int, AccountEntity> $accounts
      * @param string[] $monthKeys
-     * @return array<int, array{opening: BigDecimal, months: array<string, array<string, BigDecimal>>}>
+     * @param string[] $historyKeys
+     * @return array<int, array{opening: BigDecimal, first_month: ?string, months: array<string, array<string, BigDecimal>>, history: array<string, array<string, BigDecimal>>}>
      */
-    private function linesByAccount(array $rows, iterable $accounts, array $monthKeys): array
+    private function linesByAccount(array $rows, iterable $accounts, array $monthKeys, array $historyKeys): array
     {
         $emptyMonth = array_fill_keys([...self::LINES, 'base'], BigDecimal::zero());
         $lines = [];
         foreach ($accounts as $id => $account) {
-            $lines[$id] = ['opening' => BigDecimal::zero(), 'months' => array_fill_keys($monthKeys, $emptyMonth)];
+            $lines[$id] = [
+                'opening' => BigDecimal::zero(),
+                'first_month' => null,
+                'months' => array_fill_keys($monthKeys, $emptyMonth),
+                'history' => array_fill_keys($historyKeys, $emptyMonth),
+            ];
         }
 
         $horizonStart = $monthKeys[0] ?? null;
@@ -224,29 +285,57 @@ class CashPlanService
                 continue;
             }
 
-            if ($horizonStart === null || $row['month'] < $horizonStart) {
+            $isFact = $row['data_type'] === 'fact';
+            $isPast = $horizonStart === null || $row['month'] < $horizonStart;
+            if ($isPast) {
                 $lines[$id]['opening'] = $lines[$id]['opening']->plus($row['amount']);
-                continue;
             }
-            if (!isset($lines[$id]['months'][$row['month']])) {
+            // Fact rows without a flow: the opening balance, or rows stored before the flow column existed
+            if ($isFact && $row['flow'] !== null && ($lines[$id]['first_month'] === null || $row['month'] < $lines[$id]['first_month'])) {
+                $lines[$id]['first_month'] = $row['month'];
+            }
+
+            if ($isPast) {
+                if (!$isFact || $row['flow'] === null || !isset($lines[$id]['history'][$row['month']])) {
+                    continue;
+                }
+                $bucket = &$lines[$id]['history'][$row['month']];
+            } elseif (isset($lines[$id]['months'][$row['month']])) {
+                $bucket = &$lines[$id]['months'][$row['month']];
+            } else {
                 // Beyond the horizon
                 continue;
             }
 
             $line = match (true) {
-                $row['data_type'] === 'fact' => 'recorded',
                 $row['flow'] === 'transfer' => 'transfers',
                 // Rows stored before the flow column existed, until the summaries are rebuilt
                 $row['flow'] === null => $row['amount']->isNegative() ? 'expense' : 'income',
                 default => $row['flow'],
             };
-            $month = &$lines[$id]['months'][$row['month']];
-            $month[$line] = $month[$line]->plus($row['amount']);
-            $month['base'] = $month['base']->plus($row['amount_base']);
-            unset($month);
+            $bucket[$line] = $bucket[$line]->plus($row['amount']);
+            $bucket['base'] = $bucket['base']->plus($row['amount_base']);
+            if ($isFact) {
+                $bucket['recorded'] = $bucket['recorded']->plus($row['amount']);
+            }
+            unset($bucket);
         }
 
         return $lines;
+    }
+
+    /**
+     * True when stored summary rows predate the flow split: the cash plan would then have to
+     * guess income or expense from the sign, and transfers would show up as income or expense.
+     * The opening balance row legitimately has no flow, so an account counts only with more than one.
+     */
+    private function summariesOutdated(User $user): bool
+    {
+        $base = AccountMonthlySummary::query()->where('user_id', $user->id)->where('transaction_type', 'account_balance')->whereNull('flow');
+
+        return (clone $base)->whereIn('data_type', ['forecast', 'budget'])->exists()
+            || (clone $base)->where('data_type', 'fact')->whereNotNull('account_entity_id')
+                ->select('account_entity_id')->groupBy('account_entity_id')->havingRaw('COUNT(*) > 1')->first() !== null;
     }
 
     /**

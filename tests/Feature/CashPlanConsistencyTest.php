@@ -7,6 +7,7 @@ use App\Models\AccountMonthlySummary;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Currency;
+use App\Models\Investment;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -142,6 +143,32 @@ it('gives a gap below zero and otherwise what is safe to invest', function () {
         'type' => 'safe_to_invest', 'amount' => $low($accounts[$accountA->id])['balance_end'], 'month' => $low($accounts[$accountA->id])['month'],
     ])->and($accounts[$accountA->id]['band'])->toMatchArray(['min' => null, 'max' => null, 'proposed_min' => null, 'proposal_reason' => 'insufficient_history'])
         ->and($accounts[$accountA->id]['verdict']['provisional'])->toBeTrue();
+});
+
+it('splits the recorded months by flow, investment included, and continues them into the forecast', function () {
+    [$accountA, $accountB] = buildCashPlanFixture(function (User $user, AccountEntity $a, AccountEntity $b) {
+        $investment = Investment::factory()->for($user)->withUser($user)->create(['currency_id' => $b->config->currency_id]);
+        Transaction::factory()->for($user)->buy($user, [
+            'account_id' => $b->id, 'investment_id' => $investment->id, 'price' => 10, 'quantity' => 2, 'commission' => 1, 'tax' => 0,
+        ])->create(['date' => '2026-02-20', 'schedule' => false]);
+    });
+
+    $accounts = collect($this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts'))->keyBy('id');
+
+    // B (EUR): 40 spent, 90 transferred in, 21 invested in February, its only recorded month
+    expect($accounts[$accountB->id]['history'])->toHaveCount(1)
+        ->and($accounts[$accountB->id]['history'][0])->toMatchArray([
+            'month' => '2026-02-01', 'income' => 0, 'expense' => -40, 'investment' => -21, 'transfers' => 90,
+            'recorded' => 29, 'net' => 29, 'balance_end' => 500 + 29,
+        ])
+        // A (USD): the January spend, the February transfer out and the March deposit make up its history
+        ->and(collect($accounts[$accountA->id]['history'])->pluck('month')->all())->toBe(['2026-01-01', '2026-02-01'])
+        ->and($accounts[$accountA->id]['history'][1])->toMatchArray(['transfers' => -100, 'expense' => 0, 'income' => 0]);
+
+    foreach ($accounts as $account) {
+        // The balance after the last past month is the balance the forecast starts from
+        expect(collect($account['history'])->last()['balance_end'])->toEqual($account['current_balance']);
+    }
 });
 
 it('writes nothing', function () {

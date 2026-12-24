@@ -430,7 +430,7 @@ class ReportApiController extends Controller
         }
 
         try {
-            $result = $service->run($request->user(), (int) ($request->validated('months') ?? 12));
+            $result = $service->run($request->user(), (int) ($request->validated('months') ?? 12), $request->validated('bias') ?? 'neutral');
         } catch (InvalidArgumentException $e) {
             // The user has no base currency yet.
             abort(Response::HTTP_UNPROCESSABLE_ENTITY, $e->getMessage());

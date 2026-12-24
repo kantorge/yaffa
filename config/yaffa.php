@@ -62,6 +62,8 @@ return [
         'min_history_months' => 6,    // fewer complete months than this: no proposal
         'drawdown_percentile' => 0.9, // proposed minimum = this percentile of the monthly intra-month drawdown
         'tolerance' => 0.20,          // a stored band that differs from the proposal by more than this share is "outdated"
+        'conservative_drawdown_percentile' => 1.0,  // conservative estimate: the worst month instead of drawdown_percentile
+        'conservative_outflow_percentile' => 0.75,  // conservative estimate: a heavier month instead of the median outflow
     ],
     'scramble_prod_auth' => env('SCRAMBLE_PROD_AUTH', 'none'),
 

@@ -37,7 +37,7 @@ it('keeps the cash flow response unchanged', function (string $scenario) {
     expect($actual . "\n")->toBe(file_get_contents($path));
 })->after(fn () => Carbon::setTestNow())->with(['fact', 'forecast', 'forecast-account-a', 'forecast-account-b']);
 
-it('splits forecast and budget rows by flow, and leaves fact rows without one', function () {
+it('splits forecast and budget rows by flow, and recorded rows too except the opening balance', function () {
     [$accountA, $accountB] = buildCashflowFixture();
 
     $flows = fn (?AccountEntity $account, string $dataType) => AccountMonthlySummary::query()
@@ -54,9 +54,10 @@ it('splits forecast and budget rows by flow, and leaves fact rows without one', 
         ->and($flows($accountB, 'forecast'))->toBe(['investment' => -21.0, 'transfer' => 180.0])
         ->and($flows($accountA, 'budget'))->toBe(['expense' => -300.0])
         ->and($flows(null, 'budget'))->toBe(['expense' => -400.0, 'income' => 120.0])
-        ->and(AccountMonthlySummary::whereNotNull('flow')
-            ->where(fn ($query) => $query->where('data_type', 'fact')->orWhere('transaction_type', 'investment_value'))
-            ->exists())->toBeFalse();
+        // Recorded months: one row per flow; the opening balance and investment values have none
+        ->and($flows($accountA, 'fact'))->toBe([])
+        ->and(AccountMonthlySummary::whereNull('flow')->where('data_type', 'fact')->where('transaction_type', 'account_balance')->count())->toBe(2)
+        ->and(AccountMonthlySummary::whereNotNull('flow')->where('transaction_type', 'investment_value')->exists())->toBeFalse();
 })->after(fn () => Carbon::setTestNow());
 
 it("returns nothing for another user's account", function () {

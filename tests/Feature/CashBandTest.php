@@ -61,12 +61,31 @@ it('proposes the band from the drawdown and the monthly outflow', function () {
         ->and($plan['verdict']['provisional'])->toBeTrue();
 });
 
-it('gives no proposal with too little history', function () {
+it('lists the past months in the same shape as the forecast, and a proposal needs more history', function () {
     bandFixture(5);
 
-    $band = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts.0.band');
+    $account = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts.0');
 
-    expect($band['proposed_min'])->toBeNull()->and($band['proposal_reason'])->toBe('insufficient_history');
+    expect($account['band']['proposed_min'])->toBeNull()
+        ->and($account['band']['proposal_reason'])->toBe('insufficient_history')
+        ->and($account['history'])->toHaveCount(5)
+        ->and(array_keys($account['history'][0]))->toBe(array_keys($account['months'][0]))
+        ->and($account['history'][0])->toMatchArray([
+            'month' => '2025-10-01', 'recorded' => 100, 'income' => 900, 'expense' => -800, 'investment' => 0,
+            'transfers' => 0, 'allocated' => 0, 'net' => 100, 'balance_end' => 1100,
+        ])
+        // The history leads into the current balance, which the forecast continues from
+        ->and($account['history'][4]['balance_end'])->toEqual($account['current_balance'])
+        ->and($account['months'][0]['balance_end'] - $account['months'][0]['net'])->toEqual($account['current_balance']);
+});
+
+it('says when the summaries predate the flow split', function () {
+    [$user] = bandFixture(2);
+    expect($this->getJson(route('api.v1.reports.cash-plan'))->json('run.summaries_outdated'))->toBeFalse();
+
+    AccountMonthlySummary::where('user_id', $user->id)->update(['flow' => null]);
+
+    expect($this->getJson(route('api.v1.reports.cash-plan'))->json('run.summaries_outdated'))->toBeTrue();
 });
 
 it('checks the verdict against a stored band and flags idle money and an outdated band', function () {
@@ -85,6 +104,62 @@ it('checks the verdict against a stored band and flags idle money and an outdate
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => $lowest + 50, 'max' => $lowest + 5000])->assertOk();
     $verdict = $this->getJson(route('api.v1.reports.cash-plan'))->json('accounts.0.verdict');
     expect($verdict)->toMatchArray(['type' => 'gap', 'amount' => 50.0, 'idle' => false]);
+
+    // The deadline is the first month below the buffer, not the month of the deepest shortfall
+    $buffer = $plan['months'][0]['balance_end'] + 1;
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => $buffer, 'max' => $buffer + 5000])->assertOk();
+    $plan = $this->getJson(route('api.v1.reports.cash-plan'))->json('accounts.0');
+    expect($plan['verdict']['first_month'])->toBe($plan['months'][0]['month'])
+        ->and($plan['verdict']['first_amount'])->toEqual(1)
+        ->and($plan['verdict']['amount'])->toBeGreaterThanOrEqual(1.0);
+});
+
+it('proposes a more conservative band, optionally rounded up, and rejects an unknown estimate', function () {
+    bandFixture(12);
+
+    $band = fn (string $bias) => $this->getJson(route('api.v1.reports.cash-plan', ['bias' => $bias]))->assertOk()->json('accounts.0.band');
+    $neutral = $band('neutral');
+    $conservative = $band('conservative');
+    $rounded = $band('conservative_rounded');
+
+    expect($conservative['proposed_min'])->toBeGreaterThanOrEqual($neutral['proposed_min'])
+        ->and($conservative['proposed_max'])->toBeGreaterThanOrEqual($neutral['proposed_max'])
+        ->and($rounded['proposed_min'])->toBeGreaterThanOrEqual($conservative['proposed_min'])
+        ->and($rounded['proposed_max'])->toBeGreaterThanOrEqual($conservative['proposed_max'])
+        ->and($rounded['proposed_max'])->toBeGreaterThanOrEqual($rounded['proposed_min'])
+        // two significant digits: no more than two non-zero leading digits
+        ->and((string) (int) $rounded['proposed_max'])->toMatch('/^\d{1,2}0*$/');
+
+    $this->getJson(route('api.v1.reports.cash-plan', ['bias' => 'bold']))->assertUnprocessable();
+});
+
+it('does not count a shortfall against a proposed buffer in the total, except the part below zero', function () {
+    [$user, $account] = bandFixture(6);
+    $payee = AccountEntity::factory()->asPayee($user)->create();
+    $spend = function (int $amount) use ($user, $account, $payee) {
+        $transaction = Transaction::factory()->for($user)->withdrawal($user)->create(['date' => '2026-03-05', 'schedule' => false]);
+        $transaction->config->update(['account_from_id' => $account->id, 'account_to_id' => $payee->id, 'amount_from' => $amount, 'amount_to' => $amount]);
+        AccountMonthlySummary::where('user_id', $user->id)->delete();
+        foreach (['account_balance-fact', 'account_balance-forecast', 'account_balance-budget'] as $task) {
+            (new CalculateAccountMonthlySummary($user, $task, $account))->handle(app(InvestmentService::class), app(BudgetService::class));
+        }
+
+        return $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+    };
+
+    // 1600 - 1000 = 600: below the proposed buffer of 800, but positive
+    $plan = $spend(1000);
+    expect($plan['accounts'][0]['verdict'])->toMatchArray(['type' => 'gap', 'amount' => 200.0, 'buffer' => 800.0, 'below_zero_month' => null, 'provisional' => true])
+        ->and($plan['total']['gap'])->toEqual(0);
+
+    // A further 900 takes it to -300: only the part below zero counts
+    $plan = $spend(900);
+    expect($plan['accounts'][0]['verdict']['below_zero_month'])->toBe('2026-03-01')
+        ->and($plan['total']['gap'])->toEqual(300);
+
+    // With a stored band the whole shortfall counts
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 800, 'max' => 2000])->assertOk();
+    expect($this->getJson(route('api.v1.reports.cash-plan'))->json('total.gap'))->toEqual(1100);
 });
 
 it('validates and clears the band', function () {
