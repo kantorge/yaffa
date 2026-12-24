@@ -13,10 +13,10 @@ use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
 use App\Services\InvestmentPriceProviderContextResolver;
 use BeyondCode\Mailbox\Facades\Mailbox;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -65,7 +65,7 @@ class AppServiceProvider extends ServiceProvider
         // there is unchanged). Converting to UTC would move date-only values to the previous day in
         // every timezone ahead of UTC, as the frontend reads only their date part. Models use the
         // same format through SerializesDatesWithOffset.
-        Carbon::serializeUsing('Y-m-d\TH:i:s.up');
+        Date::serializeUsing('Y-m-d\TH:i:s.up');
 
         // Define the default password strength rules for the entire application
         Password::defaults(function () {
