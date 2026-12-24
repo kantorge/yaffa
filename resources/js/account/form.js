@@ -1,7 +1,7 @@
 import { createApp, h, ref } from 'vue';
 import MathInput from '@/shared/ui/form/MathInput.vue';
 import { warnOnCurrencyChange } from '@/shared/lib/ui/currencyChangeWarning';
-import { __ } from '@/shared/lib/i18n';
+import { __, toFormattedCurrency } from '@/shared/lib/i18n';
 
 const currencySelect = document.getElementById('currency_id');
 if (currencySelect) {
@@ -11,6 +11,22 @@ if (currencySelect) {
       'Changing the currency does not convert or recalculate any existing transactions on this account - they keep their current numeric value, now interpreted in the new currency.',
     ),
   );
+}
+
+// The stored cash plan band, read-only; a credit line's band [-limit, 0] is shown as its limit
+const cashBandEl = document.getElementById('cash-band');
+if (cashBandEl?.dataset.min !== undefined) {
+  const { min, max, creditLine, currency } = cashBandEl.dataset;
+  const money = (value) =>
+    toFormattedCurrency(
+      value,
+      window.YAFFA.userSettings.locale,
+      JSON.parse(currency),
+    );
+  document.getElementById('cash-band-text').textContent =
+    creditLine === '1'
+      ? __('Credit limit :limit', { limit: money(-Number(min)) })
+      : `${__('Band')}: ${money(min)} – ${money(max)}`;
 }
 
 // MathInput accepts locale decimal separators and simple math expressions;

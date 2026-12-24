@@ -98,6 +98,9 @@ class AccountEntityRequest extends FormRequest
                         }
                     },
                 ],
+                // The form always sends both (hidden 0 + checkbox); absent keeps the stored value
+                'config.cash_plan_included' => ['sometimes', 'boolean'],
+                'config.cash_plan_credit_line' => ['sometimes', 'boolean'],
                 'config.default_date_range' => [
                     'nullable',
                     'string',

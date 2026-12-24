@@ -207,7 +207,14 @@
                     </button>
                   </td>
                   <td>
-                    <div class="fw-semibold">{{ account.name }}</div>
+                    <div class="fw-semibold">
+                      {{ account.name }}
+                      <span
+                        v-if="account.plan.credit_line"
+                        class="badge text-bg-light border fw-normal ms-1"
+                        >{{ __('Credit line') }}</span
+                      >
+                    </div>
                     <div
                       class="small"
                       :class="{ 'text-danger': account.current_balance < 0 }"
@@ -216,9 +223,14 @@
                     </div>
                   </td>
                   <td class="text-nowrap ps-4 pe-5">
-                    <span v-if="account.band.min !== null" class="fw-medium">
-                      {{ money(account.band.min, account.currency) }} –
-                      {{ money(account.band.max, account.currency) }}
+                    <span v-if="!account.band" class="text-muted">–</span>
+                    <span
+                      v-else-if="account.band.min !== null"
+                      class="fw-medium"
+                    >
+                      {{
+                        bandLabel(account, account.band.min, account.band.max)
+                      }}
                       <i
                         v-if="account.band.outdated"
                         class="fa-solid fa-triangle-exclamation text-warning ms-1"
@@ -230,8 +242,13 @@
                       v-else-if="account.band.proposed_min !== null"
                       class="text-muted"
                     >
-                      {{ money(account.band.proposed_min, account.currency) }} –
-                      {{ money(account.band.proposed_max, account.currency) }}
+                      {{
+                        bandLabel(
+                          account,
+                          account.band.proposed_min,
+                          account.band.proposed_max,
+                        )
+                      }}
                       <i
                         class="fa-solid fa-wand-magic-sparkles ms-1"
                         :title="proposedHint"
@@ -279,10 +296,35 @@
                     </div>
                   </td>
                   <td>
-                    <template v-if="account.verdict">
+                    <span
+                      v-if="!account.plan.included"
+                      class="badge text-bg-light border"
+                      :title="
+                        __(
+                          'Not reviewed: this account has no band and no verdict, and is left out of the totals. It still counts in the forecast and in the split of budgets without an account.',
+                        )
+                      "
+                    >
+                      {{ __('Not reviewed') }}
+                    </span>
+                    <template v-else-if="account.verdict">
                       <div class="d-flex flex-wrap gap-1 mb-1">
                         <span
-                          v-if="account.verdict.type === 'gap'"
+                          v-if="
+                            account.verdict.type === 'gap' &&
+                            account.plan.credit_line
+                          "
+                          class="badge text-bg-danger"
+                          :title="
+                            __(
+                              'The balance is expected to go below the credit limit.',
+                            )
+                          "
+                        >
+                          {{ __('Over limit') }}
+                        </span>
+                        <span
+                          v-else-if="account.verdict.type === 'gap'"
                           class="badge"
                           :class="
                             account.verdict.below_zero_month
@@ -302,6 +344,17 @@
                               ? __('Gap')
                               : __('Below buffer')
                           }}
+                        </span>
+                        <span
+                          v-else-if="account.verdict.type === 'within_limit'"
+                          class="badge text-bg-light border"
+                          :title="
+                            __(
+                              'The balance is expected to stay within the credit limit.',
+                            )
+                          "
+                        >
+                          {{ __('Within limit') }}
                         </span>
                         <span
                           v-else
@@ -371,75 +424,105 @@
                 <tr v-if="expanded[account.id]">
                   <td></td>
                   <td colspan="4">
-                    <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
-                      <div>
-                        <label
-                          class="form-label small mb-0"
-                          :for="`bandMin${account.id}`"
+                    <p class="small mb-2">
+                      {{ planText(account) }}
+                      <a :href="editAccountUrl(account.id)" class="ms-1">{{
+                        __('Edit account')
+                      }}</a>
+                    </p>
+                    <template v-if="account.band">
+                      <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+                        <div v-if="account.plan.credit_line">
+                          <label
+                            class="form-label small mb-0"
+                            :for="`bandLimit${account.id}`"
+                          >
+                            {{ __('Credit limit') }}
+                          </label>
+                          <input
+                            :id="`bandLimit${account.id}`"
+                            v-model="drafts[account.id].limit"
+                            type="number"
+                            min="0"
+                            step="any"
+                            class="form-control form-control-sm"
+                          />
+                        </div>
+                        <template v-else>
+                          <div>
+                            <label
+                              class="form-label small mb-0"
+                              :for="`bandMin${account.id}`"
+                            >
+                              {{ __('Minimum') }}
+                            </label>
+                            <input
+                              :id="`bandMin${account.id}`"
+                              v-model="drafts[account.id].min"
+                              type="number"
+                              min="0"
+                              step="any"
+                              class="form-control form-control-sm"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              class="form-label small mb-0"
+                              :for="`bandMax${account.id}`"
+                            >
+                              {{ __('Maximum') }}
+                            </label>
+                            <input
+                              :id="`bandMax${account.id}`"
+                              v-model="drafts[account.id].max"
+                              type="number"
+                              min="0"
+                              step="any"
+                              class="form-control form-control-sm"
+                            />
+                          </div>
+                        </template>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-secondary"
+                          :disabled="account.band.proposed_min === null"
+                          @click="useProposal(account)"
                         >
-                          {{ __('Minimum') }}
-                        </label>
-                        <input
-                          :id="`bandMin${account.id}`"
-                          v-model="drafts[account.id].min"
-                          type="number"
-                          min="0"
-                          step="any"
-                          class="form-control form-control-sm"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          class="form-label small mb-0"
-                          :for="`bandMax${account.id}`"
+                          {{ __('Use proposal') }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-primary"
+                          :disabled="saving || !canSave(account)"
+                          @click="saveBand(account)"
                         >
-                          {{ __('Maximum') }}
-                        </label>
-                        <input
-                          :id="`bandMax${account.id}`"
-                          v-model="drafts[account.id].max"
-                          type="number"
-                          min="0"
-                          step="any"
-                          class="form-control form-control-sm"
-                        />
+                          {{ __('Save') }}
+                        </button>
+                        <button
+                          v-if="account.band.min !== null"
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          :disabled="saving"
+                          @click="clearBand(account)"
+                        >
+                          {{ __('Clear band') }}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-outline-secondary"
-                        :disabled="account.band.proposed_min === null"
-                        @click="useProposal(account)"
+                      <div
+                        v-if="account.band.proposal_reason"
+                        class="small text-muted mb-2"
                       >
-                        {{ __('Use proposal') }}
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-primary"
-                        :disabled="saving || !canSave(account)"
-                        @click="saveBand(account)"
-                      >
-                        {{ __('Save') }}
-                      </button>
-                      <button
-                        v-if="account.band.min !== null"
-                        type="button"
-                        class="btn btn-sm btn-outline-danger"
-                        :disabled="saving"
-                        @click="clearBand(account)"
-                      >
-                        {{ __('Clear band') }}
-                      </button>
-                    </div>
-                    <div
-                      v-if="account.band.proposal_reason"
-                      class="small text-muted mb-2"
-                    >
-                      {{ __('Not enough history to propose a band.') }}
-                    </div>
-                    <div v-if="bandError" class="small text-danger mb-2">
-                      {{ bandError }}
-                    </div>
-                    <p class="small text-muted mb-2">{{ bandNote }}</p>
+                        {{ __('Not enough history to propose a band.') }}
+                      </div>
+                      <div v-if="bandError" class="small text-danger mb-2">
+                        {{ bandError }}
+                      </div>
+                      <p class="small text-muted mb-2">
+                        {{
+                          account.plan.credit_line ? creditLineNote : bandNote
+                        }}
+                      </p>
+                    </template>
                     <div class="table-responsive">
                       <table class="table table-sm table-borderless small mb-2">
                         <thead>
@@ -644,6 +727,9 @@
         bandNote: __(
           'Proposed minimum: the biggest dip below the start-of-month balance in most months. Proposed maximum: that plus a typical month of spending.',
         ),
+        creditLineNote: __(
+          'Proposed credit limit: the deepest debt in most months.',
+        ),
         allocatedNote: __(
           'Not in the cash flow report for this account: it is a share of budgets without an account.',
         ),
@@ -709,15 +795,20 @@
         ];
       },
 
-      // Below the band (gap) or above it (idle)
+      // Below the band (gap) or above it (idle). A provisional gap counts only below zero, and
+      // never for a credit line, where a negative balance is normal. Matches total.gap.
       outsideCount() {
-        return this.plan.accounts.filter(
-          (a) =>
-            a.verdict &&
-            ((a.verdict.type === 'gap' &&
-              (!a.verdict.provisional || a.verdict.below_zero_month)) ||
-              a.verdict.idle),
-        ).length;
+        return this.plan.accounts.filter((a) => {
+          const v = a.verdict;
+          if (!v) {
+            return false;
+          }
+          const gapCounts =
+            v.type === 'gap' &&
+            (!v.provisional ||
+              (!a.plan.credit_line && v.below_zero_month !== null));
+          return gapCounts || v.idle;
+        }).length;
       },
     },
 
@@ -759,7 +850,11 @@
               this.drafts = Object.fromEntries(
                 data.accounts.map((a) => [
                   a.id,
-                  { min: a.band.min ?? '', max: a.band.max ?? '' },
+                  {
+                    min: a.band?.min ?? '',
+                    max: a.band?.max ?? '',
+                    limit: a.band?.min != null ? -a.band.min : '',
+                  },
                 ]),
               );
               this.loading = false;
@@ -798,11 +893,16 @@
         this.drafts[account.id] = {
           min: account.band.proposed_min,
           max: account.band.proposed_max,
+          limit: -account.band.proposed_min,
         };
       },
 
-      // Both values, with min <= max
+      // Both values, with min <= max; for a credit line, a limit >= 0
       canSave(account) {
+        if (account.plan.credit_line) {
+          const { limit } = this.drafts[account.id];
+          return limit !== '' && Number(limit) >= 0;
+        }
         const { min, max } = this.drafts[account.id];
         if (min === '' && max === '') {
           return false;
@@ -816,8 +916,11 @@
       },
 
       saveBand(account) {
-        const { min, max } = this.drafts[account.id];
-        return this.patchBand(account, Number(min), Number(max));
+        const { min, max, limit } = this.drafts[account.id];
+        // A credit line's band is [-limit, 0]
+        return account.plan.credit_line
+          ? this.patchBand(account, -Number(limit), 0)
+          : this.patchBand(account, Number(min), Number(max));
       },
 
       clearBand(account) {
@@ -937,6 +1040,32 @@
         }));
       },
 
+      editAccountUrl(accountId) {
+        return window.route('account-entity.edit', {
+          type: 'account',
+          account_entity: accountId,
+        });
+      },
+
+      // A credit line's band is shown as its limit
+      bandLabel(account, min, max) {
+        return account.plan.credit_line
+          ? __('Credit limit :limit', {
+              limit: this.money(-min, account.currency),
+            })
+          : `${this.money(min, account.currency)} – ${this.money(max, account.currency)}`;
+      },
+
+      // How the cash plan treats the account; set in the account's form
+      planText(account) {
+        if (!account.plan.included) {
+          return __('Not reviewed in the cash plan: no band and no verdict.');
+        }
+        return account.plan.credit_line
+          ? __('Credit line: the band is a credit limit.')
+          : __('Reviewed in the cash plan with a minimum and maximum balance.');
+      },
+
       cashflowUrl(accountId) {
         return window.route('reports.cashflow', {
           withForecast: 1,
@@ -991,6 +1120,11 @@
       // The buffer a gap is measured against, and whether the balance really goes negative
       bufferText(account) {
         const v = account.verdict;
+        if (account.plan.credit_line) {
+          return __('Credit limit :limit', {
+            limit: this.money(-v.buffer, account.currency),
+          });
+        }
         const buffer = this.money(v.buffer, account.currency);
         return v.below_zero_month
           ? __('Buffer :buffer, below zero from :month', {
@@ -1004,6 +1138,14 @@
       verdictText(account) {
         const v = account.verdict;
         const amount = (value) => this.money(value, account.currency);
+        if (v.type === 'within_limit') {
+          // The low point is the limit (buffer, negative) plus the headroom
+          return __('Peak debt :debt of :limit in :month', {
+            debt: amount(Math.max(0, -(v.buffer + v.amount))),
+            limit: amount(-v.buffer),
+            month: this.monthLabel(v.month),
+          });
+        }
         if (v.type !== 'gap') {
           return __(':amount, lowest in :month', {
             amount: amount(v.amount),
@@ -1036,9 +1178,11 @@
         const months = account.months.length
           ? account.months
           : [{ month: null, balance_end: account.current_balance }];
-        const stored = account.band.min !== null;
-        const bandMin = stored ? account.band.min : account.band.proposed_min;
-        const bandMax = stored ? account.band.max : account.band.proposed_max;
+        // No band at all when the account is not reviewed
+        const band = account.band;
+        const stored = band !== null && band.min !== null;
+        const bandMin = stored ? band.min : (band?.proposed_min ?? null);
+        const bandMax = stored ? band.max : (band?.proposed_max ?? null);
         const hasBand = bandMin !== null && bandMax !== null;
         const opening = account.current_balance;
         const lowMonth = months.reduce((a, b) =>
@@ -1067,7 +1211,7 @@
         }
 
         const bandTitle = hasBand
-          ? `${__('Band')}: ${amount(bandMin)} – ${amount(bandMax)}`
+          ? `${__('Band')}: ${this.bandLabel(account, bandMin, bandMax)}`
           : null;
         return {
           label: `${__('Balance at month start')}: ${amount(opening)}; ${__('Forecast low')}: ${amount(lowMonth.balance_end)}; ${__('Forecast high')}: ${amount(highMonth.balance_end)}`,
@@ -1078,7 +1222,7 @@
                 title: bandTitle,
                 // Solid when stored, striped and fainter while it is only the proposal
                 class: [
-                  account.band.outdated ? 'bg-warning' : 'bg-primary',
+                  band.outdated ? 'bg-warning' : 'bg-primary',
                   stored ? '' : 'progress-bar-striped opacity-75',
                 ],
               }

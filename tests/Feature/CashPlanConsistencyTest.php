@@ -122,9 +122,12 @@ it('splits budgets without an account by historical share among active accounts 
         ->and($plan['not_assigned']['months'][1])->toBe(['month' => '2026-04-01', 'amount' => -50]);
 });
 
-it('gives a gap below zero and otherwise what is safe to invest', function () {
-    [$accountA, $accountB] = buildCashPlanFixture(function (User $user, AccountEntity $a, AccountEntity $b, Category $category, AccountEntity $payee) {
-        // A starts higher, so it never goes below zero; B spends 1000 EUR a month from April on
+/**
+ * A starts higher, so it never goes below zero; B spends 1000 EUR a month from April on.
+ */
+function cashPlanGapExtension(): Closure
+{
+    return function (User $user, AccountEntity $a, AccountEntity $b, Category $category, AccountEntity $payee) {
         $a->config->update(['opening_balance' => 2000]);
         $transaction = Transaction::factory()->for($user)->withdrawal($user)->create(['date' => null, 'schedule' => true, 'reconciled' => false]);
         $transaction->config->update(['account_from_id' => $b->id, 'account_to_id' => $payee->id, 'amount_from' => 1000, 'amount_to' => 1000]);
@@ -132,7 +135,11 @@ it('gives a gap below zero and otherwise what is safe to invest', function () {
             'start_date' => '2026-04-01', 'next_date' => '2026-04-01', 'end_date' => null, 'active' => true,
             'count' => null, 'interval' => 1, 'frequency' => 'MONTHLY', 'inflation' => null,
         ]);
-    });
+    };
+}
+
+it('gives a gap below zero and otherwise what is safe to invest', function () {
+    [$accountA, $accountB] = buildCashPlanFixture(cashPlanGapExtension());
 
     $accounts = collect($this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts'))->keyBy('id');
     $low = fn (array $account) => collect($account['months'])->sortBy('balance_end')->first();
@@ -143,6 +150,39 @@ it('gives a gap below zero and otherwise what is safe to invest', function () {
         'type' => 'safe_to_invest', 'amount' => $low($accounts[$accountA->id])['balance_end'], 'month' => $low($accounts[$accountA->id])['month'],
     ])->and($accounts[$accountA->id]['band'])->toMatchArray(['min' => null, 'max' => null, 'proposed_min' => null, 'proposal_reason' => 'insufficient_history'])
         ->and($accounts[$accountA->id]['verdict']['provisional'])->toBeTrue();
+});
+
+it('reviews no band for an account left out of the review, and keeps it in everything else', function () {
+    [$accountA, $accountB] = buildCashPlanFixture(cashPlanGapExtension());
+    $before = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+
+    // B is the account with a gap (below zero, so it counts in the total)
+    $accountB->config->update(['cash_plan_included' => false]);
+    $after = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+
+    $accounts = fn (array $plan) => collect($plan['accounts'])->keyBy('id');
+    $b = $accounts($after)[$accountB->id];
+    expect($b['plan'])->toBe(['included' => false, 'credit_line' => false])
+        ->and($b['band'])->toBeNull()
+        ->and($b['verdict'])->toBeNull()
+        ->and($accounts($before)[$accountB->id]['verdict']['type'])->toBe('gap')
+        ->and($before['total']['gap'])->toBeGreaterThan(0)
+        // Left out of the totals
+        ->and($after['total']['gap'])->toEqual(0)
+        ->and($after['total']['safe_to_invest'])->toEqual($before['total']['safe_to_invest'])
+        // Everything else is unchanged: the forecast, the history, the allocation and the household figures
+        ->and($b['months'])->toBe($accounts($before)[$accountB->id]['months'])
+        ->and($b['history'])->toBe($accounts($before)[$accountB->id]['history'])
+        ->and($after['total']['months'])->toBe($before['total']['months'])
+        ->and($after['allocation'])->toBe($before['allocation'])
+        ->and($after['not_assigned'])->toBe($before['not_assigned'])
+        ->and($accounts($after)[$accountA->id])->toBe($accounts($before)[$accountA->id]);
+
+    // "Not included" wins over the credit-line flag
+    $accountB->config->update(['cash_plan_credit_line' => true]);
+    $b = $accounts($this->getJson(route('api.v1.reports.cash-plan'))->json())[$accountB->id];
+    expect($b['plan'])->toBe(['included' => false, 'credit_line' => false])
+        ->and($b['verdict'])->toBeNull();
 });
 
 it('splits the recorded months by flow, investment included, and continues them into the forecast', function () {

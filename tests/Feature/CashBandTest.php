@@ -188,3 +188,178 @@ it('refuses someone else\'s account and non-accounts', function () {
     $payee = AccountEntity::factory()->asPayee($other)->create();
     $this->patchJson(route('api.v1.accounts.cash-band', $payee), ['min' => 1, 'max' => 2])->assertStatus(400);
 });
+
+/**
+ * A USD credit line at 0 at the start of March 2026. In each of the 12 complete months before,
+ * it goes into debt by $debts[$i] on the 1st and is paid back on the 20th, so each month's
+ * deepest debt is $debts[$i].
+ *
+ * @param int[] $debts
+ * @return array{0: User, 1: AccountEntity, 2: Closure(int): void}
+ */
+function creditLineFixture(array $debts): array
+{
+    Carbon::setTestNow('2026-03-15 12:00:00');
+    $user = User::factory()->create(['end_date' => '2026-09-30']);
+    $usd = Currency::factory()->for($user)->fromIsoCodes(['USD'])->create(['base' => true, 'auto_update' => false]);
+    Category::factory()->for($user)->create(['parent_id' => null]);
+    $account = AccountEntity::factory()->for($user)
+        ->for(Account::factory()->withUser($user)->state(['currency_id' => $usd->id, 'opening_balance' => 0, 'cash_plan_credit_line' => true]), 'config')
+        ->create(['name' => 'Card', 'active' => true]);
+    $payee = AccountEntity::factory()->asPayee($user)->create();
+
+    $record = function (AccountEntity $from, AccountEntity $to, int $amount, string $date) use ($user): void {
+        $transaction = Transaction::factory()->for($user)->withdrawal($user)->create(['date' => $date, 'schedule' => false]);
+        $transaction->config->update(['account_from_id' => $from->id, 'account_to_id' => $to->id, 'amount_from' => $amount, 'amount_to' => $amount]);
+    };
+    $rebuild = function () use ($user, $account): void {
+        AccountMonthlySummary::where('user_id', $user->id)->delete();
+        foreach (['account_balance-fact', 'account_balance-forecast', 'account_balance-budget'] as $task) {
+            (new CalculateAccountMonthlySummary($user, $task, $account))->handle(app(InvestmentService::class), app(BudgetService::class));
+        }
+    };
+
+    foreach (array_values($debts) as $i => $debt) {
+        $month = Carbon::parse('2026-03-01')->subMonths(count($debts) - $i);
+        $record($account, $payee, $debt, $month->copy()->day(1)->toDateString());
+        $record($payee, $account, $debt, $month->copy()->day(20)->toDateString());
+    }
+    $rebuild();
+    Sanctum::actingAs($user, ['*']);
+
+    // Spends from the credit line this month and rebuilds the summaries
+    $spend = function (int $amount) use ($record, $account, $payee, $rebuild): void {
+        $record($account, $payee, $amount, '2026-03-05');
+        $rebuild();
+    };
+
+    return [$user, $account, $spend];
+}
+
+it('clears the stored band whenever a cash plan flag changes, on every write path', function () {
+    [$user, $account] = bandFixture(1);
+    $band = fn () => [$account->config->fresh()->cash_band_min?->getAmount()->toFloat(), $account->config->fresh()->cash_band_max?->getAmount()->toFloat()];
+    $saveForm = fn (array $flags) => $this->actingAs($user, 'web')->patch(route('account-entity.update', ['type' => 'account', 'account_entity' => $account->id]), [
+        'name' => $account->name,
+        'active' => 1,
+        'config_type' => 'account',
+        'config' => [
+            'opening_balance' => 1000,
+            'account_group_id' => $account->config->account_group_id,
+            'currency_id' => $account->config->currency_id,
+            ...$flags,
+        ],
+    ])->assertRedirect();
+
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 10, 'max' => 50])->assertOk();
+
+    // Saving the form with the same flags keeps the band
+    $saveForm(['cash_plan_included' => '1', 'cash_plan_credit_line' => '0']);
+    expect($band())->toBe([10.0, 50.0]);
+
+    // Turning the account into a credit line clears it
+    $saveForm(['cash_plan_included' => '1', 'cash_plan_credit_line' => '1']);
+    expect($band())->toBe([null, null])
+        ->and($account->config->fresh()->isCashPlanCreditLine())->toBeTrue();
+
+    // So does a direct model update of the other flag
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => -500, 'max' => 0])->assertOk();
+    $account->config->fresh()->update(['cash_plan_included' => false]);
+    expect($band())->toBe([null, null]);
+});
+
+it('exposes the flags in the accounts API as booleans', function () {
+    [, $account] = bandFixture(1);
+
+    $config = $this->getJson(route('api.v1.accounts.show', ['accountEntity' => $account->id]))->assertOk()->json('config');
+
+    expect($config['cash_plan_included'])->toBeTrue()
+        ->and($config['cash_plan_credit_line'])->toBeFalse();
+});
+
+it('validates the band by how the cash plan treats the account', function () {
+    [, $account] = bandFixture(1);
+    $url = route('api.v1.accounts.cash-band', $account);
+    $flags = fn (bool $included, bool $creditLine) => Account::whereKey($account->config_id)
+        ->update(['cash_plan_included' => $included, 'cash_plan_credit_line' => $creditLine]);
+
+    // Credit line: min ≤ max = 0
+    $flags(true, true);
+    $this->patchJson($url, ['min' => 10, 'max' => 50])->assertUnprocessable()->assertJsonValidationErrors(['min', 'max']);
+    $this->patchJson($url, ['min' => -500, 'max' => 10])->assertUnprocessable()->assertJsonValidationErrors('max');
+    $this->patchJson($url, ['min' => -500])->assertUnprocessable();
+    $this->patchJson($url, ['min' => -500, 'max' => 0])->assertOk()->assertJson(['min' => -500, 'max' => 0]);
+
+    // Not included: only clearing, whatever the credit-line flag says
+    foreach ([false, true] as $creditLine) {
+        $flags(false, $creditLine);
+        $this->patchJson($url, ['min' => 10, 'max' => 50])->assertUnprocessable()->assertJsonValidationErrors(['min', 'max']);
+        $this->patchJson($url, ['min' => -10, 'max' => 0])->assertUnprocessable()->assertJsonValidationErrors(['min', 'max']);
+        $this->patchJson($url, ['min' => null, 'max' => null])->assertOk();
+    }
+
+    // Normal: 0 ≤ min ≤ max
+    $flags(true, false);
+    $this->patchJson($url, ['min' => -500, 'max' => 0])->assertUnprocessable()->assertJsonValidationErrors('min');
+    $this->patchJson($url, ['min' => 0, 'max' => 0])->assertOk();
+});
+
+it('proposes a credit limit from the deepest monthly debt, for each estimate', function () {
+    // 133 … 1233: P90 (nearest rank, 11th of 12) is 1133, the worst month 1233
+    creditLineFixture(array_map(fn (int $i) => 100 * $i + 33, range(1, 12)));
+
+    $band = fn (string $bias) => $this->getJson(route('api.v1.reports.cash-plan', ['bias' => $bias]))->assertOk()->json('accounts.0.band');
+
+    expect($band('neutral'))->toMatchArray(['proposed_min' => -1133.0, 'proposed_max' => 0.0, 'proposal_reason' => null])
+        ->and($band('conservative'))->toMatchArray(['proposed_min' => -1233.0, 'proposed_max' => 0.0])
+        ->and($band('conservative_rounded'))->toMatchArray(['proposed_min' => -1300.0, 'proposed_max' => 0.0]);
+});
+
+it('needs the usual history for a credit limit proposal', function () {
+    creditLineFixture([100, 200, 300, 400, 500]);
+
+    expect($this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts.0.band'))
+        ->toMatchArray(['proposed_min' => null, 'proposed_max' => null, 'proposal_reason' => 'insufficient_history']);
+});
+
+it('gives a credit line a within-limit or over-limit verdict, and counts only a stored limit in the totals', function () {
+    [, $account, $spend] = creditLineFixture(array_fill(0, 12, 1000));
+    $plan = fn () => $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+
+    // The balance stays at 0: within the stored limit, with all of it as headroom
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => -1200, 'max' => 0])->assertOk();
+    $result = $plan();
+    expect($result['accounts'][0]['plan'])->toBe(['included' => true, 'credit_line' => true])
+        ->and($result['accounts'][0]['band'])->toMatchArray(['min' => -1200.0, 'max' => 0.0, 'proposed_min' => -1000.0, 'outdated' => false])
+        ->and($result['accounts'][0]['verdict'])->toMatchArray(['type' => 'within_limit', 'amount' => 1200.0, 'buffer' => -1200.0, 'idle' => false, 'provisional' => false])
+        ->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 0]);
+
+    // 1500 spent this month: 300 over the stored limit, counted in the total
+    $spend(1500);
+    $result = $plan();
+    expect($result['accounts'][0]['verdict'])->toMatchArray([
+        'type' => 'gap', 'amount' => 300.0, 'buffer' => -1200.0, 'first_month' => '2026-03-01', 'idle' => false, 'provisional' => false,
+    ])->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 300]);
+
+    // Against the proposed limit (1000) it is 500 over, but a proposal counts nothing
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => null, 'max' => null])->assertOk();
+    $result = $plan();
+    expect($result['accounts'][0]['verdict'])->toMatchArray(['type' => 'gap', 'amount' => 500.0, 'buffer' => -1000.0, 'provisional' => true])
+        ->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 0]);
+});
+
+it('shows the stored band read-only on the account form, with a link to the cash plan', function () {
+    [$user, $account] = bandFixture(1);
+    $user->update(['language' => 'en']);
+    $edit = fn () => $this->actingAs($user, 'web')
+        ->get(route('account-entity.edit', ['type' => 'account', 'account_entity' => $account->id]))
+        ->assertOk()
+        ->assertSee(route('reports.cash-plan'), false);
+
+    $edit()->assertSee('No band set')->assertDontSee('data-min=', false);
+
+    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 100, 'max' => 1000.5])->assertOk();
+    $edit()->assertSee('data-min="100"', false)
+        ->assertSee('data-max="1000.5"', false)
+        ->assertSee('data-credit-line="0"', false);
+});

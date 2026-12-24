@@ -140,7 +140,7 @@ Per account A and month m, in A's currency:
 
 ## Band and verdict
 
-Per account. `min` is the buffer to keep; `max` is the level above which money is idle. Both are in the account's currency.
+Per account. `min` is the buffer to keep; `max` is the level above which money is idle. Both are in the account's currency. Normally `0 ≤ min ≤ max`; for a credit line the band is `[-limit, 0]` (see "Account flags").
 
 - **Low point:** the lowest `balance_end` over the horizon, and its month.
 - **`gap`:** low point < `min`. The amount is `min − low point` (the deepest shortfall). The deadline is the first month whose `balance_end` is below `min` (`first_month`, `first_amount`), not the low point's month ("top up 120 by January, 450 in total by March").
@@ -155,6 +155,15 @@ Computed on every run and never stored automatically. Tolerances and the window 
 - **`proposed_max`** = `proposed_min` + the median monthly outflow over the same window.
 - **`outdated`:** a band is stored and differs from the proposal by more than the tolerance. The UI shows "Band looks outdated" next to the proposed values.
 - An account with fewer complete months of history than configured gets no proposal (`null`), with a reason.
+
+### Account flags
+
+Two independent booleans on `accounts`, set in the account form; they describe how the cash plan treats the account, not what it is, so future flags (or a later account kind) can combine with them:
+
+- `cash_plan_included` (default `true`): when false, the account gets no band and no verdict (`band`/`verdict` `null`) and is left out of `total.safe_to_invest`, `total.gap` and the outside-band count. It stays in the months, history, `total.months`, the chart and the allocation shares, so the consistency contract is untouched.
+- `cash_plan_credit_line` (default `false`): the band is a credit limit, `[-limit, 0]`. The proposed limit is the percentile (per estimate, as for the drawdown) of the monthly deepest debt, `max(0, −lowest end-of-day balance)`. The verdict is `gap` (over the limit, amount = overshoot) or `within_limit` (amount = headroom); never `safe_to_invest`, never idle. A breach of a stored limit counts in the totals; a breach of a proposed limit counts nothing.
+
+"Not included" wins when both are set. Changing either flag clears the stored band. Consumers read only `Account::isCashPlanIncluded()` / `isCashPlanCreditLine()`. Each account in the response carries `plan: { included, credit_line }`.
 
 ### Storage
 
@@ -190,7 +199,7 @@ Nullable `cash_band_min` / `cash_band_max` on `accounts`. They are cast with `Mo
 
 ### `PATCH /api/v1/accounts/{accountEntity}/cash-band`
 
-`AccountApiController::patchCashBand()`, validated by `App\Http\Requests\API\CashBandRequest` (`min`, `max`: nullable numbers ≥ 0, `min ≤ max`), authorized through the account policy, `abilities:write`. Sending both as `null` clears the band.
+`AccountApiController::patchCashBand()`, validated by `App\Http\Requests\API\CashBandRequest` by the account's current flags: `0 ≤ min ≤ max` normally, `min ≤ max = 0` for a credit line, and only `null`/`null` for an account the cash plan doesn't review. Authorized through the account policy, `abilities:write`. Sending both as `null` clears the band.
 
 Each new action gets one deny case and one allow case in `tests/Feature/API/ApiAbilityEnforcementTest.php`.
 
@@ -303,3 +312,8 @@ The proposal rules are the least proven part of the design. Phase 3 in use for a
 | 2026-12-24 | The gap deadline is the first month below the buffer; the amount stays the deepest shortfall | With a steadily falling balance the low point is the last month, so "by November 2027" hid an immediate need |
 | 2026-12-24 | The band proposal takes an `estimate` like the budget check: `neutral`, `conservative` (worst-month drawdown, P75 outflow), `conservative_rounded` (also rounded up to two significant digits). Provisional verdicts, `idle` and `outdated` follow the chosen proposal | A buffer is a safety figure; the user should be able to ask for a cautious, round one without editing it by hand |
 | 2026-12-24 | A gap is shown with its buffer and a below-zero month; "Gap" (red) is for a negative balance, "Below buffer" (amber) otherwise. A provisional gap adds only its below-zero part to `total.gap` | The buffer is a proposal until stored; a positive balance reading "Top up millions" was misleading, and one-off months can inflate the proposal |
+| 2026-12-24 | Two independent account flags, `cash_plan_included` (default on) and `cash_plan_credit_line` (default off), rather than an enum; "not included" wins when both are set | Future flags must combine with them. A later account kind (e.g. a loan) can simply be "not included"; the flags describe how the cash plan treats an account, not what it is |
+| 2026-12-24 | An account that is not reviewed gets no band and no verdict and is left out of the totals, but stays in the forecast, `total.months` and the allocation shares | Dropping it from the allocation would move its share of budgets without an account onto other accounts and break the consistency contract |
+| 2026-12-24 | A credit line's band is `[-limit, 0]`; the band is no longer always `min ≥ 0`. The proposed limit is the percentile of the monthly deepest debt; the verdict is `gap` (over the limit) or `within_limit`, never `safe_to_invest` or idle | Money on a credit line is borrowed, so a surplus there is headroom, not something to invest |
+| 2026-12-24 | A breach of a *proposed* credit limit adds nothing to `total.gap` or the outside-band count; a breach of a stored limit counts in full | A negative balance is normal on a credit line, so the "below zero" exception for provisional gaps would count every use of it |
+| 2026-12-24 | Changing either flag clears the stored band, in an `Account` `saving` hook | The band's meaning depends on the flags; one hook covers every write path |

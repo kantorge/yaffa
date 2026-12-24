@@ -36,24 +36,28 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
 {
   "run": { "computed_at", "bias", "horizon": { "from", "to" }, "base_currency": { "id", "iso_code" }, "currencies_without_rates": [] },
   "accounts": [{ "id" /* AccountEntity id */, "name", "currency": { "id", "iso_code" }, "current_balance",
+                 "plan": { "included", "credit_line" } /* effective flags */,
                  "months": [{ "month", "income", "expense", "investment", "transfers", "allocated", "recorded" /* of which already recorded */,
                               "net_operating", "net", "balance_end", "net_base", "allocated_base" }],
                  "history": [ /* the 12 months before, same fields as months */ ],
-                 "band": { "min", "max", "proposed_min", "proposed_max", "outdated", "proposal_reason" },
-                 "verdict": { "type": "gap" | "safe_to_invest", "amount", "month", "first_month" /* gap only: first month below the buffer */, "first_amount", "below_zero_month", "buffer", "idle", "provisional" } | null }],
+                 "band": { "min", "max", "proposed_min", "proposed_max", "outdated", "proposal_reason" } | null /* null: not reviewed */,
+                 "verdict": { "type": "gap" | "safe_to_invest" | "within_limit" /* credit line */, "amount", "month", "first_month" /* gap only: first month below the buffer */, "first_amount", "below_zero_month", "buffer", "idle", "provisional" } | null }],
   "not_assigned": { "months": [{ "month", "amount" }] },
   "allocation": [{ "category_id", "category_name", "account_id" /* null = not assigned */, "share" }],
   "total": { "months": [{ "month", "net", "balance_end" }], "safe_to_invest", "gap" }
 }
 ```
 
-`total.safe_to_invest` / `total.gap` are the per-account verdict amounts converted to base with the latest rate. A provisional gap (no stored band) contributes only its part below zero to `total.gap`.
+`total.safe_to_invest` / `total.gap` are the per-account verdict amounts converted to base with the latest rate. A provisional gap (no stored band) contributes only its part below zero to `total.gap`; a provisional credit-line gap contributes nothing. `within_limit` never adds to `total.safe_to_invest`. Accounts that are not reviewed have no verdict, so they add to neither.
 
 ## Band
 
 - Storage: `accounts.cash_band_min` / `cash_band_max`, `DECIMAL(30,10)` nullable, `MoneyCast` in the account's currency (decimal strings in the accounts API).
-- `PATCH /api/v1/accounts/{accountEntity}/cash-band` (`AccountApiController::patchCashBand()`, `CashBandRequest`, `abilities:write`, `update` policy): `min`, `max` are both required keys; both numbers ≥ 0 with `min ≤ max`, or both `null` to clear. A payee/non-account entity gets 400.
-- `CashBandService::proposal()` reads the account's recorded standard and investment transactions per day for the window (one query per source and direction), walks back from the balance at the start of the current month, and returns `min`/`max`/`reason` `CashPlanService::band()` adds the stored values and `outdated`.
+- Flags: `accounts.cash_plan_included` (default `true`) and `accounts.cash_plan_credit_line` (default `false`), `boolean` casts, so the accounts API returns them as JSON booleans under `config`. Set through `AccountEntityRequest` (`config.*`, `sometimes|boolean`; the form sends a hidden `0` before each checkbox, an absent key keeps the stored value) and `AccountEntityController::store()`/`update()`.
+- **Seam:** `Account::isCashPlanIncluded()` and `Account::isCashPlanCreditLine()` (false when not included). `CashPlanService`, `CashBandService` and `CashBandRequest` read only these, so a later account kind can change the rule in one place.
+- `Account`'s `saving` hook clears the band when an existing account's flags change (`isDirty()`, which compares cast values, so re-saving the same flags keeps it).
+- `PATCH /api/v1/accounts/{accountEntity}/cash-band` (`AccountApiController::patchCashBand()`, `CashBandRequest`, `abilities:write`, `update` policy): `min`, `max` are both required keys; by the account's current flags, `0 ≤ min ≤ max` (normal), `min ≤ max = 0` (credit line), or only both `null` (not reviewed, `prohibited`); both `null` always clears. A payee/non-account entity gets 400.
+- `CashBandService::proposal()` reads the account's recorded standard and investment transactions per day for the window (one query per source and direction), walks back from the balance at the start of the current month, and returns `min`/`max`/`reason`; for a credit line, `min = −percentile(deepest debt)` and `max = 0`. `CashPlanService::band()` adds the stored values and `outdated`. It is not called for an account that is not reviewed.
 
 ## Permissions
 

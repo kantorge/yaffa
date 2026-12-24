@@ -14,7 +14,7 @@ A self-hoster who keeps schedules and budgets up to date and wants to know, per 
 
 ## What the page shows
 
-- **Totals:** safe to invest and gap over all accounts (in the base currency), and the number of accounts outside their band (a gap, or idle).
+- **Totals:** safe to invest and gap over all accounts (in the base currency), and the number of accounts outside their band (a gap, or idle). Accounts that are not reviewed are left out of all three.
 - **Projected balance chart:** all accounts (the cash flow report's own figures) or one account; monthly change as columns, balance as a line.
 - **Per-account table:** balance at month start (under the account name), band (stored, or the proposal in grey), range bar (one scale per account: the month-start balance, the forecast's lowest and highest month-end balance as bullets, the band as a segment, solid when stored and striped while only proposed; computed in the page from the response), verdict ("Top up 450 by March" / "Top up 120 this month, 450 in total by March" / "420, lowest in March"), a link to the cash flow report for the same account with forecast on. Expanding a row shows the last 12 months and the forecast in one table with the same columns: income, expense, investment, allocated (in italics, with the note "not in the cash flow report for this account"; 0 for past months), transfers, net, recorded, balance. Past months are greyed and this month is marked, so recorded history leads straight into the forecast.
 - **Budgets without an account:** the category → account shares used for the allocated line, and the categories that went to "Not assigned".
@@ -34,6 +34,17 @@ A self-hoster who keeps schedules and budgets up to date and wants to know, per 
 
 `current_balance` is the balance at the **start** of the current month, before this month's recorded transactions (the first month's `balance_end` = `current_balance` + its `net`).
 
+## How the cash plan treats an account
+
+Two independent flags on the account, set in the account's add/edit form (section "Cash plan"), shown read-only in the report's expanded row with a link to the form:
+
+- **Reviewed** (`cash_plan_included`, default on). When off, the account gets no band and no verdict (`band` and `verdict` are `null`, no proposal is computed) and is left out of `total.safe_to_invest`, `total.gap` and the outside-band count. It stays in everything else: its months and history, `total.months`, the chart and the allocation shares of budgets without an account (taking it out of the allocation would move its share onto other accounts and break the consistency contract). The page shows a "Not reviewed" badge and no band editor.
+- **Credit line** (`cash_plan_credit_line`, default off). The band is a credit limit: `[-limit, 0]`. See below.
+
+The account's edit form also shows the stored band read-only ("Band: min – max", or "Credit limit" for a credit line), with a link to the cash plan: the band is edited only in the report, next to its proposal.
+
+If both are set, "not reviewed" wins and the credit-line flag is ignored. Changing either flag clears the stored band (an `Account` `saving` hook, so the form and any other write path behave the same). The response carries `plan: { included, credit_line }` per account, with the effective values (`credit_line` is `false` when not reviewed). The flags describe how the cash plan treats an account, not what the account is.
+
 ## Band and verdict
 
 Each account can have a stored band: `cash_band_min` (the buffer to keep) and `cash_band_max` (the level above which money is idle), in the account's currency. Both are set or both are empty. The proposal is explained next to the editor in plain words (a dip below the start-of-month balance). The user edits it in the expanded account row ("Use proposal", edit, "Clear band"); the chart shades it (fainter while it is only the proposal).
@@ -46,6 +57,15 @@ Each account can have a stored band: `cash_band_min` (the buffer to keep) and `c
 - **idle:** the balance at the start of the month is above the maximum. A level check, independent of the forecast: `safe_to_invest` is an amount from the forecast's low point, `idle` says the account holds more than the band's maximum now. They can disagree (idle with a gap, when a large outflow is scheduled; safe to invest without idle, when the balance is within the band but the forecast only rises). Shown as an extra badge, and counted as outside the band.
 - **provisional:** no band is stored. The buffer is then the proposed minimum (0 when there is no proposal), and the maximum for `idle` the proposed maximum.
 
+### Credit line
+
+The band is `[-limit, 0]` (`cash_band_min = -limit`, `cash_band_max = 0`); the editor shows one "Credit limit" input. The buffer is the band's minimum, i.e. minus the limit.
+
+- **gap:** the low point is below minus the limit. Amount: the overshoot. Shown as a red "Over limit" badge.
+- **within_limit:** otherwise. Amount: the headroom (low point + limit). Shown as a neutral badge with "Peak debt 1,800 of 2,000 in March". It is never `safe_to_invest` and never adds to `total.safe_to_invest`.
+- **idle** is always false.
+- **Totals:** a breach of a stored limit counts in `total.gap` and in the outside-band count, as for other accounts. A breach of a *proposed* limit counts nothing: a negative balance is normal for these accounts, so the "below zero" exception doesn't apply.
+
 ### Proposal (`CashBandService`, tolerances in `config('yaffa.cash_plan')`)
 
 Computed on every run from recorded transactions, never stored automatically.
@@ -54,7 +74,8 @@ Computed on every run from recorded transactions, never stored automatically.
 - **proposed_max:** proposed_min + the median monthly outflow (transfers out and investment purchases included).
 - **Estimate** (`bias`, as in the budget check): `neutral` as above; `conservative` keeps more cash (the worst month's drawdown instead of P90, the P75 month's outflow instead of the median); `conservative_rounded` also rounds both up to two significant digits. It changes only the proposal, so the provisional verdicts, `idle` against a proposed maximum and `outdated` follow it; a stored band is never touched. Percentiles: `conservative_*_percentile` in `config('yaffa.cash_plan')`.
 - **No proposal** (`proposal_reason: insufficient_history`) with fewer than 6 complete months of history; with 6–11 months, the window is the months there are.
-- **outdated:** a band is stored and its minimum or maximum differs from the proposal by more than 20 %.
+- **Credit line:** the proposed limit is the same percentile of the monthly **deepest debt**, `max(0, −lowest end-of-day balance in the month)`; `proposed_min = −limit`, `proposed_max = 0`. `neutral` uses `drawdown_percentile`, `conservative` the worst month, `conservative_rounded` also rounds the limit up to two significant digits. Same history rules.
+- **outdated:** a band is stored and its minimum or maximum differs from the proposal by more than 20 %. A credit line's stored and proposed maximum are both 0, so only the limit can make it outdated.
 
 ## Known differences from the cash flow report
 

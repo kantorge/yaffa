@@ -244,6 +244,49 @@
                     </select>
                 </div>
             </div>
+            <div class="row mb-3">
+                <div id="cash_plan_label" class="col-form-label col-sm-3 pt-0">
+                    {{ __('Cash plan') }}
+                </div>
+                <div class="col-sm-9" role="group" aria-labelledby="cash_plan_label">
+                    @foreach ([
+                        'cash_plan_included' => [true, __('Review band and verdict in the cash plan'), __('When off, the account still appears in the cash plan, without a band or verdict, and is left out of its totals.')],
+                        'cash_plan_credit_line' => [false, __('Credit line'), __('The band is a credit limit: the balance may go down to minus the limit. Ignored when the account is not reviewed.')],
+                    ] as $field => [$default, $label, $help])
+                        <div class="form-check">
+                            <input name="config[{{ $field }}]" type="hidden" value="0">
+                            <input
+                                id="{{ $field }}"
+                                class="form-check-input"
+                                name="config[{{ $field }}]"
+                                type="checkbox"
+                                value="1"
+                                aria-describedby="{{ $field }}_help"
+                                @checked(old() ? old("config.$field") == '1' : ($account->config->$field ?? $default))
+                            >
+                            <label for="{{ $field }}" class="form-check-label">{{ $label }}</label>
+                            <div id="{{ $field }}_help" class="form-text mt-0">{{ $help }}</div>
+                        </div>
+                    @endforeach
+                    @isset($account->id)
+                        {{-- Read-only: the band is edited in the cash plan, next to its proposal; account/form.js formats the amounts --}}
+                        <div
+                            id="cash-band"
+                            class="mt-2"
+                            @if ($account->config->cash_band_min !== null)
+                                data-min="{{ $account->config->cash_band_min->getAmount()->strippedOfTrailingZeros() }}"
+                                data-max="{{ $account->config->cash_band_max->getAmount()->strippedOfTrailingZeros() }}"
+                                data-credit-line="{{ $account->config->isCashPlanCreditLine() ? '1' : '0' }}"
+                                data-currency="{{ json_encode($account->config->currency->only(['iso_code', 'generic_decimal_precision', 'detailed_decimal_precision'])) }}"
+                            @endif
+                        >
+                            <span id="cash-band-text">{{ __('No band set') }}</span>
+                            <a href="{{ route('reports.cash-plan') }}" class="ms-1">{{ __('Edit in the cash plan') }}</a>
+                        </div>
+                    @endisset
+                    <div class="form-text">{{ __('Changing either option clears the band stored for the account.') }}</div>
+                </div>
+            </div>
         </div>
         <div class="card-footer text-end">
             @csrf

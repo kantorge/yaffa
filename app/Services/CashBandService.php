@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Account;
 use App\Models\AccountEntity;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -20,6 +21,10 @@ use Illuminate\Support\Facades\DB;
  * The bias works like the budget check's estimate: `conservative` keeps more cash (the worst month's
  * drawdown, a heavier month's outflow); `conservative_rounded` also rounds both up to two
  * significant digits.
+ *
+ * For a credit line (Account::isCashPlanCreditLine()) the band is [-limit, 0]: the limit is the same
+ * percentile of the monthly deepest debt (the lowest end-of-day balance below zero), and the
+ * maximum is 0.
  */
 class CashBandService
 {
@@ -57,6 +62,7 @@ class CashBandService
         }
 
         $drawdowns = [];
+        $debts = [];
         $outflows = [];
         for ($i = 0; $i < $months; $i++) {
             $month = $windowStart->copy()->addMonths($i);
@@ -76,13 +82,28 @@ class CashBandService
                 $outflow = $outflow->plus($day['out']);
             }
             $drawdowns[] = $opening->minus($lowest);
+            $debts[] = BigDecimal::max(BigDecimal::zero(), $lowest->negated());
             $outflows[] = $outflow;
         }
 
         $conservative = $bias !== 'neutral';
-        $min = $this->percentile($drawdowns, (float) config($conservative
+        $percentile = (float) config($conservative
             ? 'yaffa.cash_plan.conservative_drawdown_percentile'
-            : 'yaffa.cash_plan.drawdown_percentile'));
+            : 'yaffa.cash_plan.drawdown_percentile');
+
+        /** @var Account $config */
+        $config = $account->config;
+        if ($config->isCashPlanCreditLine()) {
+            $limit = $this->percentile($debts, $percentile);
+
+            return [
+                'min' => ($bias === 'conservative_rounded' ? $this->roundUp($limit) : $limit)->negated(),
+                'max' => BigDecimal::zero(),
+                'reason' => null,
+            ];
+        }
+
+        $min = $this->percentile($drawdowns, $percentile);
         $max = $min->plus($this->percentile($outflows, $conservative ? (float) config('yaffa.cash_plan.conservative_outflow_percentile') : 0.5));
 
         if ($bias === 'conservative_rounded') {

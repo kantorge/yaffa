@@ -137,12 +137,20 @@ class CashPlanService
                 }
             }
 
-            $band = $this->band($account, $lines[$id]['opening'], $from, $bias);
+            /** @var Account $config */
+            $config = $account->config;
+            $included = $config->isCashPlanIncluded();
+            $creditLine = $config->isCashPlanCreditLine();
+            // Not reviewed: no band, no verdict, nothing in the totals. The account stays in the
+            // months, the history, the chart and the allocation shares.
+            $band = $included ? $this->band($account, $lines[$id]['opening'], $from, $bias) : null;
             $verdict = null;
-            if ($low !== null) {
+            if ($band !== null && $low !== null) {
+                // For a credit line the buffer is the (negative) limit
                 $buffer = $band['min'] ?? $band['proposed_min'] ?? BigDecimal::zero();
                 $max = $band['max'] ?? $band['proposed_max'];
                 $isGap = $low['amount']->isLessThan($buffer);
+                // Shortfall below the buffer, or the headroom above it
                 $amount = $isGap ? $buffer->minus($low['amount']) : $low['amount']->minus($buffer);
                 // The deadline is the first month below the buffer; the amount is the deepest shortfall
                 $first = null;
@@ -157,23 +165,37 @@ class CashPlanService
                         }
                     }
                 }
-                $idle = $max !== null && $lines[$id]['opening']->isGreaterThan($max);
+                $provisional = $band['min'] === null;
                 $verdict = [
-                    'type' => $isGap ? 'gap' : 'safe_to_invest',
+                    'type' => match (true) {
+                        $isGap => 'gap',
+                        $creditLine => 'within_limit',
+                        default => 'safe_to_invest',
+                    },
                     'amount' => $this->round($amount),
                     'month' => $low['month'],
                     'first_month' => $first['month'] ?? null,
                     'first_amount' => $first !== null ? $this->round($first['amount']) : null,
                     'below_zero_month' => $belowZero,
                     'buffer' => $this->round($buffer),
-                    'idle' => $idle,
-                    'provisional' => $band['min'] === null,
+                    // A credit line holds no money that could be idle
+                    'idle' => !$creditLine && $max !== null && $lines[$id]['opening']->isGreaterThan($max),
+                    'provisional' => $provisional,
                 ];
-                // A shortfall against a proposed buffer is a guess, so only the part below zero counts
-                // in the total until a band is stored
-                $counted = $isGap && $band['min'] === null ? BigDecimal::max(BigDecimal::zero(), $low['amount']->negated()) : $amount;
-                $amountBase = $counted->multipliedBy($latestRate[$id]);
-                $isGap ? $totalGap = $totalGap = $totalGap->plus($amountBase) : $totalSafe = $totalSafe->plus($amountBase);
+
+                if ($isGap) {
+                    // A shortfall against a proposed buffer is a guess, so only the part below zero
+                    // counts until a band is stored. A credit line is normally below zero, so a
+                    // proposed limit counts nothing.
+                    $counted = match (true) {
+                        !$provisional => $amount,
+                        $creditLine => BigDecimal::zero(),
+                        default => BigDecimal::max(BigDecimal::zero(), $low['amount']->negated()),
+                    };
+                    $totalGap = $totalGap->plus($counted->multipliedBy($latestRate[$id]));
+                } elseif (!$creditLine) {
+                    $totalSafe = $totalSafe->plus($amount->multipliedBy($latestRate[$id]));
+                }
             }
 
             $currency = $this->currencyOf($account);
@@ -184,14 +206,8 @@ class CashPlanService
                 'current_balance' => $this->round($lines[$id]['opening']),
                 'months' => $monthsOutput,
                 'history' => $historyOutput,
-                'band' => array_map(fn ($value) => $value instanceof BigDecimal ? $this->round($value) : $value, [
-                    'min' => $band['min'],
-                    'max' => $band['max'],
-                    'proposed_min' => $band['proposed_min'],
-                    'proposed_max' => $band['proposed_max'],
-                    'outdated' => $band['outdated'],
-                    'proposal_reason' => $band['proposal_reason'],
-                ]),
+                'plan' => ['included' => $included, 'credit_line' => $creditLine],
+                'band' => $band === null ? null : array_map(fn ($value) => $value instanceof BigDecimal ? $this->round($value) : $value, $band),
                 'verdict' => $verdict,
             ];
         }
