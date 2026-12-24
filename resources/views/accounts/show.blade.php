@@ -72,7 +72,7 @@
                     <span class="nav-link">
                         {{ __('Show account cash flow') }}
                     </span>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('reports.cashflow', ['accountEntity' => $account->config->id]) }}">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('reports.cashflow', ['accountEntity' => $account->id]) }}">
                         <i class="fa-solid fa-chart-line"></i>
                     </a>
                 </li>
