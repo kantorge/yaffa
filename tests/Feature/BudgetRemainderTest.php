@@ -118,6 +118,19 @@ it('converts actuals in another currency at the current month rate for a row wit
     expect(remainderAmounts($budget)['2026-03-01'])->toBe(-180.0);
 });
 
+it('nets a refund on one account against spending on another for a row without an account', function () {
+    $category = ($this->category)();
+    $account = ($this->account)();
+    $scoped = remainderBudget($this->user, $category, $account, 50);
+    $budget = remainderBudget($this->user, $category, null, 300);
+    remainderActual($this->user, $account, $this->payee, $category, 150);
+    remainderActual($this->user, ($this->account)(), $this->payee, $category, 40, 'deposit');
+
+    // The row for the account takes its 50 first; 100 spent and 40 refunded are left
+    expect(remainderAmounts($scoped)['2026-03-01'])->toBe(0.0)
+        ->and(remainderAmounts($budget)['2026-03-01'])->toBe(-240.0);
+});
+
 it('applies the remainder rule over the category tree', function () {
     $account = ($this->account)();
     $other = ($this->account)();

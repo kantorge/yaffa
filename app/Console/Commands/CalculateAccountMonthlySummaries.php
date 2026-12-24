@@ -147,49 +147,35 @@ class CalculateAccountMonthlySummaries extends Command
         // Create a job for the given accountEntity, summaryType and dataType
         if ($summaryType === 'account_balance' || $summaryType === null) {
             if ($dataType === 'fact' || $dataType === null) {
-                $this->dispatchBatch(
-                    [new CalculateAccountMonthlySummariesJob($user, 'account_balance-fact', $accountEntity)],
-                    'account_balance-fact-' . $user->id
-                );
+                CalculateAccountMonthlySummariesJob::dispatchNamed($user, 'account_balance-fact', $accountEntity);
             }
 
             if ($dataType === 'forecast' || $dataType === null) {
-                $this->dispatchBatch(
-                    [new CalculateAccountMonthlySummariesJob($user, 'account_balance-forecast', $accountEntity)],
-                    'account_balance-forecast-' . $user->id
-                );
+                CalculateAccountMonthlySummariesJob::dispatchNamed($user, 'account_balance-forecast', $accountEntity);
             }
 
             if ($dataType === 'budget' || $dataType === null) {
-                $this->dispatchBatch(
-                    [new CalculateAccountMonthlySummariesJob($user, 'account_balance-budget', $accountEntity)],
-                    'account_balance-budget-' . $user->id
-                );
+                CalculateAccountMonthlySummariesJob::dispatchNamed($user, 'account_balance-budget', $accountEntity);
             }
         }
 
         if ($summaryType === 'investment_value' || $summaryType === null) {
             if ($dataType === 'fact' || $dataType === null) {
-                $this->dispatchBatch(
-                    [new CalculateAccountMonthlySummariesJob($user, 'investment_value-fact', $accountEntity)],
-                    'investment_value-fact-' . $user->id
-                );
+                CalculateAccountMonthlySummariesJob::dispatchNamed($user, 'investment_value-fact', $accountEntity);
             }
 
             if ($dataType === 'forecast' || $dataType === null) {
-                $this->dispatchBatch(
-                    [new CalculateAccountMonthlySummariesJob($user, 'investment_value-forecast', $accountEntity)],
-                    'investment_value-forecast-' . $user->id
-                );
+                CalculateAccountMonthlySummariesJob::dispatchNamed($user, 'investment_value-forecast', $accountEntity);
             }
         }
     }
 
     /**
-     * Dispatch a named batch, first cancelling any of its own same-named predecessors still in
+     * Dispatch a named batch for all of a user's accounts, first cancelling any of its own same-named predecessors still in
      * flight (e.g. stuck from a previous run). Cancelling makes
      * CalculateAccountMonthlySummary::handle() bail out as soon as a stuck/queued job for that
-     * batch is next dequeued, instead of racing this fresh dispatch.
+     * batch is next dequeued, instead of racing this fresh dispatch. Not for a single account:
+     * the cancelled batch may hold the user's other accounts, which nothing would then rebuild.
      *
      * @param  array<CalculateAccountMonthlySummariesJob>  $jobs
      */

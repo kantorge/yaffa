@@ -235,6 +235,8 @@
     "Reviewed in the cash plan with a minimum and maximum balance.": "Reviewed in the cash plan with a minimum and maximum balance.",
     "Peak debt :debt of :limit in :month": "Peak debt :debt of :limit in :month",
     "Failed to save the band: :error": "Failed to save the band: :error",
+    "The chart could not be displayed.": "The chart could not be displayed.",
+    "The currency or the cash plan settings of the account have changed. Reload the cash plan and try again.": "The currency or the cash plan settings of the account have changed. Reload the cash plan and try again.",
     "Finalized, automatically recorded, duplicate and dismissed documents older than this are deleted daily, together with their stored files and received emails. Their transactions are kept. For older documents in any other status you get a daily reminder email instead.": "Finalized, automatically recorded, duplicate and dismissed documents older than this are deleted daily, together with their stored files and received emails. Their transactions are kept. For older documents in any other status you get a daily reminder email instead.",
     "For example, 2 with a weekly frequency means every other week.": "For example, 2 with a weekly frequency means every other week.",
     "Gap": "Gap",

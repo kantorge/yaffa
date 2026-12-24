@@ -235,6 +235,8 @@
     "Reviewed in the cash plan with a minimum and maximum balance.": "A pénzügyi terv minimum és maximum egyenleggel értékeli.",
     "Peak debt :debt of :limit in :month": "Legnagyobb tartozás: :debt / :limit, :month",
     "Failed to save the band: :error": "A sáv mentése sikertelen: :error",
+    "The chart could not be displayed.": "A diagramot nem sikerült megjeleníteni.",
+    "The currency or the cash plan settings of the account have changed. Reload the cash plan and try again.": "A számla pénzneme vagy pénzügyi tervre vonatkozó beállításai megváltoztak. Töltsd újra a pénzügyi tervet, és próbáld újra.",
     "Finalized, automatically recorded, duplicate and dismissed documents older than this are deleted daily, together with their stored files and received emails. Their transactions are kept. For older documents in any other status you get a daily reminder email instead.": "Az ennél régebbi véglegesített, automatikusan rögzített, duplikált és elvetett dokumentumok naponta törlődnek a tárolt fájljaikkal és a beérkezett e-mailekkel együtt. A tranzakcióik megmaradnak. A más állapotú régi dokumentumokról naponta emlékeztető e-mailt kap.",
     "For example, 2 with a weekly frequency means every other week.": "Például a 2 heti gyakorisággal azt jelenti: minden második héten.",
     "Gap": "Hiány",

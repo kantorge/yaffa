@@ -97,6 +97,9 @@ class Account extends Model
             if ($account->exists && $account->isDirty(['cash_plan_included', 'cash_plan_credit_line', 'currency_id'])) {
                 $account->cash_band_min = null;
                 $account->cash_band_max = null;
+                // Write the nulls even if the band was empty when this model was loaded: another
+                // request may have stored one since
+                unset($account->original['cash_band_min'], $account->original['cash_band_max']);
             }
         });
     }

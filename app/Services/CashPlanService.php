@@ -51,8 +51,9 @@ class CashPlanService
 
         $from = Carbon::now()->startOfMonth();
         $to = $from->copy()->addMonths($months - 1)->endOfMonth();
+        // The exact date, as in the summary job: a budget due later that month is not in the summaries
         if ($user->end_date->lt($to)) {
-            $to = Carbon::parse($user->end_date)->endOfMonth();
+            $to = Carbon::parse($user->end_date);
         }
         $monthKeys = $to->lt($from) ? [] : array_map(
             fn ($month) => $month->format('Y-m-d'),
@@ -75,7 +76,8 @@ class CashPlanService
             $latestRate[$id] = BigDecimal::of($rate ?? '1');
         }
 
-        [$allocatedBase, $notAssigned, $allocation] = $this->allocate($user, $from, $to, $monthKeys, $accounts);
+        [$allocatedBase, $notAssigned, $allocation] = $this->allocate($user, $from, $to, $monthKeys, $accounts, $cashflow['rows']);
+        $allocatedOutput = $this->roundedAllocation($allocatedBase, $notAssigned);
 
         $historyKeys = array_map(
             fn (int $i) => $from->copy()->subMonths(self::SHARE_WINDOW_MONTHS - $i)->format('Y-m-d'),
@@ -85,7 +87,7 @@ class CashPlanService
 
         // One month of an account, the same shape for past and forecast months. $balance is advanced
         // by the month's net.
-        $monthRow = function (string $month, array $line, BigDecimal $allocBase, BigDecimal $allocated, BigDecimal &$balance): array {
+        $monthRow = function (string $month, array $line, float $allocBase, BigDecimal $allocated, BigDecimal &$balance): array {
             $netOperating = $line['income']->plus($line['expense'])->plus($line['investment'])->plus($allocated);
             $net = $netOperating->plus($line['transfers']);
             $balance = $balance->plus($net);
@@ -97,8 +99,8 @@ class CashPlanService
                 'net_operating' => $this->round($netOperating),
                 'net' => $this->round($net),
                 'balance_end' => $this->round($balance),
-                'net_base' => $this->round($line['base']->plus($allocBase)),
-                'allocated_base' => $this->round($allocBase),
+                'net_base' => round($this->round($line['base']) + $allocBase, 2),
+                'allocated_base' => $allocBase,
             ];
         };
 
@@ -120,7 +122,7 @@ class CashPlanService
             $pastBalance = $lines[$id]['opening']->minus($pastNet);
             $historyOutput = [];
             foreach ($pastKeys as $month) {
-                $historyOutput[] = $monthRow($month, $lines[$id]['history'][$month], BigDecimal::zero(), BigDecimal::zero(), $pastBalance);
+                $historyOutput[] = $monthRow($month, $lines[$id]['history'][$month], 0.0, BigDecimal::zero(), $pastBalance);
             }
 
             $balance = $lines[$id]['opening'];
@@ -130,7 +132,7 @@ class CashPlanService
             foreach ($monthKeys as $month) {
                 $allocBase = $allocatedBase[$id][$month] ?? BigDecimal::zero();
                 $allocated = $allocBase->dividedBy($latestRate[$id], 10, RoundingMode::HalfUp);
-                $monthsOutput[] = $monthRow($month, $lines[$id]['months'][$month], $allocBase, $allocated, $balance);
+                $monthsOutput[] = $monthRow($month, $lines[$id]['months'][$month], $allocatedOutput[$id][$month] ?? 0.0, $allocated, $balance);
                 $endBalances[$month] = $balance;
                 if ($low === null || $balance->isLessThan($low['amount'])) {
                     $low = ['amount' => $balance, 'month' => $month];
@@ -357,16 +359,32 @@ class CashPlanService
     /**
      * Split each category's budgets without an account across accounts by the accounts' share of
      * the actuals those budgets covered over the last complete months. A category without such
-     * actuals goes to "not assigned". The split is exact: the last account takes the rounding
-     * remainder, so allocated plus not assigned equals the budget rows without an account.
+     * actuals goes to "not assigned".
+     *
+     * The amounts are those of the stored summary rows without an account, the same rows the total
+     * comes from; the live budgets only say how they divide over the categories. So a budget edited
+     * since the summaries were calculated can't make the accounts contradict the total. "Not
+     * assigned" is what is left of the stored rows, so the split is exact.
      *
      * @param string[] $monthKeys
      * @param \Illuminate\Database\Eloquent\Collection<int, AccountEntity> $accounts
+     * @param array<int, array<string, mixed>> $rows CashflowService::monthlyRows(..., true)['rows']
      * @return array{0: array<int, array<string, BigDecimal>>, 1: array<string, BigDecimal>, 2: array<int, array<string, mixed>>}
      */
-    private function allocate(User $user, Carbon $from, Carbon $to, array $monthKeys, $accounts): array
+    private function allocate(User $user, Carbon $from, Carbon $to, array $monthKeys, $accounts, array $rows): array
     {
         $notAssigned = array_fill_keys($monthKeys, BigDecimal::zero());
+        $stored = [];
+        foreach ($rows as $row) {
+            if ($row['account_entity_id'] !== null || $row['data_type'] !== 'budget' || !isset($notAssigned[$row['month']])) {
+                continue;
+            }
+            // Rows stored before the flow column existed go by sign, as in linesByAccount()
+            $flow = $row['flow'] ?? ($row['amount']->isNegative() ? 'expense' : 'income');
+            $stored[$flow][$row['month']] = ($stored[$flow][$row['month']] ?? BigDecimal::zero())->plus($row['amount_base']);
+            $notAssigned[$row['month']] = $notAssigned[$row['month']]->plus($row['amount_base']);
+        }
+
         $budgetsByCategory = Budget::query()
             ->where('user_id', $user->id)
             ->where('active', true)
@@ -382,33 +400,46 @@ class CashPlanService
         $windowStart = $from->copy()->subMonths(self::SHARE_WINDOW_MONTHS);
         $covered = $this->budgetService->coveredActuals($user, $windowStart, $from->copy()->subDay(), $accounts->keys()->all());
 
+        // The live amounts, per category and in total
+        $live = [];
+        $liveTotal = [];
+        foreach ($budgetsByCategory as $categoryId => $budgets) {
+            foreach ($budgets as $budget) {
+                $flow = $budget->transaction_type->amountMultiplier() < 0 ? 'expense' : 'income';
+                foreach ($this->budgetService->monthlyAmounts($budget, $from, $to, $consumption) as $month => $amount) {
+                    $live[$categoryId][$flow][$month] = ($live[$categoryId][$flow][$month] ?? BigDecimal::zero())->plus($amount);
+                    $liveTotal[$flow][$month] = ($liveTotal[$flow][$month] ?? BigDecimal::zero())->plus($amount);
+                }
+            }
+        }
+
         $allocatedBase = [];
         $allocation = [];
         foreach ($budgetsByCategory as $categoryId => $budgets) {
-            $amounts = array_fill_keys($monthKeys, BigDecimal::zero());
-            foreach ($budgets as $budget) {
-                foreach ($this->budgetService->monthlyAmounts($budget, $from, $to, $consumption) as $month => $amount) {
-                    if (isset($amounts[$month])) {
-                        $amounts[$month] = $amounts[$month]->plus($amount);
-                    }
-                }
-            }
-
             $categoryName = $budgets->first()->category->full_name;
             $pool = array_filter($covered[$categoryId] ?? [], fn (BigDecimal $amount) => $amount->isPositive());
             ksort($pool);
             $poolTotal = BigDecimal::sum(BigDecimal::zero(), ...array_values($pool));
 
             if ($poolTotal->isZero()) {
-                foreach ($amounts as $month => $amount) {
-                    $notAssigned[$month] = $notAssigned[$month]->plus($amount);
-                }
                 $allocation[] = ['category_id' => $categoryId, 'category_name' => $categoryName, 'account_id' => null, 'share' => 1.0];
                 continue;
             }
 
+            // The category's part of the stored rows
+            $amounts = [];
+            foreach ($live[$categoryId] ?? [] as $flow => $liveAmounts) {
+                foreach ($liveAmounts as $month => $amount) {
+                    if (isset($stored[$flow][$month]) && !$liveTotal[$flow][$month]->isZero()) {
+                        $amounts[$month] = ($amounts[$month] ?? BigDecimal::zero())
+                            ->plus($stored[$flow][$month]->multipliedBy($amount)->dividedBy($liveTotal[$flow][$month], 10, RoundingMode::HalfUp));
+                    }
+                }
+            }
+
             $lastAccountId = array_key_last($pool);
             foreach ($amounts as $month => $amount) {
+                $notAssigned[$month] = $notAssigned[$month]->minus($amount);
                 $remaining = $amount;
                 foreach ($pool as $accountId => $accountActuals) {
                     $part = $accountId === $lastAccountId
@@ -430,6 +461,33 @@ class CashPlanService
         }
 
         return [$allocatedBase, $notAssigned, $allocation];
+    }
+
+    /**
+     * The allocated amounts for the response, in cents. The last account of a month takes the
+     * rounding difference, so with the rounded "not assigned" they add up to the rounded budget rows
+     * without an account.
+     *
+     * @param array<int, array<string, BigDecimal>> $allocatedBase
+     * @param array<string, BigDecimal> $notAssigned
+     * @return array<int, array<string, float>>
+     */
+    private function roundedAllocation(array $allocatedBase, array $notAssigned): array
+    {
+        $result = [];
+        foreach ($notAssigned as $month => $rest) {
+            $parts = array_filter(array_map(fn (array $months) => $months[$month] ?? null, $allocatedBase));
+            $last = array_key_last($parts);
+            $remaining = BigDecimal::sum($rest, ...array_values($parts))->toScale(2, RoundingMode::HalfUp)
+                ->minus($rest->toScale(2, RoundingMode::HalfUp));
+            foreach ($parts as $id => $part) {
+                $cents = $id === $last ? $remaining : $part->toScale(2, RoundingMode::HalfUp);
+                $remaining = $remaining->minus($cents);
+                $result[$id][$month] = $cents->toFloat();
+            }
+        }
+
+        return $result;
     }
 
     /**

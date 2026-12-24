@@ -107,6 +107,69 @@ it('matches the cash flow report month by month, in total and per account', func
     }
 });
 
+/** @return array<string, float> month => the stored budget rows without an account, in cents */
+function storedNullBucket(): array
+{
+    return AccountMonthlySummary::whereNull('account_entity_id')->where('data_type', 'budget')->get()
+        ->groupBy(fn ($row) => $row->date->format('Y-m-d'))
+        ->map(fn ($rows) => round($rows->sum(fn ($row) => (float) (string) $row->amount->getAmount()), 2))
+        ->all();
+}
+
+/** @return array<string, float> month => allocated plus not assigned, from the response */
+function allocatedAndNotAssigned(array $plan): array
+{
+    return collect($plan['not_assigned']['months'])
+        ->mapWithKeys(fn ($month, $i) => [
+            $month['month'] => round(collect($plan['accounts'])->sum(fn ($account) => $account['months'][$i]['allocated_base']) + $month['amount'], 2),
+        ])->all();
+}
+
+it('splits the stored budget rows, to the cent, also after a budget changed without a rebuild', function () {
+    // A third account and odd amounts, so the parts don't round evenly
+    [$accountA] = buildCashPlanFixture(function (User $user, AccountEntity $a, AccountEntity $b, Category $category, AccountEntity $payee) {
+        $c = AccountEntity::factory()->for($user)
+            ->for(Account::factory()->withUser($user)->state(['currency_id' => $a->config->currency_id, 'opening_balance' => 0]), 'config')
+            ->create(['active' => true]);
+        cashPlanActual($user, $c, $payee, $category, 294, '2026-02-05');
+        Budget::where('user_id', $user->id)->whereNull('account_id')->where('amount', 400)->update(['amount' => 400.01]);
+    });
+    $before = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+    expect(allocatedAndNotAssigned($before))->toEqual(storedNullBucket());
+
+    // A budget edit that the summaries don't have yet changes neither the total nor the split
+    Budget::withoutEvents(fn () => Budget::where('user_id', $accountA->user_id)->where('amount', 400.01)->update(['amount' => 4000]));
+    $after = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+    expect($after['total']['months'])->toBe($before['total']['months'])
+        ->and(allocatedAndNotAssigned($after))->toEqual(storedNullBucket());
+
+    // Nor do deleted budgets: what no live budget explains is not assigned
+    Budget::where('user_id', $accountA->user_id)->whereNull('account_id')->toBase()->delete();
+    $deleted = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+    expect($deleted['allocation'])->toBe([])
+        ->and(allocatedAndNotAssigned($deleted))->toEqual(storedNullBucket());
+});
+
+it('leaves out a budget due after the end date, in the end date\'s month', function () {
+    [$accountA] = buildCashPlanFixture(function (User $user, AccountEntity $a, AccountEntity $b, Category $category) {
+        $user->update(['end_date' => '2026-09-10']);
+        Budget::factory()->create([
+            'user_id' => $user->id, 'category_id' => $category->id, 'account_id' => null,
+            'transaction_type' => 'withdrawal', 'amount' => 70, 'frequency' => 'MONTHLY', 'interval' => 1,
+            'start_date' => '2026-01-20', 'end_date' => null, 'count' => null, 'inflation' => null, 'active' => true,
+        ]);
+    });
+
+    $plan = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+    $spending = fn (string $month) => collect($plan['accounts'])->sum(fn ($account) => collect($account['months'])->firstWhere('month', $month)['allocated_base']);
+
+    expect($plan['run']['horizon']['to'])->toBe('2026-09-01')
+        // -400 + 120, and the 70 due on the 20th only while the end date is not reached
+        ->and($spending('2026-08-01'))->toEqualWithDelta(-350, 0.001)
+        ->and($spending('2026-09-01'))->toEqualWithDelta(-280, 0.001)
+        ->and(allocatedAndNotAssigned($plan))->toEqual(storedNullBucket());
+});
+
 it('splits budgets without an account by historical share among active accounts only', function () {
     [$accountA, $accountB, $inactive, $unknown] = buildCashPlanFixture();
 

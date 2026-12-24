@@ -495,6 +495,8 @@ class AccountApiController extends Controller
      *
      * Stores the minimum (buffer to keep) and maximum (level above which money is idle) balance
      * the cash plan checks the account against, in the account's currency. Both null clears it.
+     * Setting a band also needs the `currency_id` and `credit_line` mode it was entered for, and
+     * gives a 409 if the account has changed since.
      *
      * @throws AuthorizationException
      */
@@ -505,12 +507,31 @@ class AccountApiController extends Controller
             return response()->json(['message' => __('This account entity is not an account.')], Response::HTTP_BAD_REQUEST);
         }
 
-        /** @var Account $account */
-        $account = $accountEntity->config;
-        $account->update([
-            'cash_band_min' => $request->validated('min'),
-            'cash_band_max' => $request->validated('max'),
-        ]);
+        // Locked, so the account's currency and mode can't change between the check and the write
+        $account = DB::transaction(function () use ($request, $accountEntity): ?Account {
+            $account = Account::query()->lockForUpdate()->findOrFail($accountEntity->config_id);
+
+            if ($request->validated('min') !== null && (
+                !$account->isCashPlanIncluded()
+                || $account->isCashPlanCreditLine() !== $request->boolean('credit_line')
+                || $account->currency_id !== (int) $request->validated('currency_id')
+            )) {
+                return null;
+            }
+
+            $account->update([
+                'cash_band_min' => $request->validated('min'),
+                'cash_band_max' => $request->validated('max'),
+            ]);
+
+            return $account;
+        });
+
+        if ($account === null) {
+            return response()->json([
+                'message' => __('The currency or the cash plan settings of the account have changed. Reload the cash plan and try again.'),
+            ], Response::HTTP_CONFLICT);
+        }
 
         return response()->json([
             'min' => $account->cash_band_min?->getAmount()->toFloat(),

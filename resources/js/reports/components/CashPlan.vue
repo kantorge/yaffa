@@ -155,7 +155,21 @@
           </select>
         </div>
         <div class="card-body">
-          <div ref="chart" style="width: 100%; height: 350px"></div>
+          <div
+            v-if="chartError"
+            class="alert alert-danger d-flex align-items-center gap-2 mb-0"
+            role="alert"
+          >
+            {{ __('The chart could not be displayed.') }}
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger ms-auto"
+              @click="drawChart"
+            >
+              {{ __('Retry') }}
+            </button>
+          </div>
+          <div v-else ref="chart" style="width: 100%; height: 350px"></div>
         </div>
       </div>
 
@@ -712,6 +726,7 @@
         bandError: null,
         bias: 'neutral',
         chartKey: 'total',
+        chartError: false,
         lines: [
           'income',
           'expense',
@@ -813,8 +828,8 @@
     },
 
     mounted() {
-      // Downloads in parallel with the data
-      loadAmCharts();
+      // Downloads in parallel with the data. A failure is ignored here: drawChart() tries again.
+      loadAmCharts().catch(() => {});
       this.load();
       document.addEventListener(COLOR_MODE_EVENT, this.drawChart);
     },
@@ -934,6 +949,9 @@
           .patch(window.route('api.v1.accounts.cash-band', account.id), {
             min,
             max,
+            // What the band was entered for; refused if the account has changed since
+            currency_id: account.currency.id,
+            credit_line: account.plan.credit_line,
           })
           .then(() => {
             this.saving = false;
@@ -955,10 +973,25 @@
       },
 
       async drawChart() {
-        if (!this.plan || !this.$refs.chart) {
-          return;
+        if (this.chartError) {
+          this.chartError = false;
+          await this.$nextTick();
         }
-        am = am || (await loadAmCharts());
+        try {
+          am = am || (await loadAmCharts());
+          // The page may have been reloaded or left during the download
+          if (this.plan && this.$refs.chart) {
+            this.renderChart();
+          }
+        } catch (error) {
+          console.error(error);
+          chart?.dispose();
+          chart = null;
+          this.chartError = true;
+        }
+      },
+
+      renderChart() {
         const { am4core, am4charts, am4themes_dark } = am;
 
         const account =

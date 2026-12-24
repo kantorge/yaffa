@@ -21,6 +21,9 @@ class CashBandRequest extends FormRequest
      * cash plan treats the account: 0 ≤ min ≤ max normally, min ≤ max = 0 for a credit line, and
      * only clearing for an account the cash plan doesn't review.
      *
+     * A band also names the currency and the mode it was entered for. They select the rules here;
+     * the controller refuses the write when the account no longer has them.
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -30,20 +33,27 @@ class CashBandRequest extends FormRequest
 
         if ($account !== null && !$account->isCashPlanIncluded()) {
             return [
-                'min' => ['present', 'prohibited'],
-                'max' => ['present', 'prohibited'],
+                // "prohibited" alone lets an empty array through
+                'min' => ['present', 'nullable', 'numeric', 'prohibited'],
+                'max' => ['present', 'nullable', 'numeric', 'prohibited'],
             ];
         }
 
         $common = ['present', 'nullable', 'numeric', 'decimal:0,10'];
-        if ($account?->isCashPlanCreditLine()) {
+        $context = [
+            'currency_id' => ['required_with:min,max', 'integer'],
+            'credit_line' => ['required_with:min,max', 'boolean'],
+        ];
+        if ($this->boolean('credit_line')) {
             return [
+                ...$context,
                 'min' => [...$common, 'min:-' . self::LIMIT, 'max:0', 'required_with:max', 'lte:max'],
                 'max' => [...$common, 'min:0', 'max:0', 'required_with:min'],
             ];
         }
 
         return [
+            ...$context,
             'min' => [...$common, 'min:0', 'max:' . self::LIMIT, 'required_with:max', 'lte:max'],
             'max' => [...$common, 'min:0', 'max:' . self::LIMIT, 'required_with:min'],
         ];

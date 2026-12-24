@@ -236,6 +236,8 @@
     "Reviewed in the cash plan with a minimum and maximum balance.": "Évalué dans le plan de trésorerie avec un solde minimum et maximum.",
     "Peak debt :debt of :limit in :month": "Dette maximale de :debt sur :limit en :month",
     "Failed to save the band: :error": "Échec de l'enregistrement de la fourchette : :error",
+    "The chart could not be displayed.": "Le graphique n'a pas pu être affiché.",
+    "The currency or the cash plan settings of the account have changed. Reload the cash plan and try again.": "La devise ou les paramètres du plan de trésorerie du compte ont changé. Rechargez le plan de trésorerie et réessayez.",
     "Finalized, automatically recorded, duplicate and dismissed documents older than this are deleted daily, together with their stored files and received emails. Their transactions are kept. For older documents in any other status you get a daily reminder email instead.": "Les documents finalisés, enregistrés automatiquement, en double ou écartés plus anciens que cette durée sont supprimés chaque jour, avec leurs fichiers et les e-mails reçus. Leurs transactions sont conservées. Pour les documents plus anciens dans un autre état, vous recevez plutôt un rappel quotidien par e-mail.",
     "For example, 2 with a weekly frequency means every other week.": "Par exemple, 2 avec une fréquence hebdomadaire signifie une semaine sur deux.",
     "Gap": "Manque",

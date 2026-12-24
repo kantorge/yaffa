@@ -236,14 +236,18 @@ class CalculateAccountMonthlySummaryTest extends TestCase
         $netByMonth = $summaryRecords
             ->groupBy(fn ($record) => $record->date->format('Y-m-d'))
             ->map(fn ($records) => $records->reduce(fn ($sum, $record) => $sum->plus($record->amount->getAmount()), BigDecimal::zero()))
-            ->sortKeys()
-            ->values();
+            ->sortKeys();
+
+        $this->assertSame(
+            array_map(fn (int $i) => now()->startOfMonth()->subMonths(2)->addMonths($i)->format('Y-m-d'), range(0, 13)),
+            $netByMonth->keys()->all()
+        );
 
         // Define the expected values for the standard transaction
         $expectedBalance = [-100, -100, -50, -50, -50, -50, -50, -50, -50, -50, -50, -50, 50, 50];
 
         $this->assertCount(14, $netByMonth);
-        $netByMonth->each(function (BigDecimal $net, $index) use ($expectedBalance) {
+        $netByMonth->values()->each(function (BigDecimal $net, $index) use ($expectedBalance) {
             $this->assertTrue($net->isEqualTo($expectedBalance[$index]), "Month {$index}: {$net}");
         });
 

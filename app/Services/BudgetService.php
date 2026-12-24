@@ -176,8 +176,8 @@ class BudgetService
      * How much of each active budget this month's recorded standard transactions have used up,
      * as a non-negative amount in the budget's currency, by the remainder rule of the budget
      * check: bottom-up over the category tree, an actual on account X is matched at its category
-     * by the rows for X first, then by the rows without an account; an actual no row matches
-     * moves up to the parent. A matched actual stays, even beyond the row's amount.
+     * by the rows for X first, then the rest, netted across accounts, by the rows without an
+     * account; an actual no row matches moves up to the parent. A matched actual stays, even beyond the row's amount.
      *
      * @return array<int, BigDecimal> keyed by budget id
      */
@@ -241,19 +241,14 @@ class BudgetService
                 return;
             }
 
-            $basePool = [];
+            // Netted across accounts: a refund on one account offsets spending on another
+            $net = BigDecimal::zero();
             foreach ($pool as $accountId => $amount) {
-                $basePool[$accountId] = $amount->multipliedBy($toBase($accountId));
+                $net = $net->plus($amount->multipliedBy($toBase($accountId)));
             }
-            ksort($basePool);
 
             foreach ($nullRows as $budget) {
-                $capacity = $this->currentMonthCapacity($budget, $monthStart, $monthEnd);
-                $taken = BigDecimal::zero();
-                foreach ($basePool as $accountId => $amount) {
-                    $taken = $taken->plus($this->take($basePool[$accountId], $budget, $capacity->minus($taken)));
-                }
-                $consumed[$budget->id] = $taken;
+                $consumed[$budget->id] = $this->consume($net, $budget, $monthStart, $monthEnd);
             }
         });
 
