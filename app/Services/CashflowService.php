@@ -244,6 +244,6 @@ class CashflowService
         }
         $sourceMonth ??= array_key_last($allRatesMap[$currencyId]);
 
-        return [$rate, $sourceMonth, (int) $month->diffInMonths(Carbon::parse($sourceMonth)) > 1];
+        return [$rate, $sourceMonth, (int) Carbon::parse($sourceMonth)->diffInMonths($month) > 1];
     }
 }
