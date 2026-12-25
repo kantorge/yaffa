@@ -23,22 +23,22 @@
             </div>
             <div class="collapse card-body show" aria-expanded="true" id="cardOverview">
                 <dl class="row mb-0">
-                    <dt class="col-8">{{ __('Active') }}</dt>
-                    <dd class="col-4">
+                    <dt class="col-6">{{ __('Active') }}</dt>
+                    <dd class="col-6">
                         @if ($account->active)
                             <i class="fa fa-check-square text-success" title="{{ __('Yes') }}"></i>
                         @else
                             <i class="fa fa-square text-danger" title="{{ __('No') }}"></i>
                         @endif
                     </dd>
-                    <dt class="col-8">{{ __('Currency') }}</dt>
-                    <dd class="col-4">{{ $account->config->currency->iso_code }}</dd>
-                    <dt class="col-8">{{ __('Opening balance') }}</dt>
-                    <dd class="col-4" id="overviewOpeningBalance"><i class="fa fa-spin fa-spinner"></i></dd>
-                    <dt class="col-8">{{ __('Current cash value') }}</dt>
-                    <dd class="col-4" id="overviewCurrentCash"><i class="fa fa-spin fa-spinner"></i></dd>
-                    <dt class="col-8">{{ __('Current balance with investments') }}</dt>
-                    <dd class="col-4" id="overviewCurrentBalance"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Currency') }}</dt>
+                    <dd class="col-6">{{ $account->config->currency->iso_code }}</dd>
+                    <dt class="col-6">{{ __('Opening balance') }}</dt>
+                    <dd class="col-6" id="overviewOpeningBalance"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Current cash value') }}</dt>
+                    <dd class="col-6" id="overviewCurrentCash"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Current balance with investments') }}</dt>
+                    <dd class="col-6" id="overviewCurrentBalance"><i class="fa fa-spin fa-spinner"></i></dd>
                 </dl>
             </div>
         </div>

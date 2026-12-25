@@ -7,7 +7,7 @@
     :message="
       state === 'empty' ? __('widget.payeeCategoryRecommendation.empty') : null
     "
-    :min-body-height="suggestion ? null : 148"
+    :min-body-height="suggestion ? null : 112"
   >
     <div class="card-body">
       <p v-html="paragraph"></p>
@@ -32,7 +32,7 @@
         </button>
         <button
           type="button"
-          class="btn btn-outline-dark me-2"
+          class="btn btn-outline-secondary me-2"
           :title="__('widget.payeeCategoryRecommendation.dismissTitle')"
           :disabled="busy"
           @click="dismiss"

@@ -79,7 +79,7 @@ way on every page.
   read live form state), `mapResult`, `filterResults` (cross-select exclusion), `multiple`,
   `create`, `allowClear`, `renderOption`/`renderItem`, and
   `onSelect`/`onChange`/`onClear`.
-- Theming: `resources/sass/app.scss` imports Tom Select's Bootstrap 5 SCSS, compiled against the
+- Theming: `resources/sass/_app.scss` imports Tom Select's Bootstrap 5 SCSS, compiled against the
   CoreUI variables. The `.ts-wrapper`/`.ts-dropdown` rules in `resources/sass/_custom.scss` point
   its colours at CoreUI CSS variables, so light and dark mode need no separate override block.
 - UI strings ("Type to search...", "No results found", "Searching...", "(new)", "Clear

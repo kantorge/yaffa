@@ -3,7 +3,7 @@
     "license": "MIT",
     "scripts": {
         "production": "npm run build",
-        "dev": "fuser -k 5173/tcp 2>/dev/null; vite",
+        "dev": "fuser -k ${VITE_PORT:-5173}/tcp 2>/dev/null; vite",
         "build": "vite build",
         "test:js": "node --test \"resources/js/**/*.test.js\""
     },
@@ -37,7 +37,7 @@
         "@fullcalendar/daygrid": "^6.1.21",
         "@fullcalendar/vue3": "^6.1.21",
         "@popperjs/core": "^2.11.6",
-        "axios": "^1.20.0",
+        "axios": "^1.23.0",
         "bootstrap": "^5.3.8",
         "datatables-contextual-actions": "github:kantorge/datatables-contextual-actions#custom_package",
         "datatables.net-bs5": "^3.0.3",

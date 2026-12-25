@@ -24,7 +24,7 @@
                     </a>
                     <a class="btn btn-sm btn-success"
                         href="{{ route('investment-groups.create') }}" title="{{ __('New investment group') }}">
-                        <i class="fa fa-plus"></i>
+                        <i class="fa fa-fw fa-plus"></i>
                     </a>
                 </li>
 
@@ -32,7 +32,7 @@
                     <a href="{{  route('investments.index') }}">{{ __('Manage investments') }}</a>
                     <a class="btn btn-sm btn-outline-primary"
                         href="{{  route('investments.index') }}" title="{{ __('Manage investments') }}">
-                        <i class="fa fa-line-chart"></i>
+                        <i class="fa fa-fw fa-line-chart"></i>
                     </a>
                 </li>
             </ul>

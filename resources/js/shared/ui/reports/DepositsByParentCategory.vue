@@ -11,6 +11,7 @@
   import { applyAmChartsLocalization } from '@/shared/lib/i18n/amcharts';
   import {
     applyAmChartsColorTheme,
+    chartColors,
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
   import { itemMatchesActiveFilters } from '@/shared/lib/reports';
@@ -241,7 +242,7 @@
             name: 'No data',
             selected: false,
             disabled: true,
-            color: am4core.color('#dadada'),
+            color: am4core.color(chartColors().empty),
             tooltip: 'No data',
           },
         ];

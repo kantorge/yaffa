@@ -16,13 +16,6 @@ use Illuminate\Support\Collection;
 #[Description('Run retrieval of investment prices for all investments with known price providers.')]
 class GetInvestmentPrices extends Command
 {
-    public function __construct(
-        private InvestmentProviderPreflightService $preflightService,
-        private InvestmentService $investmentService
-    ) {
-        parent::__construct();
-    }
-
     /**
      * Execute the console command.
      *
@@ -50,8 +43,10 @@ class GetInvestmentPrices extends Command
      *    with the oldest last-fetch attempt is dispatched first, ensuring the available quota is
      *    distributed fairly across all investments in the group.
      */
-    public function handle(): int
-    {
+    public function handle(
+        InvestmentProviderPreflightService $preflightService,
+        InvestmentService $investmentService
+    ): int {
         $scanned = 0;
         $failedPreflight = 0;
         $dispatched = 0;
@@ -65,13 +60,13 @@ class GetInvestmentPrices extends Command
         /** @var Collection<int, array{investment: Investment, context: array<string, mixed>}> $eligible */
         $eligible = collect();
 
-        $investments->each(function (Investment $investment) use ($eligible, &$scanned, &$failedPreflight): void {
+        $investments->each(function (Investment $investment) use ($eligible, $preflightService, $investmentService, &$scanned, &$failedPreflight): void {
             $scanned++;
-            $result = $this->preflightService->validate($investment);
+            $result = $preflightService->validate($investment);
 
             if (! $result['ok']) {
                 $failedPreflight++;
-                $this->investmentService->markPreflightValidationFailed($investment, (string) ($result['reason'] ?? __('Preflight validation failed.')));
+                $investmentService->markPreflightValidationFailed($investment, (string) ($result['reason'] ?? __('Preflight validation failed.')));
 
                 if ($this->output->isVerbose()) {
                     $activeLabel = $investment->active ? 'active' : 'inactive';

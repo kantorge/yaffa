@@ -6,10 +6,10 @@ use App\Models\Transaction;
 use App\Models\User;
 
 /*
- * Locks in the investment show page's transaction history card, before its table is replaced by a shared one.
+ * Locks in the investment show page's transaction history table.
  */
 
-const HISTORY_CARD = "[...document.querySelectorAll('.card')].find((card) => card.querySelector('.card-title')?.textContent.trim() === 'Transaction history')";
+const HISTORY_CARD = "document.querySelector('#transaction-history')";
 
 beforeEach(function () {
     $this->user = User::where('email', 'demo@yaffa.cc')->firstOrFail();
@@ -57,3 +57,21 @@ it('renders the investment transactions in the history card and deletes one afte
 
     expect(Transaction::find($transaction->id))->toBeNull();
 })->group('critical');
+
+it('scrolls instead of paging, and filters with the search field above the table', function () {
+    $match = ($this->buy)('2019-03-10', 7531);
+    foreach (range(1, 12) as $day) {
+        ($this->buy)(sprintf('2019-04-%02d', $day), 2);
+    }
+
+    $page = visit(route('investments.show', $this->investment));
+    $rows = '(' . HISTORY_CARD . ")?.querySelectorAll('.dt-scroll-body tbody tr').length";
+
+    // More rows than the default page size of 10
+    $this->waitUntil($page, "{$rows} > 12", 30_000);
+    $page->assertScript('(' . HISTORY_CARD . ").querySelector('.dt-paging') === null");
+
+    $page->script('() => { const input = (' . HISTORY_CARD . ").querySelector('input[type=search]'); input.value = '7,531'; input.dispatchEvent(new Event('input')); }");
+    $this->waitUntil($page, "{$rows} === 1");
+    $page->assertScript('!!(' . HISTORY_CARD . ").querySelector('button.data-delete[data-id=\"{$match->id}\"]')");
+});

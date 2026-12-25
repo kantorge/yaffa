@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Theme;
 use App\Models\Concerns\SerializesDatesWithOffset;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -44,6 +45,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @property string $account_details_date_range
  * @property bool $auto_merge_standard_transaction_items
  * @property list<array{type: string, x: int, w: int}>|null $dashboard_layout
+ * @property Theme|null $theme
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, AccountGroup> $accountGroups
@@ -111,7 +113,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @mixin \Eloquent
  */
 #[Fillable('name', 'email', 'password', 'language', 'locale', 'start_date', 'end_date', 'account_details_date_range', 'auto_merge_standard_transaction_items')]
-#[Hidden('password', 'remember_token', 'dashboard_layout')]
+#[Hidden('password', 'remember_token', 'dashboard_layout', 'theme')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, Onboardable, TwoFactorAuthenticatable
 {
     use GetsOnboarded;
@@ -121,6 +123,15 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     use Notifiable;
     use SerializesDatesWithOffset;
     use TwoFactorAuthentication;
+
+    /**
+     * New users get the modern theme. Users from before themes existed keep null in the database.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'theme' => Theme::ModernSystem->value,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -135,6 +146,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'end_date' => 'datetime',
             'auto_merge_standard_transaction_items' => 'boolean',
             'dashboard_layout' => 'array',
+            'theme' => Theme::class,
         ];
     }
 

@@ -3,6 +3,7 @@ import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
 import { __, toFormattedCurrency, toFormattedNumber } from '@/shared/lib/i18n';
 import {
   applyAmChartsColorTheme,
+  chartColors,
   COLOR_MODE_EVENT,
 } from '@/shared/lib/ui/amchartsColorTheme';
 import { applyAmChartsLocalization } from '@/shared/lib/i18n/amcharts';
@@ -17,7 +18,6 @@ let am4core, am4charts, am4themes_dark;
 const chartReady = loadAmCharts().then((amCharts) => {
   ({ am4core, am4charts, am4themes_dark } = amCharts);
   am4core.useTheme(amCharts.am4themes_animated);
-  am4core.useTheme(amCharts.am4themes_kelly);
 });
 
 function initializeChart() {
@@ -69,8 +69,8 @@ function initializeChart() {
     var range = axis.axisRanges.create();
     range.date = new Date(now.getFullYear(), now.getMonth(), 1);
     range.endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    range.axisFill.fill = am4core.color('#396478');
-    range.axisFill.fillOpacity = 0.5;
+    range.axisFill.fill = am4core.color(chartColors().highlight);
+    range.axisFill.fillOpacity = 0.3;
     range.grid.strokeOpacity = 0;
   });
 
@@ -84,6 +84,8 @@ ${__('Estimated end value')}: {formatted_value}`;
   series1.dataFields.openDateX = 'start';
   series1.dataFields.dateX = 'end';
   series1.dataFields.categoryY = 'name';
+  series1.fill = am4core.color(chartColors().timeline);
+  series1.stroke = series1.fill;
   series1.columns.template.strokeOpacity = 1;
   series1.columns.template.height = am4core.percent(100);
 

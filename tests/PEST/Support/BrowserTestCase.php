@@ -33,19 +33,28 @@ abstract class BrowserTestCase extends TestCase
      */
     public function waitUntil(object $page, string $expression, int $timeoutMs = 10000): void
     {
-        $page->script(<<<JS
-            () => new Promise((resolve, reject) => {
-                const deadline = Date.now() + {$timeoutMs};
-                const check = () => {
-                    let result = false;
-                    try { result = ({$expression}); } catch (e) {}
-                    if (result) return resolve(true);
-                    if (Date.now() > deadline) return reject(new Error('Timed out waiting for: ' + {$this->jsString($expression)}));
-                    setTimeout(check, 50);
-                };
-                check();
-            })
-        JS);
+        // One script() call is cut off by the browser timeout (tests/Pest.php, 10 s) whatever $timeoutMs says,
+        // so a longer wait is made of calls of at most 5 s each
+        $deadline = microtime(true) + $timeoutMs / 1000;
+        do {
+            $chunkMs = (int) max(50, min(5000, ($deadline - microtime(true)) * 1000));
+            $met = $page->script(<<<JS
+                () => new Promise((resolve) => {
+                    const until = Date.now() + {$chunkMs};
+                    const check = () => {
+                        let result = false;
+                        try { result = ({$expression}); } catch (e) {}
+                        if (result || Date.now() > until) return resolve(!!result);
+                        setTimeout(check, 50);
+                    };
+                    check();
+                })
+            JS);
+        } while (! $met && microtime(true) < $deadline);
+
+        if (! $met) {
+            $this->fail("Timed out after {$timeoutMs} ms waiting for: {$expression}");
+        }
 
         // A wait that times out fails the test, so a satisfied one is an assertion
         $this->addToAssertionCount(1);

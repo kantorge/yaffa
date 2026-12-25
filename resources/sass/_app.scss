@@ -1,3 +1,5 @@
+// Everything the two themes share: imported by theme-classic.scss and theme-modern.scss
+
 // Override some CoreUI variables
 @import "variables";
 
@@ -12,9 +14,6 @@ $select-padding-dropdown-item-y: 0.375rem; // theme default is 3px; match Select
 
 // Custom CSS
 @import "custom";
-
-// Fonts
-@import url('https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic');
 
 // Datatables
 @import "datatables.net-bs5/css/dataTables.bootstrap5.css";

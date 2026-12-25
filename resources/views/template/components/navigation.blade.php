@@ -1,3 +1,7 @@
+{{-- CoreUI marks the active link in JS, but ignores the query string, so links that differ only by ?type= are marked here --}}
+@php
+    $activeEntityType = request()->routeIs('account-entity.index') ? request()->query('type') : null;
+@endphp
 <ul class="sidebar-nav" data-coreui="navigation" data-simplebar>
     <li class="nav-item">
         <a class="nav-link" href="{{ route('home') }}">
@@ -13,7 +17,7 @@
         </a>
     </li>
 
-    <li class="nav-group">
+    <li @class(['nav-group', 'show' => $activeEntityType]) @if($activeEntityType) aria-expanded="true" @endif>
         <a class="nav-link nav-group-toggle" href="#">
             <i class="nav-icon fa-solid fa-database"></i>
             {{ __('Assets') }}
@@ -38,11 +42,13 @@
                 href="{{ route('account-entity.index', ['type' => 'account']) }}"
                 iconClasses="fa-solid fa-building-columns"
                 text="{{ __('Accounts') }}"
+                :active="$activeEntityType === 'account'"
             />
             <x-nav-link
                 href="{{ route('account-entity.index', ['type' => 'payee']) }}"
                 iconClasses="fa-solid fa-briefcase"
                 text="{{ __('Payees') }}"
+                :active="$activeEntityType === 'payee'"
             />
             <x-nav-link
                 href="{{ route('investment-groups.index') }}"

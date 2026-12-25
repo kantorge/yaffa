@@ -49,7 +49,11 @@ function translations() {
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/js/app.js'],
+            input: [
+                'resources/js/app.js',
+                'resources/sass/theme-modern.scss',
+                'resources/sass/theme-classic.scss',
+            ],
             refresh: true,
         }),
         translations(),
