@@ -170,6 +170,59 @@ it('leaves out a budget due after the end date, in the end date\'s month', funct
         ->and(allocatedAndNotAssigned($plan))->toEqual(storedNullBucket());
 });
 
+it('keeps the month-start balance when the end date has passed', function () {
+    [$accountA] = buildCashPlanFixture();
+    $balance = fn (array $plan) => collect($plan['accounts'])->firstWhere('id', $accountA->id)['current_balance'];
+    $before = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+
+    $accountA->user->update(['end_date' => '2026-02-10']);
+    Sanctum::actingAs($accountA->user->fresh(), ['*']);
+    $after = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+
+    // 1000 - 250 - 100, without the 300 received and the 80 spent this month
+    expect($balance($before))->toEqual(650)
+        ->and($balance($after))->toEqual(650)
+        ->and($after['run']['horizon'])->toBe(['from' => null, 'to' => null])
+        ->and($after['total']['months'])->toBe([])
+        ->and($after['accounts'][0]['months'])->toBe([]);
+});
+
+it('treats the opening balance as opening funds without past transactions', function (?string $firstDate) {
+    $new = null;
+    buildCashPlanFixture(function (User $user, AccountEntity $a, AccountEntity $b, Category $category, AccountEntity $payee) use (&$new, $firstDate) {
+        $new = AccountEntity::factory()->for($user)
+            ->for(Account::factory()->withUser($user)->state([
+                'currency_id' => $a->config->currency_id, 'opening_balance' => 5000, 'cash_band_min' => 100, 'cash_band_max' => 200,
+            ]), 'config')
+            ->create(['active' => true]);
+        if ($firstDate !== null) {
+            cashPlanActual($user, $new, $payee, $category, 10, $firstDate);
+        }
+    });
+
+    $plan = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+    $account = collect($plan['accounts'])->firstWhere('id', $new->id);
+    $cashflow = collect($this->getJson(route('api.v1.reports.cashflow', ['withForecast' => 1, 'accountEntity' => $new->id]))->json('chartData'))->keyBy('month');
+
+    expect($account['current_balance'])->toEqual(5000)
+        ->and($account['months'][0]['income'])->toEqual(0)
+        ->and($account['verdict']['idle'])->toBeTrue()
+        // The cash flow report has it before this month too
+        ->and($cashflow['2026-02-01']['account_balance_running_total'])->toEqual(5000);
+})->with(['no transactions' => [null], 'first one later' => ['2026-05-10']]);
+
+it('returns the configured precision of the currencies', function () {
+    [$accountA, $accountB] = buildCashPlanFixture();
+    $accountA->config->currency->update(['generic_decimal_precision' => 0]);
+
+    $plan = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json();
+    $accounts = collect($plan['accounts'])->keyBy('id');
+
+    expect($plan['run']['base_currency']['generic_decimal_precision'])->toBe(0)
+        ->and($accounts[$accountA->id]['currency']['generic_decimal_precision'])->toBe(0)
+        ->and($accounts[$accountB->id]['currency'])->toHaveKey('generic_decimal_precision');
+});
+
 it('splits budgets without an account by historical share among active accounts only', function () {
     [$accountA, $accountB, $inactive, $unknown] = buildCashPlanFixture();
 

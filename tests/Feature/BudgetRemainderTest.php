@@ -118,6 +118,22 @@ it('converts actuals in another currency at the current month rate for a row wit
     expect(remainderAmounts($budget)['2026-03-01'])->toBe(-180.0);
 });
 
+it('converts by the account\'s current currency after it changed', function () {
+    $eur = Currency::factory()->for($this->user)->fromIsoCodes(['EUR'])->create(['base' => null, 'auto_update' => false]);
+    CurrencyRate::factory()->betweenCurrencies($eur, $this->usd)->create(['date' => '2026-03-10', 'rate' => 1.2]);
+    $category = ($this->category)();
+    $account = ($this->account)();
+    $budget = remainderBudget($this->user, $category, null, 300);
+    $transaction = remainderActual($this->user, $account, $this->payee, $category, 100);
+    Transaction::whereKey($transaction->id)->update(['currency_id' => $this->usd->id]);
+
+    expect(remainderAmounts($budget)['2026-03-01'])->toBe(-200.0);
+
+    $account->config->update(['currency_id' => $eur->id]);
+
+    expect(remainderAmounts($budget)['2026-03-01'])->toBe(-180.0);
+});
+
 it('nets a refund on one account against spending on another for a row without an account', function () {
     $category = ($this->category)();
     $account = ($this->account)();

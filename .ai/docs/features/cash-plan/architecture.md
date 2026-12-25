@@ -15,7 +15,7 @@ All of it is read from `account_monthly_summaries`, through the cash flow report
 
 - `CashflowService::monthlyRows($user, null, true, byAccountAndFlow: true)` returns the usual `months` (the cash flow report's all-accounts figures) and, in addition, `rows`: one row per month, account, data type and flow, with the amount in the account's currency and in the base currency (same per-month rate). Both come from the same query and the same conversion, and BigDecimal sums are exact, so the finer grouping doesn't change `months`.
 - `total.months` is `months` for the horizon (net = `account_balance`, balance_end = `account_balance_running_total`). Months after the last summary row keep the last running total.
-- Per account, rows before the horizon make up `current_balance`; rows inside it go to their line by flow: `transfer` → transfers, others → income/expense/investment, for recorded (`fact`) and planned rows alike. `recorded` is informational: the sum of the month's `fact` rows, already included in the lines. The 12 months before the horizon (from the account's first recorded month) are returned as `history` in the same shape, with `allocated` 0; their balances are walked back from `current_balance`, so the last past month ends at it. Rows stored before the `flow` column existed (no rebuild yet) go to income or expense by sign, and `run.summaries_outdated` is `true`.
+- Per account, rows before the current month (the opening balance row is always one of them) make up `current_balance`, also when the horizon is empty; rows inside it go to their line by flow: `transfer` → transfers, others → income/expense/investment, for recorded (`fact`) and planned rows alike. `recorded` is informational: the sum of the month's `fact` rows, already included in the lines. The 12 months before the horizon (from the account's first recorded month) are returned as `history` in the same shape, with `allocated` 0; their balances are walked back from `current_balance`, so the last past month ends at it. Rows stored before the `flow` column existed (no rebuild yet) go to income or expense by sign, and `run.summaries_outdated` is `true`.
 
 ## Allocation of budgets without an account
 
@@ -34,8 +34,8 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
 
 ```jsonc
 {
-  "run": { "computed_at", "bias", "horizon": { "from", "to" }, "base_currency": { "id", "iso_code" }, "summaries_outdated" /* rows from before the flow split */, "currencies_without_rates": [] },
-  "accounts": [{ "id" /* AccountEntity id */, "name", "currency": { "id", "iso_code" }, "current_balance",
+  "run": { "computed_at", "bias", "horizon": { "from", "to" }, "base_currency": { "id", "iso_code", "generic_decimal_precision" }, "summaries_outdated" /* rows from before the flow split */, "currencies_without_rates": [] },
+  "accounts": [{ "id" /* AccountEntity id */, "name", "currency": { "id", "iso_code", "generic_decimal_precision" }, "current_balance",
                  "plan": { "included", "credit_line" } /* effective flags */,
                  "months": [{ "month", "income", "expense", "investment", "transfers", "allocated", "recorded" /* of which already recorded */,
                               "net_operating", "net", "balance_end", "net_base", "allocated_base" }],

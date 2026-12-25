@@ -83,7 +83,7 @@ class CashPlanService
             fn (int $i) => $from->copy()->subMonths(self::SHARE_WINDOW_MONTHS - $i)->format('Y-m-d'),
             range(0, self::SHARE_WINDOW_MONTHS - 1)
         );
-        $lines = $this->linesByAccount($cashflow['rows'], $accounts, $monthKeys, $historyKeys);
+        $lines = $this->linesByAccount($cashflow['rows'], $accounts, $from->format('Y-m-d'), $monthKeys, $historyKeys);
 
         // One month of an account, the same shape for past and forecast months. $balance is advanced
         // by the month's net.
@@ -204,7 +204,7 @@ class CashPlanService
             $accountsOutput[] = [
                 'id' => $id,
                 'name' => $account->name,
-                'currency' => ['id' => $currency->id, 'iso_code' => $currency->iso_code],
+                'currency' => $this->currencyPayload($currency),
                 'current_balance' => $this->round($lines[$id]['opening']),
                 'months' => $monthsOutput,
                 'history' => $historyOutput,
@@ -221,7 +221,7 @@ class CashPlanService
             'run' => [
                 'computed_at' => Carbon::now()->toIso8601String(),
                 'horizon' => ['from' => $monthKeys[0] ?? null, 'to' => $monthKeys[count($monthKeys) - 1] ?? null],
-                'base_currency' => ['id' => $baseCurrency->id, 'iso_code' => $baseCurrency->iso_code],
+                'base_currency' => $this->currencyPayload($baseCurrency),
                 'bias' => $bias,
                 'summaries_outdated' => $this->summariesOutdated($user),
                 'currencies_without_rates' => [
@@ -279,11 +279,12 @@ class CashPlanService
      *
      * @param array<int, array<string, mixed>> $rows CashflowService::monthlyRows(..., true)['rows']
      * @param iterable<int, AccountEntity> $accounts
+     * @param string $currentMonth the first month that is not past, also when the horizon is empty
      * @param string[] $monthKeys
      * @param string[] $historyKeys
      * @return array<int, array{opening: BigDecimal, first_month: ?string, months: array<string, array<string, BigDecimal>>, history: array<string, array<string, BigDecimal>>}>
      */
-    private function linesByAccount(array $rows, iterable $accounts, array $monthKeys, array $historyKeys): array
+    private function linesByAccount(array $rows, iterable $accounts, string $currentMonth, array $monthKeys, array $historyKeys): array
     {
         $emptyMonth = array_fill_keys([...self::LINES, 'base'], BigDecimal::zero());
         $lines = [];
@@ -296,7 +297,6 @@ class CashPlanService
             ];
         }
 
-        $horizonStart = $monthKeys[0] ?? null;
         foreach ($rows as $row) {
             $id = $row['account_entity_id'];
             if ($row['transaction_type'] !== 'account_balance' || !isset($lines[$id])) {
@@ -304,7 +304,7 @@ class CashPlanService
             }
 
             $isFact = $row['data_type'] === 'fact';
-            $isPast = $horizonStart === null || $row['month'] < $horizonStart;
+            $isPast = $row['month'] < $currentMonth;
             if ($isPast) {
                 $lines[$id]['opening'] = $lines[$id]['opening']->plus($row['amount']);
             }
@@ -525,6 +525,12 @@ class CashPlanService
         $config = $account->config;
 
         return $config->currency;
+    }
+
+    /** @return array{id: int, iso_code: string, generic_decimal_precision: ?int} */
+    private function currencyPayload(\App\Models\Currency $currency): array
+    {
+        return $currency->only(['id', 'iso_code', 'generic_decimal_precision']);
     }
 
     private function round(BigDecimal $amount): float

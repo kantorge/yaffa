@@ -204,14 +204,12 @@ class BudgetService
 
         // [category][account] => signed amount in the account's currency; withdrawals negative
         $pools = [];
-        $currencies = [];
         foreach ($this->actuals($user, $monthStart, $monthEnd) as $row) {
             $amount = BigDecimal::of($row->total);
             if ($row->transaction_type === TransactionTypeEnum::WITHDRAWAL->value) {
                 $amount = $amount->negated();
             }
             $pools[$row->category_id][$row->account_id] = ($pools[$row->category_id][$row->account_id] ?? BigDecimal::zero())->plus($amount);
-            $currencies[$row->account_id] = $row->currency_id;
         }
 
         if ($pools === []) {
@@ -222,6 +220,7 @@ class BudgetService
         // (base currency) at the current month's rate, as the cash flow report converts it.
         $baseCurrencyId = $this->getBaseCurrency($user->id)?->id;
         $ratesMap = $baseCurrencyId !== null ? $this->allCurrencyRatesByMonth($user->id) : [];
+        $currencies = $this->accountCurrencies(array_keys(array_replace(...$pools)));
         $toBase = fn (int $accountId): string => $baseCurrencyId === null
             ? '1'
             : ($this->getLatestRateFromMap($currencies[$accountId] ?? null, $monthStart, $ratesMap, $baseCurrencyId) ?? '1');
@@ -277,11 +276,7 @@ class BudgetService
         }
 
         $ratesMap = $this->allCurrencyRatesByMonth($user->id);
-        // The account's currency, not the transaction's stored one
-        $currencies = AccountEntity::query()->accounts()->whereKey($accountIds)
-            ->join('accounts', 'accounts.id', '=', 'account_entities.config_id')
-            ->pluck('accounts.currency_id', 'account_entities.id')
-            ->all();
+        $currencies = $this->accountCurrencies($accountIds);
         $pools = [];
         foreach ($this->actuals($user, $from, $to) as $row) {
             if (!isset($currencies[$row->account_id])) {
@@ -390,8 +385,23 @@ class BudgetService
     }
 
     /**
+     * The accounts' current currencies, not the ones stored on their transactions: the summaries
+     * are read in the account's currency too.
+     *
+     * @param int[] $accountIds
+     * @return array<int, int> account id => currency id
+     */
+    private function accountCurrencies(array $accountIds): array
+    {
+        return AccountEntity::query()->accounts()->whereKey($accountIds)
+            ->join('accounts', 'accounts.id', '=', 'account_entities.config_id')
+            ->pluck('accounts.currency_id', 'account_entities.id')
+            ->all();
+    }
+
+    /**
      * Recorded withdrawals and deposits in [$from, $to], summed per month, category, account and
-     * direction, in the transaction's currency (the account's currency).
+     * direction, in the account's currency.
      */
     private function actuals(User $user, Carbon $from, Carbon $to): Collection
     {
@@ -408,13 +418,13 @@ class BudgetService
             ->whereNotNull('transaction_items.category_id')
             ->selectRaw(
                 "DATE_FORMAT(transactions.date, '%Y-%m-01') AS month, "
-                . 'transaction_items.category_id, transactions.transaction_type, transactions.currency_id, '
+                . 'transaction_items.category_id, transactions.transaction_type, '
                 . 'CASE WHEN transactions.transaction_type = ? THEN transaction_details_standard.account_from_id '
                 . 'ELSE transaction_details_standard.account_to_id END AS account_id, '
                 . 'SUM(transaction_items.amount) AS total',
                 [$withdrawal]
             )
-            ->groupBy('month', 'transaction_items.category_id', 'transactions.transaction_type', 'transactions.currency_id', 'account_id')
+            ->groupBy('month', 'transaction_items.category_id', 'transactions.transaction_type', 'account_id')
             ->toBase()
             ->get();
     }

@@ -302,11 +302,9 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         // When dateFrom is set (partial recalculation), the opening balance already exists from a prior
         // full recalculation and must not be inserted again to avoid duplicating it.
         if ($this->dateFrom === null) {
-            if (count($results) > 0) {
-                $newDate = $firstTransactionDate->subMonth();
-            } else {
-                $newDate = Carbon::now()->startOfMonth();
-            }
+            // Always before the current month, also without past transactions: the opening balance is
+            // money the account already holds, not a change of this month or a later one.
+            $newDate = $firstTransactionDate->min(Carbon::now()->startOfMonth())->subMonth();
 
             $results->prepend([
                 'date' => $newDate,
