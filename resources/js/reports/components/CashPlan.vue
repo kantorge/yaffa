@@ -705,6 +705,7 @@
   import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
     applyAmChartsColorTheme,
+    chartColors,
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
 
@@ -1005,6 +1006,7 @@
 
         chart?.dispose();
         applyAmChartsColorTheme(am4core, am4themes_dark);
+        const colors = chartColors();
         chart = am4core.create(this.$refs.chart, am4charts.XYChart);
         applyAmChartsLocalization(
           chart,
@@ -1039,8 +1041,8 @@
           const shade = valueAxis.axisRanges.create();
           shade.value = low;
           shade.endValue = high;
-          shade.axisFill.fill = am4core.color('#0d6efd');
-          shade.axisFill.fillOpacity = band.min === null ? 0.06 : 0.14;
+          shade.axisFill.fill = am4core.color(colors.highlight);
+          shade.axisFill.fillOpacity = band.min === null ? 0.15 : 0.3;
           shade.grid.strokeOpacity = 0;
         }
 
@@ -1050,10 +1052,11 @@
         net.name = __('Monthly change');
         net.tooltipText = '{dateX}: [b]{valueY}[/]';
         net.columns.template.strokeOpacity = 0;
-        net.columns.template.fill = am4core.color('green');
+        net.fill = am4core.color(colors.income);
+        net.columns.template.fill = am4core.color(colors.income);
         net.columns.template.adapter.add('fill', (fill, target) =>
           target.dataItem && target.dataItem.valueY < 0
-            ? am4core.color('red')
+            ? am4core.color(colors.expense)
             : fill,
         );
 
@@ -1062,6 +1065,8 @@
         balance.dataFields.dateX = 'month';
         balance.name = __('Balance');
         balance.strokeWidth = 2;
+        balance.stroke = am4core.color(colors.total);
+        balance.fill = am4core.color(colors.total);
         balance.tooltipText = '{dateX}: [b]{valueY}[/]';
 
         chart.legend = new am4charts.Legend();
