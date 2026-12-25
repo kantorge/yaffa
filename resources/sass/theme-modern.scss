@@ -1,0 +1,362 @@
+// The modern theme: warm orange accents and charcoal actions, taken from the logo.
+// Only one theme stylesheet is loaded at a time (see template/master.blade.php).
+@import "variables-modern";
+@import "app";
+
+// Fonts: self-hosted, so no page load is reported to a third party.
+// latin-ext covers Hungarian and Polish. Subsets from @fontsource-variable/source-sans-3 5.2.9 (OFL).
+@font-face {
+    font-family: "Source Sans 3";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 900;
+    src: url("../fonts/source-sans-3-latin-ext-wght-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Source Sans 3";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 900;
+    src: url("../fonts/source-sans-3-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+// Theme colors that differ per color mode
+:root {
+    --yaffa-input-border-color: #c0c5d0;
+    --yaffa-card-cap-bg: #feeedb; // Experiment: mild pumpkin, roll back to #e6e8ed
+    --yaffa-card-shadow: 0 3px 12px rgba(38, 43, 54, 0.08);
+    --yaffa-auth-panel-bg: #e9ebf0;
+    --yaffa-table-surface-bg: var(--cui-body-bg);
+    --yaffa-nav-bg: #e3e6ec;
+    --yaffa-nav-raised-bg: #cdd2dc;
+    --yaffa-nav-recessed-bg: #d8dce4;
+    --yaffa-page-bg: var(--cui-tertiary-bg);
+    --yaffa-nav-color: #414858;
+    --yaffa-nav-icon-color: #5f677a;
+    --yaffa-table-head-border-color: #c0c5d0;
+}
+[data-coreui-theme="dark"] {
+    --yaffa-input-border-color: #565d6c;
+    --yaffa-card-cap-bg: #3b322b; // Experiment: mild pumpkin, roll back to #303642
+    --yaffa-card-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+    --yaffa-auth-panel-bg: #2c313c;
+    --yaffa-table-surface-bg: var(--cui-tertiary-bg);
+    --yaffa-nav-bg: #21252d;
+    --yaffa-nav-raised-bg: #363d4a;
+    --yaffa-nav-recessed-bg: #2a2f39;
+    --yaffa-page-bg: var(--cui-body-bg);
+    --yaffa-nav-color: #c5cad4;
+    --yaffa-nav-icon-color: #949bab;
+    --yaffa-table-head-border-color: #565d6c;
+}
+
+// Tables: horizontal rules only
+.table-bordered > :not(caption) > * {
+    border-width: 0;
+
+    > * {
+        border-width: 0 0 var(--cui-border-width);
+    }
+}
+
+// Prominent table headers. The column dividers show which column a sort arrow belongs to.
+table.table.dataTable > thead > tr > th {
+    background: linear-gradient(var(--yaffa-card-cap-bg), var(--yaffa-table-surface-bg));
+    font-weight: 700;
+    border-bottom: 2px solid var(--yaffa-table-head-border-color);
+
+    &:not(:last-child) {
+        border-right: 1px solid var(--yaffa-table-head-border-color);
+    }
+}
+
+div.dt-container div.dt-scroll-body {
+    border-bottom: 0;
+}
+
+// The header continues above the vertical scrollbar, where there is no header cell
+div.dt-container div.dt-scroll-head {
+    background: linear-gradient(var(--yaffa-card-cap-bg), var(--yaffa-table-surface-bg));
+    box-shadow: inset 0 -2px 0 var(--yaffa-table-head-border-color);
+}
+
+// Overdue / due today rows: tinted, with a solid edge that tells the two states apart. The edge is a
+// background, as a border would shift the text of the first column.
+table.dataTable tr.table-danger,
+table.dataTable tr.table-warning {
+    --dt-row_background: color-mix(in srgb, var(--row-state-color) var(--row-state-tint, 14%), transparent);
+    --cui-table-color: var(--cui-body-color);
+    --cui-table-border-color: color-mix(in srgb, var(--row-state-color) 30%, var(--cui-border-color));
+
+    > td:first-child {
+        background-image: linear-gradient(var(--row-state-color), var(--row-state-color));
+        background-repeat: no-repeat;
+        background-size: 4px 100%;
+    }
+}
+table.dataTable tr.table-danger {
+    --row-state-color: var(--cui-danger);
+}
+table.dataTable tr.table-warning {
+    --row-state-color: #{$pumpkin};
+    --row-state-tint: 18%;
+}
+
+// A card with nothing but a table: the table is the surface, without a frame around the frame
+.card:has(> .card-body.no-datatable-search:only-child) {
+    --cui-card-bg: transparent !important;
+    border: 0;
+    box-shadow: none;
+
+    > .card-body {
+        padding: 0;
+    }
+    // Level with the cards in the next column (the first row holds the hidden search box)
+    div.dt-container > .row:first-child {
+        margin-top: 0 !important;
+    }
+    div.dt-layout-table {
+        margin: 0 !important;
+        overflow: auto hidden;
+        background-color: var(--yaffa-table-surface-bg);
+        border: 1px solid var(--cui-border-color);
+        border-radius: var(--cui-border-radius-lg);
+        box-shadow: var(--yaffa-card-shadow);
+
+        > div {
+            padding: 0;
+        }
+    }
+    // Same header height and text inset as the cards in the next column
+    table.table.dataTable > thead > tr > th {
+        padding-block: 0.7rem;
+    }
+    table.table.dataTable > * > tr > :first-child {
+        padding-inline-start: 1rem;
+    }
+    table.table.dataTable > * > tr > :last-child {
+        padding-inline-end: 1rem;
+    }
+    // The frame closes the table
+    tbody > tr:last-child > * {
+        border-bottom-width: 0;
+    }
+}
+
+// Adjust regular card title style
+div.card-header > div.card-title,
+div.card-header > button > .card-title {
+    margin-bottom: 0;
+    font-weight: 650;
+    font-size: 1.1rem;
+}
+
+.card {
+    box-shadow: var(--yaffa-card-shadow);
+}
+
+// Fades into the surface of the card, without a line. The extra pixel replaces the line, so the height
+// still matches the table headers.
+.card-header {
+    padding-bottom: calc(var(--cui-card-cap-padding-y) + 1px);
+    border-bottom: 0;
+    background: linear-gradient(var(--yaffa-card-cap-bg), var(--cui-card-bg));
+}
+
+// Only the header is a colored bar, the border is enough to set the footer apart
+.card-footer {
+    background-color: transparent;
+}
+
+.card .list-group {
+    --cui-list-group-bg: transparent;
+}
+
+.page-title {
+    font-size: calc(1.4rem + 0.8vw);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+
+    @include media-breakpoint-up(md) {
+        font-size: 2rem;
+    }
+}
+
+.breadcrumb {
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+
+    a:not(:hover) {
+        text-decoration: none;
+    }
+}
+
+// Light mode: the header continues the page surface
+[data-coreui-theme="light"] .header {
+    --cui-header-bg: var(--cui-tertiary-bg);
+}
+
+// Links are charcoal like the text, the pumpkin underline sets them apart
+a {
+    text-decoration-color: $pumpkin;
+    text-underline-offset: 0.2em;
+}
+
+// Toggle buttons that are switched on
+.btn-check:checked + :is(.btn-primary, .btn-outline-primary),
+:is(.btn-primary, .btn-outline-primary).active {
+    --cui-btn-active-color: #{$on-pumpkin};
+    --cui-btn-active-bg: #{$pumpkin};
+    --cui-btn-active-border-color: #{$pumpkin};
+}
+
+// Light mode: darker text and outlines for warnings
+[data-coreui-theme="light"] {
+    .text-warning {
+        color: $warning-on-light !important;
+    }
+    .btn-outline-warning {
+        --cui-btn-color: #{$warning-on-light};
+        --cui-btn-border-color: #{$warning-on-light};
+    }
+}
+
+// Dark mode: lighter text and outlines. The theme colors themselves stay, because badges and toasts
+// use them as a fill behind white text.
+[data-coreui-theme="dark"] {
+    @each $name, $color in (
+        "primary": $primary-on-dark,
+        "secondary": $secondary-on-dark,
+        "success": $success-on-dark,
+        "danger": $danger-on-dark,
+        "info": $info-on-dark
+    ) {
+        .btn-outline-#{$name},
+        .btn-ghost-#{$name} {
+            --cui-btn-color: #{$color};
+        }
+        .btn-outline-#{$name} {
+            --cui-btn-border-color: #{$color};
+        }
+    }
+    // Charcoal is invisible on dark cards: fills behind white text are lighter, and buttons are inverted
+    --cui-primary: #6b7690;
+    --cui-primary-rgb: 107, 118, 144;
+    .btn-primary {
+        --cui-btn-color: #{$on-pumpkin};
+        --cui-btn-bg: #{$primary-on-dark};
+        --cui-btn-border-color: #{$primary-on-dark};
+        --cui-btn-hover-color: #{$on-pumpkin};
+        --cui-btn-hover-bg: #fff;
+        --cui-btn-hover-border-color: #fff;
+        --cui-btn-disabled-color: #{$on-pumpkin};
+        --cui-btn-disabled-bg: #{$primary-on-dark};
+        --cui-btn-disabled-border-color: #{$primary-on-dark};
+    }
+    .btn-ghost-dark {
+        --cui-btn-color: var(--cui-body-color);
+    }
+    .dropdown-header {
+        --cui-dropdown-header-color: #{$secondary-on-dark};
+    }
+    .text-primary {
+        color: $primary-on-dark !important;
+    }
+    .text-success {
+        color: $success-on-dark !important;
+    }
+    .text-danger {
+        color: $danger-on-dark !important;
+    }
+    .text-info,
+    .help-popover-trigger,
+    div.input-group span.btn-outline-input-info {
+        color: $info-on-dark !important;
+    }
+    .table-info {
+        --cui-table-color: var(--cui-info-text-emphasis);
+        --cui-table-bg: var(--cui-info-bg-subtle);
+        --cui-table-border-color: var(--cui-info-border-subtle);
+        --cui-table-striped-color: var(--cui-info-text-emphasis);
+        --cui-table-striped-bg: var(--cui-info-bg-subtle);
+        --cui-table-hover-color: var(--cui-info-text-emphasis);
+        --cui-table-hover-bg: var(--cui-info-bg-subtle);
+    }
+    table.dataTable tr.table-danger {
+        --row-state-color: #{$danger-on-dark};
+    }
+}
+
+// Main sidebar: the active item is an index tab, as in a ledger. It has the color of the page and reaches
+// the edge of the sidebar, which has no border, so the tab opens into the page.
+.sidebar-main {
+    --cui-sidebar-bg: var(--yaffa-nav-bg);
+    --cui-sidebar-color: var(--yaffa-nav-color);
+    border-inline-end: 0;
+
+    // CoreUI declares these on .sidebar-nav, so setting them on the sidebar has no effect
+    .sidebar-nav {
+        padding-inline-end: 0;
+        --cui-sidebar-nav-gap: 0.25rem;
+        --cui-sidebar-nav-link-color: var(--yaffa-nav-color);
+        --cui-sidebar-nav-link-icon-color: var(--yaffa-nav-icon-color);
+        --cui-sidebar-nav-link-hover-color: var(--cui-emphasis-color);
+        --cui-sidebar-nav-link-hover-icon-color: var(--cui-emphasis-color);
+        --cui-sidebar-nav-link-hover-bg: rgba(var(--cui-emphasis-color-rgb), 0.06);
+        --cui-sidebar-nav-group-toggle-show-color: var(--cui-emphasis-color);
+        // The carets of the groups: in the color of the text, with a bolder line
+        --cui-sidebar-nav-group-indicator-color: var(--yaffa-nav-color);
+        --cui-sidebar-nav-group-indicator-hover-color: var(--cui-emphasis-color);
+        --cui-sidebar-nav-group-indicator-icon: #{escape-svg($form-select-indicator)};
+        --cui-sidebar-nav-group-indicator-hover-icon: #{escape-svg($form-select-indicator)};
+        --cui-sidebar-nav-link-active-color: var(--cui-emphasis-color);
+        --cui-sidebar-nav-link-active-bg: var(--yaffa-page-bg);
+        --cui-sidebar-nav-link-active-icon-color: #{$pumpkin};
+    }
+
+    .nav-link {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+
+        &.active {
+            box-shadow: inset 4px 0 0 $pumpkin;
+            font-weight: 600;
+        }
+    }
+
+    // An open group: a stronger title row on top of a recessed list, so the nested level cannot be
+    // mistaken for the main one.
+    .nav-group.show {
+        overflow: hidden;
+        border-start-start-radius: var(--cui-border-radius);
+        border-end-start-radius: var(--cui-border-radius);
+
+        > .nav-group-toggle {
+            border-radius: 0;
+            background-color: var(--yaffa-nav-raised-bg);
+            font-weight: 600;
+        }
+        > .nav-group-items {
+            margin-top: 0;
+            background-color: var(--yaffa-nav-recessed-bg);
+        }
+    }
+}
+
+// Panel next to the login form
+.card.auth-brand-panel,
+[data-coreui-theme="dark"] .card.auth-brand-panel {
+  --cui-card-bg: var(--yaffa-auth-panel-bg);
+}
+
+// The logo has a dark outline: a thin light contour keeps it visible on the dark panel
+[data-coreui-theme="dark"] .auth-brand-panel img {
+  filter: drop-shadow(0 0 1px #e9ebf0) drop-shadow(0 0 1px #e9ebf0) drop-shadow(0 0 1px #e9ebf0);
+}
+
+.sidebar-brand a {
+    color: var(--cui-body-color);
+}

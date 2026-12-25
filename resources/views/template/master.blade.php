@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-coreui-theme="light">
+@php($theme = \App\Enums\Theme::current())
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-coreui-theme="{{ $theme->mode() === 'dark' ? 'dark' : 'light' }}"
+    data-theme-look="{{ $theme->look() }}" data-theme-mode="{{ $theme->mode() }}" @if (Auth::check() && Auth::user()->theme === null) data-theme-unset @endif>
 
 <head>
     @includeWhen(config('yaffa.sandbox_mode'), 'template.sandbox-components.head')
@@ -27,17 +29,27 @@
 
     <link rel="shortcut icon" href="{{ asset('images/favicon.ico') }}" />
 
-    {{-- Apply stored color mode before first paint to prevent flash --}}
+    {{-- Set the color mode before first paint to prevent flash, see shared/lib/ui/theme.js --}}
     <script>
-        (function () {
-            var mode = 'light';
-            try {
-                var stored = localStorage.getItem('yaffa-color-mode');
-                if (stored === 'dark' || stored === 'light') mode = stored;
-            } catch (e) {}
-            document.documentElement.setAttribute('data-coreui-theme', mode);
-        })();
+        (function (root) {
+            if (root.hasAttribute('data-theme-unset')) {
+                // The color mode was stored in the browser before themes existed
+                try {
+                    if (localStorage.getItem('yaffa-color-mode') === 'dark') root.dataset.themeMode = 'dark';
+                } catch (e) {}
+            }
+            var mode = root.dataset.themeMode;
+            if (mode === 'system') {
+                mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            root.setAttribute('data-coreui-theme', mode);
+        })(document.documentElement);
     </script>
+
+    {{-- Exchanged without a page load when the user switches between modern and classic --}}
+    <link id="theme-stylesheet" rel="stylesheet" href="{{ Vite::asset("resources/sass/theme-{$theme->look()}.scss") }}"
+        data-modern="{{ Vite::asset('resources/sass/theme-modern.scss') }}"
+        data-classic="{{ Vite::asset('resources/sass/theme-classic.scss') }}">
 
     {{-- Translations for __() in JS: a cached file, run (deferred) before app.js. High priority because app.js waits for it. --}}
     @if ($translationsLocale = \App\Http\View\Composers\JavaScriptVariablesComposer::translationsLocale())

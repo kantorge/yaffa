@@ -43,11 +43,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="summary in withdrawalSummary"
-              :key="summary.currency_id"
-              :class="{ 'table-info': summary.currency_id === 0 }"
-            >
+            <tr v-for="summary in withdrawalSummary" :key="summary.currency_id">
               <td v-if="summary.currency_id === 0" colspan="2">
                 {{ summary.currency_name }}
               </td>
@@ -77,11 +73,7 @@
               </td>
             </tr>
 
-            <tr
-              v-for="summary in depositSummary"
-              :key="summary.currency_id"
-              :class="{ 'table-info': summary.currency_id === 0 }"
-            >
+            <tr v-for="summary in depositSummary" :key="summary.currency_id">
               <td v-if="summary.currency_id === 0" colspan="2">
                 {{ summary.currency_name }}
               </td>
@@ -111,12 +103,12 @@
               </td>
             </tr>
 
-            <tr class="table-info">
+            <tr>
               <td colspan="2">{{ __('Transfers') }}</td>
               <td>{{ countTransfers }}</td>
               <td></td>
             </tr>
-            <tr class="table-info">
+            <tr>
               <td colspan="2">
                 {{ __('Investment transactions') }}
               </td>

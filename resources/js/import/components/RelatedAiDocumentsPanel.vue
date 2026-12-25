@@ -50,7 +50,7 @@
 
         <!-- Footer: confidence + open link -->
         <div class="d-flex justify-content-between align-items-center">
-          <span class="badge bg-info text-dark">
+          <span class="badge text-bg-info">
             {{ Math.round(candidate.confidence_score * 100) }}%
             {{ __('match') }}
           </span>

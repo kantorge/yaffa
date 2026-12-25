@@ -23,7 +23,7 @@
           />
           <label class="form-check-label small" for="show-drafts-filter">
             {{ __('Show drafts') }}
-            <span v-if="draftCount" class="badge bg-info text-dark ms-1">{{
+            <span v-if="draftCount" class="badge text-bg-info ms-1">{{
               draftCount
             }}</span>
           </label>
@@ -112,11 +112,9 @@
           />
           <label class="form-check-label small" for="filter-has-ai-document">
             {{ __('Has AI document match') }}
-            <span
-              v-if="hasAiDocumentCount"
-              class="badge bg-info text-dark ms-1"
-              >{{ hasAiDocumentCount }}</span
-            >
+            <span v-if="hasAiDocumentCount" class="badge text-bg-info ms-1">{{
+              hasAiDocumentCount
+            }}</span>
           </label>
         </div>
       </div>
@@ -257,7 +255,7 @@
                   </span>
                   <span
                     v-if="visibleAiDocuments(draft).length"
-                    class="badge bg-info text-dark"
+                    class="badge text-bg-info"
                     :title="__('Related AI documents')"
                   >
                     <i class="fa fa-file-lines"></i>

@@ -91,7 +91,7 @@ Keep this split: **content component** (props in, events out, no card or fetchin
 - `layout.js`: pure functions. `normalizeLayout()` drops unknown types, duplicates and a dismissed onboarding card, and enforces `minW` within 12 columns. `serializeNodes()` sorts by y, then x. Covered by `layout.test.js`.
 - `components/DashboardGrid.vue`: owns the gridstack instance, kept non-reactive.
   - Vue renders items with `v-for`; gridstack adopts them with `makeWidget()`. Use the core library, not its Vue wrapper.
-  - Options: `column: 12`, `cellHeight: 10`, `sizeToContent: true`, `staticGrid: !editing`, `handle: '.card-header'`, `resizable.handles: 'e,w'`.
+  - Options: `column: 12`, `cellHeight: 2`, `sizeToContent: true`, `staticGrid: !editing`, `handle: '.card-header'`, `resizable.handles: 'e,w'`.
   - gridstack does not notice later content changes (data arriving, a group expanding), so one `ResizeObserver` on the cards calls `grid.resizeToContent()`.
   - Remove with `removeWidget(el, false)` so Vue keeps ownership of the DOM. Destroy the grid and observer in `beforeUnmount`.
   - gridstack has no keyboard support: a focusable move button in the edit header handles arrows (move) and Shift+arrows (width) via `grid.update()`.

@@ -1,10 +1,10 @@
-import '../sass/app.scss';
 import './bootstrap';
 import { initializeDataTablesI18n } from '@/shared/lib/i18n/datatables';
 import { initializeSidebarVisibilityPersistence } from '@/shared/lib/ui/sidebarVisibilityPersistence';
-import { initializeColorMode } from '@/shared/lib/ui/colorMode';
+import { initializeTheme } from '@/shared/lib/ui/theme';
 import { confirmAction } from '@/shared/lib/confirm';
 import { installHelpPopovers } from '@/shared/lib/help/popover';
+import { installScrollHeaderAlignment } from '@/shared/lib/datatable/scrollHeaders';
 
 // One glob map for all .js files under resources/js
 // Exclude files that are statically imported to avoid redundant dynamic imports
@@ -17,13 +17,15 @@ const modules = import.meta.glob([
   '!./shared/lib/toast/**/*.js',
   '!./shared/lib/vue/installRouteGlobal.js',
   '!./shared/lib/notifications/displayNotifications.js',
-  '!./shared/lib/ui/colorMode.js',
+  '!./shared/lib/ui/theme.js',
   '!./shared/lib/ui/sidebarVisibilityPersistence.js',
   '!./shared/lib/help/**/*.js',
+  '!./shared/lib/datatable/scrollHeaders.js',
 ]);
 
 // Delegated listeners on document: safe to install before the DOM is ready
 installHelpPopovers();
+installScrollHeaderAlignment();
 
 const dataTablesI18nReady = initializeDataTablesI18n(
   window.YAFFA?.userSettings?.language || window.YAFFA?.language,
@@ -53,10 +55,10 @@ if (document.readyState === 'loading') {
     'DOMContentLoaded',
     initializeSidebarVisibilityPersistence,
   );
-  document.addEventListener('DOMContentLoaded', initializeColorMode);
+  document.addEventListener('DOMContentLoaded', initializeTheme);
 } else {
   initializeSidebarVisibilityPersistence();
-  initializeColorMode();
+  initializeTheme();
 }
 
 // Clear button of the shared sidebar table search (tablefilter-sidebar-search.blade.php).

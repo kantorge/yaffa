@@ -10,7 +10,7 @@
           :title="__('Reset dates')"
           @click="resetDates"
         >
-          <i class="fa fa-rotate-left"></i>
+          <i class="fa fa-rotate-left me-1"></i>
           <span class="d-none d-md-inline">{{ __('Reset dates') }}</span>
         </button>
       </div>

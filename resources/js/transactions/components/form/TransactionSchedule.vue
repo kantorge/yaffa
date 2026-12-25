@@ -24,7 +24,7 @@
         </div>
       </div>
     </div>
-    <div :class="bare ? null : 'card-body'">
+    <div class="schedule-body" :class="bare ? null : 'card-body'">
       <div class="schedule-groups">
         <div class="p-3 rounded border">
           <h6 class="text-muted text-uppercase small mb-2">
@@ -267,7 +267,7 @@
           </div>
         </div>
 
-        <div class="p-3 rounded border">
+        <div class="schedule-range p-3 rounded border">
           <h6 class="text-muted text-uppercase small mb-2">
             {{ __('Range') }}
           </h6>
@@ -418,7 +418,10 @@
           </div>
         </div>
 
-        <div v-if="isSchedule || isBudget" class="p-3 rounded border">
+        <div
+          v-if="isSchedule || isBudget"
+          class="schedule-behavior p-3 rounded border"
+        >
           <h6 class="text-muted text-uppercase small mb-2">
             {{ __('Behavior') }}
           </h6>
@@ -1028,10 +1031,37 @@
 </script>
 
 <style scoped>
+  /* The form is shown on pages and in modals: the layout follows its own width, not the window */
+  .schedule-body,
+  .schedule-range {
+    container-type: inline-size;
+  }
+
   .schedule-groups {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+  }
+
+  @container (min-width: 40rem) {
+    .schedule-groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .schedule-behavior {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* All in one row: Range gets the most, for the date input with three buttons */
+  @container (min-width: 70rem) {
+    .schedule-groups {
+      grid-template-columns: minmax(0, 9fr) minmax(0, 13fr) minmax(0, 7fr);
+    }
+
+    .schedule-behavior {
+      grid-column: auto;
+    }
   }
 
   /* Let grid items shrink below their content width (date inputs, input groups) */
@@ -1049,15 +1079,15 @@
 
   /* Range's four fields (start/next/count/end) always read as a 2x2 block,
      rather than auto-fit letting a third column squeeze in and leave one
-     field wrapped onto its own row. A single column on phones, where two
-     don't fit. */
+     field wrapped onto its own row. The second column is wider, as its dates
+     have buttons. A single column where two don't fit. */
   .field-grid-2col {
     grid-template-columns: 1fr;
   }
 
-  @media (min-width: 576px) {
+  @container (min-width: 28rem) {
     .field-grid-2col {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     }
   }
 

@@ -167,7 +167,7 @@
                                     <select
                                             class="form-select @error('default_data') is-invalid @enderror"
                                             id="default_data"
-                                            aria-describedby="default_data-hint"
+                                            aria-describedby="default_data-help"
                                             name="default_data"
                                     >
                                         @foreach ($defaultAssetOptions as $key => $value)
@@ -177,14 +177,20 @@
                                             </option>
                                         @endforeach
                                     </select>
+                                    <span class="input-group-text">
+                                        <x-help-popover
+                                            id="default_data-help"
+                                            :subject="__('Starting assets')"
+                                            :content="__('Creates starter accounts, currencies and categories you can change later.')"
+                                            placement="left"
+                                        />
+                                    </span>
+
                                     @error('default_data')
                                     <span class="invalid-feedback" role="alert">
                                             <strong>{{ __($message) }}</strong>
                                         </span>
                                     @enderror
-                                </div>
-                                <div id="default_data-hint" class="form-text mt-n2 mb-3">
-                                    {{ __('Creates starter accounts, currencies and categories you can change later.') }}
                                 </div>
 
                                 <div class="input-group mb-3">
