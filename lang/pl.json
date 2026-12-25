@@ -1979,6 +1979,8 @@
     "Chart controls": "Ustawienia wykresu",
     "Time interval": "Przedział czasu",
     "Table actions": "Akcje tabel",
+    "Budgets using the selected categories": "Budżety korzystające z wybranych kategorii",
+    "Scheduled transactions using the selected categories": "Zaplanowane transakcje korzystające z wybranych kategorii",
     "New budget": "Nowy budżet",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "Filtry zmieniły się od ostatniego wczytania danych - wczytaj ponownie, aby zobaczyć bieżący wybór.",
     "Error while saving inflation rate": "Błąd podczas zapisywania stopy inflacji",

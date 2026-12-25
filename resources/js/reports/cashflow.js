@@ -35,6 +35,13 @@ let chart,
   scrollbarX;
 let cachedChartData = null;
 
+// The running total is on the axis of the other series, or on its own
+function applySingleAxis() {
+  const singleAxis = document.getElementById('singleAxis').checked;
+  seriesTotal.yAxis = singleAxis ? valueAxis : valueAxisTotal;
+  valueAxisTotal.disabled = singleAxis;
+}
+
 function initChart() {
   if (chart) chart.dispose();
 
@@ -126,6 +133,7 @@ function initChart() {
 
   valueAxisTotal = chart.yAxes.push(new am4charts.ValueAxis());
   valueAxisTotal.renderer.opposite = true;
+  applySingleAxis();
 
   scrollbarX = new am4charts.XYChartScrollbar();
   scrollbarX.series.push(seriesMonhtly);
@@ -269,19 +277,9 @@ const accountSelect = createRemoteSelect(accountElement, {
 });
 
 // Input event listeners
-document.getElementById('singleAxis').addEventListener('change', () =>
-  chartReady.then(() => {
-    if (seriesTotal.yAxis == valueAxis) {
-      seriesTotal.yAxis = valueAxisTotal;
-
-      valueAxisTotal.disabled = false;
-    } else {
-      seriesTotal.yAxis = valueAxis;
-
-      valueAxisTotal.disabled = true;
-    }
-  }),
-);
+document
+  .getElementById('singleAxis')
+  .addEventListener('change', () => chartReady.then(applySingleAxis));
 document.getElementById('withForecast').addEventListener('change', rebuildUrl);
 document.getElementById('btnReload').addEventListener('click', reloadData);
 
@@ -356,12 +354,7 @@ if (document.readyState === 'loading') {
 
 document.addEventListener(COLOR_MODE_EVENT, async () => {
   await chartReady;
-  const singleAxisChecked = document.getElementById('singleAxis').checked;
   initChart();
-  if (singleAxisChecked) {
-    seriesTotal.yAxis = valueAxisTotal;
-    valueAxisTotal.disabled = false;
-  }
   if (cachedChartData) {
     chart.data = cachedChartData;
     chart.invalidateData();

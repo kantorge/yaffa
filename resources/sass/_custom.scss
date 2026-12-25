@@ -277,6 +277,13 @@ body {
     transform: rotate(-90deg);
 }
 
+// In a side panel the collapse toggle is hidden, so a card collapsed on a wide screen has to be shown
+@include media-breakpoint-down(lg) {
+    .offcanvas-lg .list-group.collapse {
+        display: flex;
+    }
+}
+
 // Header color for non-production environments
 .header-local-mode {
     background-color: var(--cui-danger);

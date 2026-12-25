@@ -1977,6 +1977,8 @@
     "Chart controls": "Diagram beállításai",
     "Time interval": "Időintervallum",
     "Table actions": "Táblázatműveletek",
+    "Budgets using the selected categories": "A kiválasztott kategóriákat használó költségvetések",
+    "Scheduled transactions using the selected categories": "A kiválasztott kategóriákat használó ütemezett tranzakciók",
     "New budget": "Új költségvetés",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "A szűrők megváltoztak az adatok legutóbbi betöltése óta - töltse be újra az aktuális kiválasztás megtekintéséhez.",
     "Error while saving inflation rate": "Hiba az inflációs ráta mentésekor",

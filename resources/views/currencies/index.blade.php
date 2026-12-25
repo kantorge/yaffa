@@ -11,14 +11,19 @@
         <div class="col-12 col-lg-3">
             <div class="card mb-3">
                 <div class="card-header">
-                    <div
-                            class="card-title collapse-control"
+                    <button
+                            type="button"
+                            class="btn border-0 p-0 w-100 text-start text-reset"
                             data-coreui-toggle="collapse"
                             data-coreui-target="#cardActions"
+                            aria-expanded="true"
+                            aria-controls="cardActions"
                     >
-                        <i class="fa fa-angle-down"></i>
-                        {{ __('Actions') }}
-                    </div>
+                        <span class="card-title collapse-control d-block">
+                            <i class="fa fa-angle-down"></i>
+                            {{ __('Actions') }}
+                        </span>
+                    </button>
                 </div>
                 <ul
                         class="list-group list-group-flush collapse show"
@@ -39,14 +44,19 @@
 
             <div class="card mb-3">
                 <div class="card-header">
-                    <div
-                            class="card-title collapse-control"
+                    <button
+                            type="button"
+                            class="btn border-0 p-0 w-100 text-start text-reset"
                             data-coreui-toggle="collapse"
                             data-coreui-target="#cardFilters"
+                            aria-expanded="true"
+                            aria-controls="cardFilters"
                     >
-                        <i class="fa fa-angle-down"></i>
-                        {{ __('Filters') }}
-                    </div>
+                        <span class="card-title collapse-control d-block">
+                            <i class="fa fa-angle-down"></i>
+                            {{ __('Filters') }}
+                        </span>
+                    </button>
                 </div>
                 <ul class="list-group list-group-flush collapse show" aria-expanded="true" id="cardFilters">
                     @include('template.components.tablefilter-sidebar-search')

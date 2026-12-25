@@ -1977,6 +1977,8 @@
     "Chart controls": "Contrôles du graphique",
     "Time interval": "Intervalle de temps",
     "Table actions": "Actions sur les tableaux",
+    "Budgets using the selected categories": "Budgets utilisant les catégories sélectionnées",
+    "Scheduled transactions using the selected categories": "Transactions programmées utilisant les catégories sélectionnées",
     "New budget": "Nouveau budget",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "Les filtres ont changé depuis le dernier chargement des données - rechargez pour voir la sélection actuelle.",
     "Error while saving inflation rate": "Erreur lors de l'enregistrement du taux d'inflation",

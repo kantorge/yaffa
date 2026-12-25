@@ -38,6 +38,14 @@ it('shows the investments first on a phone, with search and filters one tap away
     $page->assertScript($visible('#cardActions'), true)
         ->assertScript($visible('#cardFilters'), true)
         ->assertScript($visible('#mobileActions'), false)
-        ->assertScript($visible('#mobileSearch'), false)
-        ->assertNoJavaScriptErrors();
+        ->assertScript($visible('#mobileSearch'), false);
+
+    // Collapsing that card does not empty the side panel, where the toggle is hidden
+    $page->click('[data-coreui-target="#cardFilters"]');
+    $this->waitUntil($page, "document.querySelector('#cardFilters').matches('.collapse:not(.show)')");
+    $page->assertScript($visible('#cardFilters'), false);
+    $page->resize(390, 844);
+    $page->click('[data-coreui-target="#filterPanel"][data-coreui-toggle]');
+    $this->waitUntil($page, $visible('#cardFilters'));
+    $page->assertNoJavaScriptErrors();
 });

@@ -51,7 +51,7 @@ it('refuses an unknown theme', function (mixed $theme) {
         ->assertJsonValidationErrors('theme');
 
     expect($user->fresh()->theme)->toBe(Theme::ModernSystem);
-})->with(['unknown' => 'neon', 'empty' => '', 'missing' => null, 'array' => [['modern-dark']]]);
+})->with(['unknown' => 'neon', 'empty' => '', 'null' => null, 'array' => [['modern-dark']]]);
 
 it('shows the login page in the last theme chosen in the browser, modern by default', function (?string $cookie, string $expected) {
     if ($cookie !== null) {

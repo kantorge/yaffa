@@ -1977,6 +1977,8 @@
     "Chart controls": "Chart controls",
     "Time interval": "Time interval",
     "Table actions": "Table actions",
+    "Budgets using the selected categories": "Budgets using the selected categories",
+    "Scheduled transactions using the selected categories": "Scheduled transactions using the selected categories",
     "New budget": "New budget",
     "Filters have changed since the data was last loaded - reload to see the current selection.": "Filters have changed since the data was last loaded - reload to see the current selection.",
     "Error while saving inflation rate": "Error while saving inflation rate",
