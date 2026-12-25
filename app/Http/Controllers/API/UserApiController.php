@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Enums\Theme;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DashboardLayoutRequest;
 use App\Http\Requests\UserRequest;
@@ -10,15 +11,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 #[Middleware('auth:sanctum')]
 #[Middleware('verified')]
 #[Middleware('abilities:settings', only: [
-    'updateSettings', 'changePassword', 'getPreference', 'setPreference', 'updateDashboardLayout',
+    'updateSettings', 'changePassword', 'getPreference', 'setPreference', 'updateDashboardLayout', 'updateTheme',
 ])]
 class UserApiController extends Controller
 {
@@ -146,5 +149,24 @@ class UserApiController extends Controller
         return response()->json([
             'layout' => $user->dashboard_layout,
         ]);
+    }
+
+    /**
+     * Save the theme, and remember it in this browser for the login page
+     */
+    public function updateTheme(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'theme' => ['required', 'string', Rule::enum(Theme::class)],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $user->theme = Theme::from($validated['theme']);
+        $user->save();
+
+        return response()
+            ->json(['theme' => $user->theme])
+            ->withCookie(Cookie::forever(Theme::COOKIE, $user->theme->value));
     }
 }

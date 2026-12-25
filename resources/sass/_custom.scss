@@ -1,3 +1,5 @@
+// Shared by both themes. Colors, surfaces and typography belong to theme-classic.scss and theme-modern.scss.
+
 td.dt-nowrap {
     white-space: nowrap;
 }
@@ -21,8 +23,9 @@ td.dt-shrink, th.dt-shrink {
 }
 
 // Missing / not available data (e.g. "Not set"): muted and italic, everywhere.
+// !important: the cell color of tables outranks a single class.
 .not-set {
-    color: var(--cui-secondary-color);
+    color: var(--cui-secondary-color) !important;
     font-style: italic;
 }
 
@@ -136,45 +139,25 @@ ul.search-result-list li.inactive:before {
     text-align: right;
 }
 
-// Custom row color for DataTables
-table.dataTable tr.table-danger {
-    background-color: #fadddd !important;
-}
-table.dataTable tr.table-warning {
-    background-color: #feefd0 !important;
-}
-
-// Dark mode: translucent tints instead of the light pastels above, with light text
-// (Bootstrap's .table-danger/.table-warning set dark text for the pastel backgrounds).
-[data-coreui-theme="dark"] table.dataTable {
-    // Neutral tint on the regular (not overdue / due today) schedule rows, so all rows look unified
-    &#scheduleTable tbody tr:not(.table-danger):not(.table-warning) {
-        background-color: rgba(255, 255, 255, 0.04);
+// Sort arrows right after the title: DataTables pushes them to the far side of the cell
+table.table.dataTable > thead > tr > th {
+    div.dt-column-header .dt-column-title {
+        flex-grow: 0;
     }
-    tr.table-danger {
-        background-color: rgba(var(--cui-danger-rgb), 0.12) !important;
+    &.text-center div.dt-column-header,
+    &.dt-center div.dt-column-header {
+        justify-content: center;
     }
-    tr.table-warning {
-        background-color: rgba(var(--cui-warning-rgb), 0.10) !important;
-    }
-    tr.table-danger,
-    tr.table-warning {
-        --cui-table-color: var(--cui-body-color);
-        // Bootstrap tints the borders yellow/red here; keep the neutral dark-mode border
-        --cui-table-border-color: rgba(255, 255, 255, 0.15);
-        color: var(--cui-body-color);
-    }
-    // Colored accent on the left edge: tells the two states apart even with a subtle tint
-    tr.table-danger > td:first-child {
-        border-left: 3px solid rgba(var(--cui-danger-rgb), 0.6);
-    }
-    tr.table-warning > td:first-child {
-        border-left: 3px solid rgba(var(--cui-warning-rgb), 0.6);
+    &:not(.text-center, .dt-center) div.dt-column-header {
+        justify-content: flex-start;
     }
 }
-
+:root {
+    --dt-order-arrow_opacity: 0.3;
+    --dt-order-arrow_opacity-current: 0.9;
+}
 // Dark mode table adjustments:
-// Default border (#323a49) is only 8 RGB points above the card-body (#2a303d) — nearly invisible.
+// The default border is too close to the card body to be visible.
 [data-coreui-theme="dark"] .table {
     --cui-table-border-color: rgba(255, 255, 255, 0.15);
 }
@@ -200,9 +183,15 @@ table.dataTable tr.table-warning {
     --dt-row_background-stripe: 255, 255, 255;
     --dt-row_background-hover: 255, 255, 255;
 
-    table.table.dataTable.table-striped > tbody > tr:nth-of-type(2n+1) > * {
+    table.table.dataTable.table-striped > tbody > tr:nth-of-type(2n+1):not(.selected) > * {
         box-shadow: inset 0 0 0 9999px rgba(255, 255, 255, 0.07);
     }
+}
+
+// Same cause: the sort arrows stay black in dark mode. :root outranks DataTables' own :root rule.
+:root[data-coreui-theme="dark"] {
+    --dt-order-arrow_color: rgb(229, 233, 238);
+    --dt-order-arrow_color-current: rgb(229, 233, 238);
 }
 
 :root {
@@ -210,29 +199,26 @@ table.dataTable tr.table-warning {
     --dt-row-text_color-selected: 0, 0, 0;
     --dt-row-link_color-selected: var(--cui-link-color-rgb);
 }
+:root[data-coreui-theme="dark"] {
+    --dt-row_background-selected: 63, 71, 86;
+    --dt-row-text_color-selected: 255, 255, 255;
+}
 
 // Sidebar form settings
 .sidebar-brand-form {
     padding: .75rem;
+
+    // One group: the space between the two fields is not doubled
+    + .sidebar-brand-form {
+        padding-top: 0;
+    }
 }
 
+// Solid colors, as the browser also uses them for the list of the select
 .sidebar-brand-form input,
 .sidebar-brand-form select {
     background-color: var(--cui-body-bg);
     color: var(--cui-body-color);
-    border-color: var(--cui-border-color);
-    opacity: 1;
-}
-
-.sidebar-brand-form input::placeholder {
-    color: var(--cui-secondary-color);
-    opacity: 1;
-}
-
-.sidebar-brand-form select {
-    // .sidebar-dark is always a dark surface but [data-coreui-theme="dark"] is not set
-    // in light mode, so the caret SVG must be explicitly overridden to the light variant.
-    --cui-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='rgba%28255%2C 255%2C 255%2C 0.87%29' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
 // XS buttons
@@ -244,11 +230,38 @@ table.dataTable tr.table-warning {
     --cui-btn-border-radius: 0.25rem;
 }
 
-// Adjust regular card title style
-div.card-header > div.card-title {
-    margin-bottom: 0;
-    font-weight: bold;
-    font-size: 1.15em;
+// A smaller cross in the same 24px target
+.card-header .btn-close {
+    background-size: 0.75rem;
+}
+
+// Buttons next to a text that wraps keep their own height
+.list-group-item > .btn,
+.card-footer .d-flex > .btn {
+    align-self: center;
+}
+
+// State icons (withdrawal, deposit) on the selected type button: readable on the fill.
+// :root outranks the dark mode text colors below.
+:root .btn-outline-primary.active :is(.text-danger, .text-success) {
+    color: inherit !important;
+}
+
+// Digits of equal width, so amounts line up
+body {
+    font-variant-numeric: tabular-nums;
+}
+
+// Align the breadcrumbs with the page title
+.body > nav {
+    padding-inline: calc(var(--cui-gutter-x, 1.5rem) * 0.5);
+}
+[data-coreui-theme="dark"] .dropdown-header {
+    --cui-dropdown-header-color: var(--cui-secondary-color);
+}
+
+.collapse-control > .fa:first-child {
+    margin-inline-end: 0.375rem;
 }
 
 // Caret icon for transaction search card header
@@ -264,6 +277,13 @@ div.card-header > div.card-title {
     transform: rotate(-90deg);
 }
 
+// In a side panel the collapse toggle is hidden, so a card collapsed on a wide screen has to be shown
+@include media-breakpoint-down(lg) {
+    .offcanvas-lg .list-group.collapse {
+        display: flex;
+    }
+}
+
 // Header color for non-production environments
 .header-local-mode {
     background-color: var(--cui-danger);
@@ -271,7 +291,6 @@ div.card-header > div.card-title {
 
 // Center the logo/brand container (not the form variants)
 .sidebar-brand a {
-    color: $sidebar-brand-color;
     text-decoration: none;
 }
 
@@ -279,6 +298,16 @@ div.card-header > div.card-title {
     justify-content: center;
     padding-top: 1rem;
     padding-bottom: 1rem;
+}
+
+// A button in a row of labelled inputs: from the top of the label to the bottom of the input
+.btn-field {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    // Label and its margin, then the input with its padding and border
+    min-height: calc(#{$line-height-base * 2em} + #{$form-label-margin-bottom} + #{$input-padding-y * 2} + #{$input-border-width} * 2);
 }
 
 // Adjust the font of the brand name in the header
@@ -320,23 +349,12 @@ div.card-header > div.card-title {
     --cui-sidebar-nav-group-toggle-show-color: rgba(44, 56, 74, 0.681);
 }
 
-// Preserve the submenu background contrast on the dark main sidebar in v5.
-// CoreUI v5 defaults to transparent; we restore the slightly-darker group background.
-.sidebar-dark .sidebar-nav .nav-group.show > .nav-group-items {
-    background-color: rgba(0, 0, 0, 0.15);
+// On a short screen the menu scrolls, instead of cutting off an open group
+.sidebar-main .nav-group.show {
+    flex-shrink: 0;
 }
-
-// Add a subtle separator above each nav group to increase section contrast.
-.sidebar-dark .sidebar-nav .nav-group {
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 0.25rem;
-}
-
-// Elevate the main sidebar to secondary-bg in both light and dark mode.
-// .sidebar-dark sets its own dark CSS variables internally, so --cui-secondary-bg
-// always resolves to #323a49 here regardless of the page's color mode.
-.sidebar-dark {
-    --cui-sidebar-bg: var(--cui-secondary-bg);
+.sidebar-main .nav-link {
+    white-space: normal;
 }
 
 [data-coreui-theme="dark"] .header {
@@ -378,39 +396,36 @@ div.card-header > div.card-title {
     color: var(--cui-sidebar-color);
 }
 
-// Three-tier background system for dark mode.
-// Light mode: page area is a light grey, cards float as white on top.
-// Dark mode:
-//   Page (wrapper):       body-bg      #212631  — darkest
-//   Card body:            tertiary-bg  #2a303d  — mid surface
-//   Card header/footer:   secondary-bg #323a49  — elevated frame
-//   Disabled inputs also use secondary-bg (#323a49), making them
-//   visibly distinct from the card body behind them.
+// Light mode: the page is a light grey, cards float as white on top.
+// Dark mode: the page is body-bg, the darkest level; cards are tertiary-bg, one step up. Disabled inputs
+// use secondary-bg, making them visibly distinct from the card behind them.
 .wrapper {
-  background-color: var(--cui-tertiary-bg);  // #ebedef (light) / #2a303d (dark)
+  background-color: var(--cui-tertiary-bg);
 }
 
 [data-coreui-theme="dark"] .wrapper {
-  background-color: var(--cui-body-bg);  // #212631 — the darkest level
+  background-color: var(--cui-body-bg);
 }
 
 [data-coreui-theme="dark"] .card {
-  --cui-card-bg: var(--cui-tertiary-bg);  // #2a303d — card body (mid surface)
-}
-
-[data-coreui-theme="dark"] .card-header,
-[data-coreui-theme="dark"] .card-footer {
-  background-color: var(--cui-secondary-bg);  // #323a49 — elevated frame
+  --cui-card-bg: var(--cui-tertiary-bg);
 }
 
 // Auth page background — same surface logic as .wrapper: recessed grey in light
 // mode so white cards float on top; darkest level in dark mode so elevated cards stand out.
 .auth-page-bg {
-  background-color: var(--cui-tertiary-bg);  // light: #f3f4f7  dark: #2a303d (overridden below)
+  background-color: var(--cui-tertiary-bg);
 }
 
 [data-coreui-theme="dark"] .auth-page-bg {
-  background-color: var(--cui-body-bg);  // #212631 — darker than the card (#2a303d)
+  background-color: var(--cui-body-bg);
+}
+
+// Panel next to the login form
+.auth-brand-panel img {
+  display: block;
+  height: 96px;
+  margin: 0 auto 0.75rem;
 }
 
 // Timeline chart placeholder

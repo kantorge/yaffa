@@ -23,25 +23,26 @@
         :errors="form.errors"
       ></template-fields>
       <div class="row">
-        <div class="col-md-4">
-          <div class="card mb-3">
+        <div class="col-md-4 d-flex">
+          <div class="card mb-3 w-100">
             <div class="card-header d-flex justify-content-between">
               <div class="card-title">
                 {{ __('Settings') }}
+                <info-popover
+                  :content="
+                    __(
+                      'These settings cannot be changed after saving the transaction.',
+                    )
+                  "
+                  :subject="__('Settings')"
+                ></info-popover>
               </div>
             </div>
             <div class="card-body">
-              <div class="form-text mt-0 mb-2">
-                {{
-                  __(
-                    'These settings cannot be changed after saving the transaction.',
-                  )
-                }}
-              </div>
-              <div class="row">
-                <div class="col-9 btn-group">
+              <div class="d-flex flex-wrap gap-2">
+                <div class="btn-group flex-grow-1">
                   <button
-                    class="btn"
+                    class="btn btn-field"
                     :class="transactionTypeBaseClass('withdrawal')"
                     :disabled="!isBaseSettingsEditsAllowed"
                     dusk="transaction-type-withdrawal"
@@ -55,7 +56,7 @@
                     <span class="d-none d-xl-block">{{ __('Withdraw') }}</span>
                   </button>
                   <button
-                    class="btn"
+                    class="btn btn-field"
                     :class="transactionTypeBaseClass('deposit')"
                     :disabled="!isBaseSettingsEditsAllowed"
                     dusk="transaction-type-deposit"
@@ -69,7 +70,7 @@
                     <span class="d-none d-xl-block">{{ __('Deposit') }}</span>
                   </button>
                   <button
-                    class="btn"
+                    class="btn btn-field"
                     :class="transactionTypeBaseClass('transfer')"
                     :disabled="!isBaseSettingsEditsAllowed"
                     dusk="transaction-type-transfer"
@@ -83,10 +84,7 @@
                     <span class="d-none d-xl-block">{{ __('Transfer') }}</span>
                   </button>
                 </div>
-                <div
-                  v-if="!simplified"
-                  class="col-3 d-flex justify-content-between gap-2 mb-0"
-                >
+                <div v-if="!simplified" class="d-flex flex-grow-1">
                   <input
                     id="checkbox-standard-transaction-schedule"
                     v-model="form.schedule"
@@ -97,7 +95,7 @@
                     value="1"
                   />
                   <label
-                    class="btn btn-outline-secondary w-100"
+                    class="btn btn-outline-primary btn-field w-100"
                     dusk="checkbox-transaction-schedule"
                     for="checkbox-standard-transaction-schedule"
                     :title="
@@ -118,8 +116,8 @@
             </div>
           </div>
         </div>
-        <div class="col-md-8">
-          <div class="card mb-3">
+        <div class="col-md-8 d-flex">
+          <div class="card mb-3 w-100">
             <div class="card-header">
               <div class="card-title">
                 {{ __('Properties') }}
@@ -129,7 +127,7 @@
               <div class="row">
                 <div
                   v-if="!isTemplate"
-                  class="col-4 col-sm-2 col-md-4 col-lg-2 mb-3 mb-sm-0 mb-md-3 mb-lg-0 d-flex justify-content-center"
+                  class="col-auto d-flex mb-3 mb-sm-0 mb-md-3 mb-lg-0"
                 >
                   <input
                     id="checkbox-standard-transaction-reconciled"
@@ -141,10 +139,10 @@
                     value="1"
                   />
                   <label
-                    class="btn btn-outline-success"
+                    class="btn btn-outline-success btn-field"
                     for="checkbox-standard-transaction-reconciled"
                   >
-                    <span class="fa fa-check"></span><br />
+                    <span class="fa fa-check"></span>
                     {{ __('Reconciled') }}
                   </label>
                 </div>
@@ -152,8 +150,8 @@
                   v-if="!isTemplate"
                   :class="[
                     action === 'enter'
-                      ? 'col-8 col-sm-2 col-md-4 col-lg-2'
-                      : 'col-8 col-sm-4 col-md-8 col-lg-4',
+                      ? 'col col-sm-2 col-md-4 col-lg-2'
+                      : 'col col-sm-4 col-md col-lg-4',
                     'mb-3 mb-sm-0 mb-md-3 mb-lg-0',
                     {
                       'has-error': form.errors.has('date'),
@@ -162,6 +160,9 @@
                 >
                   <label class="form-label" for="standard-date">
                     {{ __('Date') }}
+                    <small v-if="form.schedule" class="text-muted fw-normal">
+                      {{ __('Set by the schedule') }}
+                    </small>
                   </label>
                   <input
                     id="standard-date"
@@ -182,7 +183,7 @@
                   ></catch-up-schedule-option>
                 </div>
                 <div
-                  class="col-12 col-sm-6 col-md-12 col-lg-6 col-sm-6 mb-0"
+                  class="col-12 col-sm col-md-12 col-lg mb-0"
                   :class="form.errors.has('comment') ? 'has-error' : ''"
                 >
                   <label for="standard-comment" class="form-label">
@@ -268,7 +269,6 @@
                     <button
                       v-if="form.transaction_type === 'deposit' && !fromModal"
                       class="btn btn-success"
-                      style="padding: 0.05rem 0.25rem"
                       :title="__('Add new payee')"
                       type="button"
                       data-coreui-toggle="modal"
@@ -294,7 +294,6 @@
                         form.transaction_type === 'withdrawal' && !fromModal
                       "
                       class="btn btn-success"
-                      style="padding: 0.05rem 0.25rem"
                       :title="__('Add new payee')"
                       type="button"
                       data-coreui-toggle="modal"
@@ -589,7 +588,7 @@
                 <button
                   v-for="item in activeCallbackOptions"
                   :key="item.id"
-                  class="btn btn-outline-secondary"
+                  class="btn btn-outline-primary"
                   :class="{ active: callback === item.value }"
                   type="button"
                   :value="item.value"
@@ -685,6 +684,7 @@
   import { confirmAction } from '@/shared/lib/confirm';
 
   import Decimal from 'decimal.js';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import MathInput from '@/shared/ui/form/MathInput.vue';
 
   import Form from 'vform';
@@ -703,6 +703,7 @@
   export default {
     components: {
       CatchUpScheduleOption,
+      InfoPopover,
       TemplateFields,
       TransactionItemContainer,
       TransactionSchedule,

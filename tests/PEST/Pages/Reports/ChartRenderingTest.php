@@ -74,3 +74,38 @@ it('applies a timeline filter that was changed while the data was still loading'
     }");
     $this->waitUntil($page, "document.querySelectorAll('#chart [role=menuitem]').length === window.chartData.length");
 })->group('extended');
+
+it('keeps the axis of the running total when the theme changes', function () {
+    // Labels of the second value axis, on the right of the chart
+    $rightLabels = "(() => { const box = document.querySelector('#chartdiv').getBoundingClientRect();"
+        . " return [...document.querySelectorAll('#chartdiv text')].filter((el) => /\\d/.test(el.textContent)"
+        . " && el.checkVisibility({ visibilityProperty: true, opacityProperty: true })"
+        . " && el.getBoundingClientRect().left > box.right - 100 && el.getBoundingClientRect().top < box.bottom - 120"
+        . " && el.getBoundingClientRect().top > box.top + 80).length; })()";
+    $allLabels = "[...document.querySelectorAll('#chartdiv text')].filter((el) => /\\d/.test(el.textContent)).length";
+    $switchTo = function (object $page, string $theme, string $mode) {
+        $page->script("() => document.querySelector('#chartdiv svg').setAttribute('data-old', '')");
+        $page->select('#theme-select', $theme);
+        $this->waitUntil($page, "document.documentElement.getAttribute('data-coreui-theme') === '{$mode}' && !document.querySelector('#chartdiv svg[data-old]')");
+    };
+
+    $page = visit(route('reports.cashflow'));
+    $this->waitUntil($page, AMCHARTS_DRAWN . " && !document.querySelector('#btnReload').disabled", 20000);
+    // The demo data has no monthly summaries, and an axis without data has no labels
+    $page->script("() => {
+        const chartData = ['2025-01-01', '2025-02-01', '2025-03-01'].map((month, i) => ({
+            month, account_balance: 100 * (i + 1), account_balance_running_total: 5000 * (i + 1), investment_value: 50,
+        }));
+        window.fetch = async () => new Response(JSON.stringify({ chartData }));
+        document.querySelector('#btnReload').click();
+    }");
+    $this->waitUntil($page, "{$allLabels} > 5 && {$rightLabels} === 0");
+    $switchTo($page, 'modern-dark', 'dark');
+    $this->waitUntil($page, "{$allLabels} > 5 && {$rightLabels} === 0");
+
+    $page->click('label[for="singleAxis"]');
+    $this->waitUntil($page, "{$rightLabels} > 1");
+    $switchTo($page, 'modern-light', 'light');
+    $this->waitUntil($page, "{$rightLabels} > 1");
+    $page->assertNoJavaScriptErrors();
+})->group('extended');

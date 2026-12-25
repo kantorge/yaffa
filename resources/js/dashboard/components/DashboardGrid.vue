@@ -35,9 +35,9 @@
   import { applyKey, serializeNodes } from '../layout';
   import { WIDGETS } from '../widgets';
 
-  // Rows (of 10 px) between the starting positions of two widgets. More than the height of any widget,
+  // Rows (of 2 px) between the starting positions of two widgets. More than the height of any widget,
   // so they never collide before gridstack packs them upwards in list order.
-  const ROWS_APART = 1000;
+  const ROWS_APART = 5000;
 
   /**
    * The dashboard on wider screens. Vue owns the DOM, and gridstack only positions it.
@@ -98,7 +98,8 @@
       this.grid = GridStack.init(
         {
           column: 12,
-          cellHeight: 10,
+          // Small steps, so the widgets below follow a changing content smoothly
+          cellHeight: 2,
           margin: 12,
           sizeToContent: true,
           staticGrid: !this.editing,
