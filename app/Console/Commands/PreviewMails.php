@@ -25,7 +25,7 @@ use RuntimeException;
 /**
  * Development only: the sample data comes from the factories and is rolled back, so links to a document do not work.
  */
-#[Signature('app:mail:preview {language=en : Language of the mails, e.g. en, fr, hu, pl}')]
+#[Signature('app:mail:preview {language=en : Language of the mails, e.g. en, es, fr, hu, pl}')]
 #[Description('Send every AI document and Google Drive import mail to the local MailHog with sample data')]
 class PreviewMails extends Command
 {
