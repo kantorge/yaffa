@@ -7,20 +7,12 @@ import { installHelpPopovers } from '@/shared/lib/help/popover';
 import { installScrollHeaderAlignment } from '@/shared/lib/datatable/scrollHeaders';
 
 // One glob map for all .js files under resources/js
-// Exclude files that are statically imported to avoid redundant dynamic imports
+// Exclude shared code: it is statically imported, never loaded as a page module
 const modules = import.meta.glob([
   './**/*.js',
   '!./**/*.test.js',
   '!./bootstrap.js',
-  '!./shared/lib/i18n/**/*.js',
-  '!./shared/lib/confirm/**/*.js',
-  '!./shared/lib/toast/**/*.js',
-  '!./shared/lib/vue/installRouteGlobal.js',
-  '!./shared/lib/notifications/displayNotifications.js',
-  '!./shared/lib/ui/theme.js',
-  '!./shared/lib/ui/sidebarVisibilityPersistence.js',
-  '!./shared/lib/help/**/*.js',
-  '!./shared/lib/datatable/scrollHeaders.js',
+  '!./shared/**/*.js',
 ]);
 
 // Delegated listeners on document: safe to install before the DOM is ready

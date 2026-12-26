@@ -12,7 +12,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-const TRANSACTION_LIST_ROWS = "$('#tab-transaction-list table').DataTable().rows({ search: 'applied' }).count()";
+const TRANSACTION_LIST_ROWS = "$('#tab-transaction-list .dt-scroll-body table').DataTable().rows({ search: 'applied' }).count()";
 
 it('loads the date selector defaults from the URL', function () {
     $page = visit(route('reports.transactions', ['date_from' => '2022-01-01', 'date_to' => '2022-01-31']));
@@ -117,3 +117,27 @@ it('requires confirmation to delete a transaction, which stays deleted across ta
     $page->assertMissing($deleteSelector)
         ->assertScript(TRANSACTION_LIST_ROWS, $initialCount - 1);
 })->group('critical');
+
+it('searches the scrollable transaction list from the actions card', function () {
+    $date = now()->format('Y-m-d');
+    $transaction = Transaction::factory()
+        ->for($this->user)
+        ->deposit($this->user)
+        ->create(['date' => $date, 'comment' => 'needle-in-the-list']);
+    $row = "#tab-transaction-list table button[data-delete][data-id=\"{$transaction->id}\"]";
+
+    $page = visit(route('reports.transactions', ['date_from' => $date, 'date_to' => $date]));
+    $this->waitUntil($page, "document.querySelector('#nav-transaction-list')");
+    $page->assertMissing('#table_filter_search_text')
+        ->click('#nav-transaction-list');
+    $this->waitUntil($page, "document.querySelector('{$row}')", 30_000);
+
+    $page->assertPresent('#tab-transaction-list .dt-scroll-body')
+        ->assertMissing('#tab-transaction-list .dt-paging')
+        ->type('#findTransactionsActionsCard #table_filter_search_text', 'no such transaction');
+    $this->waitUntil($page, TRANSACTION_LIST_ROWS . ' === 0');
+
+    $page->click('#table_filter_search_text_clear')
+        ->assertValue('#table_filter_search_text', '');
+    $this->waitUntil($page, "document.querySelector('{$row}')");
+});

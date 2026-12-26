@@ -23,11 +23,11 @@ No document content, file names, transaction data or received-mail text is inclu
 
 ## Translations
 
-`lang/{en,fr,hu,pl}/mail.php` → `ai_documents_awaiting_action.*`. Locale comes from `users.language`.
+`lang/{en,es,fr,hu,pl}/mail.php` → `ai_documents_awaiting_action.*`. Locale comes from `users.language`.
 
 ## Frequency and failure behaviour
 
 - Once per user per run; the schedule is daily, so one per day until the documents are finalized or deleted. No cap, no back-off, no per-user opt-out separate from clearing the retention period.
 - Mail-transport failure throws inside the job: job fails/retries per queue policy; deletion already committed is unaffected.
-- Where to look: `failed_jobs`, application log, and mail transport logs (MailHog in dev on `:8027`).
+- Where to look: `failed_jobs`, application log, and mail transport logs (Mailpit in dev, by default on `:8025`).
 - The wording promises that "unprocessed ones are always kept" and "You will get this reminder daily until then" — both match the implementation.

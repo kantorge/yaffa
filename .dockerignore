@@ -8,7 +8,8 @@
 /node_modules
 
 # Secrets and local environment overrides -- must never end up in a shipped image.
-.env
+**/.env
+/resources/google
 .env.backup
 .env.*.local
 
@@ -42,6 +43,8 @@ yarn-error.log
 # into the yaffa_storage volume on first container start, and a local export could
 # contain real data that has no business being baked into a shipped image.
 storage/*.sql
+storage/app/**
+!storage/app/**/.gitignore
 storage/logs/*.log
 storage/debugbar/*
 storage/framework/cache/data/*
@@ -54,3 +57,10 @@ storage/pail/*
 /public/build
 /public/hot
 /public/storage
+
+# Development-only content that the application never reads at runtime.
+/.ai
+/.claude
+/.github
+/tests
+/public/coverage

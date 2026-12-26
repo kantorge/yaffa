@@ -45,7 +45,7 @@
         <div
           v-if="hasTab('transaction-list')"
           id="tab-transaction-list"
-          class="tab-pane fade"
+          class="tab-pane fade no-datatable-search"
           :class="{ 'show active': activeTab === 'transaction-list' }"
           role="tabpanel"
           aria-labelledby="nav-transaction-list"
@@ -84,6 +84,8 @@
             :transactions="listTransactions"
             :busy="busy"
             :is-active="activeTab === 'transaction-list'"
+            :search="listSearch"
+            scroll-y="max(20rem, calc(100dvh - 24.5rem))"
             @transaction-deleted="$emit('transaction-deleted', $event)"
           ></transaction-table>
         </div>
@@ -208,6 +210,8 @@
       useBreakdownCache: { type: Boolean, default: true },
       // Find transactions only: monthly breakdown drill-down, filters the list in memory
       drillDownFilter: { type: Object, default: null },
+      // Search text of the list. The page displays the field (TableSearchListItem) with its actions
+      listSearch: { type: String, default: '' },
       // Owned by the page, which displays the switch with its other actions
       inflationAdjusted: { type: Boolean, default: false },
     },

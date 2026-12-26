@@ -81,32 +81,10 @@
           </option>
         </select>
       </li>
-      <li
-        class="list-group-item d-flex justify-content-between align-items-center"
-      >
-        <label class="col-4" for="table_filter_search_text">
-          {{ __('Search') }}
-        </label>
-        <div class="input-group">
-          <input
-            id="table_filter_search_text"
-            v-model="filters.search"
-            autocomplete="off"
-            class="form-control"
-            type="text"
-            @input="emitFilters"
-          />
-          <button
-            id="table_filter_search_text_clear"
-            class="btn btn-outline-secondary"
-            type="button"
-            :title="__('Clear search')"
-            @click="clearSearch"
-          >
-            <i class="fa fa-times"></i>
-          </button>
-        </div>
-      </li>
+      <table-search-list-item
+        v-model="filters.search"
+        @update:model-value="emitFilters"
+      ></table-search-list-item>
     </ul>
   </div>
 </template>
@@ -114,6 +92,7 @@
 <script setup>
   import { reactive } from 'vue';
   import { __ } from '@/shared/lib/i18n';
+  import TableSearchListItem from '@/shared/ui/datatable/TableSearchListItem.vue';
 
   const props = defineProps({
     statusOptions: {
@@ -165,11 +144,6 @@
       filters.status = '';
     }
 
-    emitFilters();
-  };
-
-  const clearSearch = () => {
-    filters.search = '';
     emitFilters();
   };
 </script>

@@ -14,7 +14,7 @@ beforeEach(function () {
         ->firstOrFail();
 });
 
-const PAYEE_LIST_ROWS = "$('#tab-transaction-list table').DataTable().rows({ search: 'applied' }).count()";
+const PAYEE_LIST_ROWS = "$('#tab-transaction-list .dt-scroll-body table').DataTable().rows({ search: 'applied' }).count()";
 
 it('shows the overview and the report tabs', function () {
     $page = visit(route('account-entity.show', $this->payee));
@@ -35,6 +35,15 @@ it('lists only this payee\'s transactions once the date range is cleared', funct
     $page->click('#dateRangeFilterClear')
         ->click('#nav-transaction-list');
     $this->waitUntil($page, PAYEE_LIST_ROWS . ' === window.overview.count');
+
+    // The list scrolls instead of paging, and is searched from the actions card
+    $page->assertPresent('#tab-transaction-list .dt-scroll-body')
+        ->assertMissing('#tab-transaction-list .dt-paging')
+        ->assertMissing('#tab-transaction-list .dt-search')
+        ->type('#payeeActionsCard #table_filter_search_text', 'no such transaction');
+    $this->waitUntil($page, PAYEE_LIST_ROWS . ' === 0');
+    $page->click('#table_filter_search_text_clear');
+    $this->waitUntil($page, PAYEE_LIST_ROWS . ' > 0');
 
     $page->assertNoJavaScriptErrors();
 });

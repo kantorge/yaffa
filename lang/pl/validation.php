@@ -121,7 +121,13 @@ return [
     "not_in" => "Wybrana wartość :attribute jest nieprawidłowa.",
     "not_regex" => "Format :attribute jest nieprawidłowy.",
     "numeric" => ":attribute musi być liczbą.",
-    "password" => "Hasło jest nieprawidłowe.",
+    "password" => [
+        "letters" => "Pole :attribute musi zawierać co najmniej jedną literę.",
+        "mixed" => "Pole :attribute musi zawierać co najmniej jedną wielką i jedną małą literę.",
+        "numbers" => "Pole :attribute musi zawierać co najmniej jedną cyfrę.",
+        "symbols" => "Pole :attribute musi zawierać co najmniej jeden symbol.",
+        "uncompromised" => "Wartość pola :attribute pojawiła się w wycieku danych. Wybierz inną wartość dla pola :attribute."
+    ],
     "present" => "Pole :attribute musi być obecne.",
     "present_if" => "Pole :attribute musi być obecne, gdy :other jest równe :value.",
     "present_unless" => "Pole :attribute musi być obecne, chyba że :other jest równe :value.",

@@ -12,7 +12,7 @@ on:
       - 'routes/**'
       - 'resources/**'
       - 'lang/**'
-      - 'vite.config.js'
+      - 'vite.config.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'composer.json'

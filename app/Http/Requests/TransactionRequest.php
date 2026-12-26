@@ -10,6 +10,8 @@ use App\Models\AccountEntity;
 use App\Models\Investment;
 use App\Models\TransactionSchedule;
 use App\Rules\IsFalsy;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Closure;
 use Exception;
 use Illuminate\Support\Carbon;
@@ -110,6 +112,48 @@ class TransactionRequest extends FormRequest
                 // those fields - don't pile on.
             }
         };
+    }
+
+    /**
+     * The items of a withdrawal or deposit, together with the remainder recorded for the payee's default
+     * category, cannot add up to more than the transaction amount. Less is allowed: the rest is not allocated.
+     */
+    private function itemsWithinTotalRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! is_array($value) || ! in_array($this->input('transaction_type'), ['withdrawal', 'deposit'], true)) {
+                return;
+            }
+
+            $amounts = [...array_map(fn ($item) => data_get($item, 'amount'), $value), $this->input('remaining_payee_default_amount') ?? 0];
+            $total = $this->plainDecimal($this->input('config.amount_from'));
+            $amounts = array_map($this->plainDecimal(...), $amounts);
+
+            // A missing or malformed amount is rejected by the rules of its own field
+            if ($total === null || in_array(null, $amounts, true)) {
+                return;
+            }
+
+            $allocated = array_reduce($amounts, fn (BigDecimal $sum, BigDecimal $amount) => $sum->plus($amount), BigDecimal::zero());
+
+            if ($allocated->isGreaterThan($total)) {
+                $fail(__('The items add up to more than the total amount.'));
+            }
+        };
+    }
+
+    /**
+     * An unvalidated amount as an exact number, or null if it is not a plain decimal. Exponent notation is left
+     * out (the `decimal` rule of every amount rejects it too): a short string like 1e1000000000 would expand to
+     * a billion digits.
+     */
+    private function plainDecimal(mixed $value): ?BigDecimal
+    {
+        if (! is_numeric($value) || ! preg_match('/^[+-]?\d*\.?\d*$/D', (string) $value)) {
+            return null;
+        }
+
+        return BigDecimal::of((string) $value);
     }
 
     /**
@@ -340,7 +384,7 @@ class TransactionRequest extends FormRequest
         if ($this->input('config_type') === 'standard') {
             //any standard transactions have common rules for items
             $rules = array_merge($rules, [
-                'items' => 'array',
+                'items' => ['array', $this->itemsWithinTotalRule()],
                 'items.*' => 'array',
                 'items.*.amount' => [
                     'required',
@@ -394,7 +438,7 @@ class TransactionRequest extends FormRequest
                     ],
 
                     // Technical field, but required for standard transaction
-                    'remaining_payee_default_amount' => 'nullable|numeric|gte:0',
+                    'remaining_payee_default_amount' => 'nullable|numeric|gte:0|max:99999999.9999|decimal:0,4',
                     'remaining_payee_default_category_id' => ['nullable', $ownedCategoryRule],
 
                 ]);
@@ -427,7 +471,7 @@ class TransactionRequest extends FormRequest
                     ],
 
                     // Technical fields, but required for standard transaction
-                    'remaining_payee_default_amount' => 'nullable|numeric|gte:0',
+                    'remaining_payee_default_amount' => 'nullable|numeric|gte:0|max:99999999.9999|decimal:0,4',
                     'remaining_payee_default_category_id' => ['nullable', $ownedCategoryRule],
 
                 ]);
@@ -568,5 +612,17 @@ class TransactionRequest extends FormRequest
             'schedule' => $this->schedule ?? 0,
             'catch_up_schedule' => $this->catch_up_schedule ?? 0,
         ]);
+
+        // The remainder is calculated by the client, so it may have more decimals than an item can store. Round it
+        // like MoneyCast does, so that the validated amount is the recorded one.
+        $remainder = $this->input('remaining_payee_default_amount');
+        // PHP writes small floats with an exponent, which is safe to expand within the range of a float
+        $remainder = is_float($remainder) && is_finite($remainder)
+            ? BigDecimal::of((string) $remainder)
+            : $this->plainDecimal($remainder);
+
+        if ($remainder !== null) {
+            $this->merge(['remaining_payee_default_amount' => (string) $remainder->toScale(4, RoundingMode::HalfUp)]);
+        }
     }
 }

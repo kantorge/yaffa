@@ -38,7 +38,18 @@ foreach ($languages as $lang) {
         }
     }
 }
-$phpFiles = array_unique(array_map(fn ($k) => explode('.', $k)[0], array_keys($phpKeys['en'] ?? [])));
+// English texts as Laravel resolves them: its own files, overridden by lang/en
+$frameworkLang = "$root/vendor/laravel/framework/src/Illuminate/Translation/lang/en";
+if (! is_dir($frameworkLang)) {
+    fwrite(STDERR, "Laravel's language files are missing, run composer install first.\n");
+    exit(1);
+}
+$englishTexts = [];
+foreach ([...glob("$frameworkLang/*.php"), ...glob("$root/lang/en/*.php")] as $file) {
+    $name = basename($file, '.php');
+    $englishTexts[$name] = array_replace_recursive($englishTexts[$name] ?? [], include $file);
+}
+$englishPhpKeys = flatten($englishTexts);
 
 function phpLabel(string $key): string
 {
@@ -79,7 +90,7 @@ $usedJson = $usedPhp = $missing = [];
 foreach (array_keys($used) as $key) {
     if (isset($enJson[$key])) {
         $usedJson[$key] = true;
-    } elseif (in_array(explode('.', $key)[0], $phpFiles, true) && isset($phpKeys['en'][$key])) {
+    } elseif (isset($englishPhpKeys[$key])) {
         $usedPhp[$key] = true;
     } else {
         $missing[] = $key;
@@ -136,9 +147,8 @@ foreach ($languages as $lang) {
     foreach (array_diff_key($phpKeys['en'] ?? [], $phpKeys[$lang] ?? []) as $key => $_) {
         $isTouched($key) && $warnings[] = "Missing from lang/$lang/".phpLabel($key);
     }
-    foreach (array_diff_key($phpKeys[$lang] ?? [], $phpKeys['en'] ?? []) as $key => $_) {
-        in_array(explode('.', $key)[0], $phpFiles, true) && $isTouched($key)
-            && $errors[] = "In lang/$lang/".phpLabel($key).' but not in lang/en';
+    foreach (array_diff_key($phpKeys[$lang] ?? [], $englishPhpKeys) as $key => $_) {
+        $isTouched($key) && $errors[] = "In lang/$lang/".phpLabel($key).' but not in lang/en or Laravel';
     }
 }
 foreach (array_diff($jsonKeys['en'], array_keys($used)) as $key) {

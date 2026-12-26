@@ -1,10 +1,12 @@
 import en_US from '@amcharts/amcharts4/lang/en_US';
+import es_ES from '@amcharts/amcharts4/lang/es_ES';
 import fr_FR from '@amcharts/amcharts4/lang/fr_FR';
 import hu_HU from '@amcharts/amcharts4/lang/hu_HU';
 import pl_PL from '@amcharts/amcharts4/lang/pl_PL';
 
 const amChartsLocales = {
   en_US,
+  es_ES,
   fr_FR,
   hu_HU,
   pl_PL,
@@ -12,6 +14,7 @@ const amChartsLocales = {
 
 const amChartsLanguageFallbackLocales = {
   en: 'en_US',
+  es: 'es_ES',
   fr: 'fr_FR',
   hu: 'hu_HU',
   pl: 'pl_PL',

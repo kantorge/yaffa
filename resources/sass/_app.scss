@@ -26,6 +26,6 @@ $fa-font-path: '@fortawesome/fontawesome-free/webfonts';
 @import '@fortawesome/fontawesome-free/scss/brands';
 
 // Flags
-$flag-icons-included-countries: ("fr", "gb", "hu", "pl");
+$flag-icons-included-countries: ("es", "fr", "gb", "hu", "pl");
 $flag-icons-path: "flag-icons/flags";
 @import "flag-icons/sass/flag-icons.scss";

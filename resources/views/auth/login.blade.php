@@ -8,7 +8,7 @@
                     <div class="card-group d-block d-md-flex row">
                         <div class="card col-md-7 p-4 mb-0">
                             <div class="card-body">
-                                @include('template.components.flag-bar')
+                                @include('template.components.language-selector')
 
                                 <h1>
                                     {{ __('Login') }}
