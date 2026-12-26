@@ -1,5 +1,50 @@
 # Changelog
 
+## [4.10.0](https://github.com/kantorge/yaffa/compare/v4.9.0...v4.10.0) (2026-12-26)
+
+
+### 🛠️ Chores
+
+* **deps-dev:** bump postcss-selector-parser from 7.1.7 to 7.2.1 ([#635](https://github.com/kantorge/yaffa/issues/635)) ([52c2cb7](https://github.com/kantorge/yaffa/commit/52c2cb73d3d9973dedd86f428adbfb557a239f92))
+* **deps:** bump axios from 1.21.0 to 1.23.0 ([#637](https://github.com/kantorge/yaffa/issues/637)) ([77a2be6](https://github.com/kantorge/yaffa/commit/77a2be619e76534f32097589f80be48a1248483c))
+* fix Vite config and dynamic import build warnings ([#646](https://github.com/kantorge/yaffa/issues/646)) ([4dcdf2b](https://github.com/kantorge/yaffa/commit/4dcdf2bb4e08298b796578dd3fd0f7280c9c36ee))
+* replace MailHog with Mailpit in the development setup ([#648](https://github.com/kantorge/yaffa/issues/648)) ([a8ccfad](https://github.com/kantorge/yaffa/commit/a8ccfadb027d7a6ade2ad9c941bc1457bad9129d))
+
+
+### ✨ Features
+
+* add a validation card to the transaction form and reject over-allocated transactions ([#650](https://github.com/kantorge/yaffa/issues/650)) ([3bd8260](https://github.com/kantorge/yaffa/commit/3bd826097d7c1cd35a5853d53e134c4a9bfd55a1))
+* add Spanish translation and a language dropdown ([#647](https://github.com/kantorge/yaffa/issues/647)) ([c0e61e8](https://github.com/kantorge/yaffa/commit/c0e61e8c4934d6bdfd8198baec968d803c326cbf))
+* cash plan report with per-account band ([#642](https://github.com/kantorge/yaffa/issues/642)) ([c84b4a2](https://github.com/kantorge/yaffa/commit/c84b4a2f66ff7c5201653f668e28bcbe989de7a1))
+* fetch currency rates for the whole demo history on sandbox reset ([#636](https://github.com/kantorge/yaffa/issues/636)) ([1151f37](https://github.com/kantorge/yaffa/commit/1151f375d3904b56ce4f90b49446cec014220287))
+* harden and optimize Telescope for production use ([#645](https://github.com/kantorge/yaffa/issues/645)) ([85b2844](https://github.com/kantorge/yaffa/commit/85b2844c364c4983a9d3cab0af4e8724215412f5))
+* new optional theme and several UI improvements ([#643](https://github.com/kantorge/yaffa/issues/643)) ([7ba3ee8](https://github.com/kantorge/yaffa/commit/7ba3ee82a5a5c9f503bf19e01c91dc8078f91e26))
+* richer sandbox demo data, ending on the reset day ([#634](https://github.com/kantorge/yaffa/issues/634)) ([49dc2a5](https://github.com/kantorge/yaffa/commit/49dc2a59f7d5a338dd34ca95fb2cb934aa6a696d))
+* scroll the transaction lists of the report tabs ([#651](https://github.com/kantorge/yaffa/issues/651)) ([a3fa4ec](https://github.com/kantorge/yaffa/commit/a3fa4ec58c837b392dfd21c28102c94e759b0161))
+
+
+### 🐛 Bug Fixes
+
+* inject investment price command services in handle() ([#640](https://github.com/kantorge/yaffa/issues/640)) ([dad6edc](https://github.com/kantorge/yaffa/commit/dad6edc9639053c5ec03f0bbe1b70fa7f8841675))
+* left menu visibility ([4ee2b94](https://github.com/kantorge/yaffa/commit/4ee2b94adecf1b4da7e27e1480a25b741c4f16a9))
+* limit date inputs to four-digit years ([#649](https://github.com/kantorge/yaffa/issues/649)) ([ac969cd](https://github.com/kantorge/yaffa/commit/ac969cd1ed96e4274b1e89c157c8e290976c2bc7))
+* link the account page's cash flow button to the account entity ([541a0a8](https://github.com/kantorge/yaffa/commit/541a0a848caf740ec22f37e9bc5ea1c563fda09f))
+* payee widget UI ([7e0b340](https://github.com/kantorge/yaffa/commit/7e0b340bb69141dce0cdc369079f73b52e9c8f46))
+* set the JSON date format through Laravel's Date facade ([#641](https://github.com/kantorge/yaffa/issues/641)) ([d85fc81](https://github.com/kantorge/yaffa/commit/d85fc8110b025db0798789792c11f31b4d35d096))
+* take the ignored row of unique rules from the route, not the input ([#639](https://github.com/kantorge/yaffa/issues/639)) ([00601f0](https://github.com/kantorge/yaffa/commit/00601f03129de80d973f0bd2ddfd2feb70bd737a))
+* transaction table colors ([676c4a8](https://github.com/kantorge/yaffa/commit/676c4a891caf3952db7c6091c8a4b845ef1cb57a))
+* vulnerable Composer packages ([cf2f3b3](https://github.com/kantorge/yaffa/commit/cf2f3b34031abcffb24e74af8eb49bb33545646c))
+
+
+### 🚀 Performance Improvements
+
+* shrink the Docker image with a slim Debian runtime stage ([#644](https://github.com/kantorge/yaffa/issues/644)) ([f481ccb](https://github.com/kantorge/yaffa/commit/f481ccb26ee3fab814d14017d3c9709cb3ba51a2))
+
+
+### 🧪 Tests
+
+* let browser waits run longer than the global browser timeout ([#638](https://github.com/kantorge/yaffa/issues/638)) ([fac82f4](https://github.com/kantorge/yaffa/commit/fac82f4ed8b92d658b7626ac69e3fd6e7a90382e))
+
 ## [4.9.0](https://github.com/kantorge/yaffa/compare/v4.8.0...v4.9.0) (2026-12-21)
 
 
