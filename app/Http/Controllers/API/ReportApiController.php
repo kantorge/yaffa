@@ -27,6 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -422,20 +423,24 @@ class ReportApiController extends Controller
      */
     public function cashPlan(CashPlanRequest $request, CashPlanService $service): JsonResponse
     {
-        if (AccountMonthlySummary::isCalculationInProgress($request->user()->id)) {
-            return response()->json([
-                'result' => 'busy',
-                'message' => __('Account summary calculations are in progress.'),
-            ]);
-        }
+        // One snapshot for the busy check and every read (InnoDB's REPEATABLE READ), so an account
+        // edited meanwhile can't give its old amounts a new currency or band
+        return DB::transaction(function () use ($request, $service): JsonResponse {
+            if (AccountMonthlySummary::isCalculationInProgress($request->user()->id)) {
+                return response()->json([
+                    'result' => 'busy',
+                    'message' => __('Account summary calculations are in progress.'),
+                ]);
+            }
 
-        try {
-            $result = $service->run($request->user(), (int) ($request->validated('months') ?? 12), $request->validated('bias') ?? 'neutral');
-        } catch (InvalidArgumentException $e) {
-            // The user has no base currency yet.
-            abort(Response::HTTP_UNPROCESSABLE_ENTITY, $e->getMessage());
-        }
+            try {
+                $result = $service->run($request->user(), (int) ($request->validated('months') ?? 12), $request->validated('bias') ?? 'neutral');
+            } catch (InvalidArgumentException $e) {
+                // The user has no base currency yet.
+                abort(Response::HTTP_UNPROCESSABLE_ENTITY, $e->getMessage());
+            }
 
-        return response()->json($result);
+            return response()->json($result);
+        });
     }
 }

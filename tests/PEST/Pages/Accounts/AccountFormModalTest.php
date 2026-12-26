@@ -2,6 +2,9 @@
 
 use App\Models\AccountEntity;
 use App\Models\User;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+
+use function Amp\delay;
 
 /*
  * Accounts are added and edited in one modal (AccountForm.vue): from the account list, the account page
@@ -66,5 +69,35 @@ it('edits the account on its own page and shows the new name', function () {
         ->click('#accountFormModal button[type=submit]');
 
     $this->waitForTextIn($page, 'h1, .content-header, body', 'Account details for "Shown account"');
+    $page->assertNoJavaScriptErrors();
+});
+
+it('stays open while a save is pending, and asks before discarding changes otherwise', function () {
+    // Hold the save back until the dismissals have been tried
+    $release = false;
+    $this->app['events']->listen(RequestHandled::class, function (RequestHandled $event) use (&$release) {
+        while (!$release && $event->request->isMethod('PATCH')) {
+            delay(0.05);
+        }
+    });
+
+    $page = visit(route('account-entity.edit', ['account_entity' => $this->account->id]));
+    $this->waitUntil($page, ACCOUNT_MODAL_OPEN);
+
+    $dismiss = "() => coreui.Modal.getInstance(document.querySelector('#accountFormModal')).hide()";
+    $page->type('#accountFormModal-name', 'Slowly saved account')->script($dismiss);
+    $this->waitUntil($page, "document.querySelector('.swal2-cancel')");
+    $page->click('.swal2-cancel');
+    $this->waitUntil($page, "!document.querySelector('.swal2-container')");
+
+    $page->click('#accountFormModal button[type=submit]');
+    $this->waitUntil($page, "document.querySelector('#accountFormModal .btn-close').disabled");
+    $page->script($dismiss);
+    $page->assertScript(ACCOUNT_MODAL_OPEN, true)
+        ->assertScript("document.querySelector('.swal2-container') === null", true);
+
+    $release = true;
+    $this->waitUntil($page, '!' . ACCOUNT_MODAL_OPEN);
+    $this->waitForTextIn($page, '#table tbody', 'Slowly saved account');
     $page->assertNoJavaScriptErrors();
 });

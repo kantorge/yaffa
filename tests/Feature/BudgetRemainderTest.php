@@ -356,6 +356,26 @@ it('holds a lock on the bucket from the delete to the insert, so two workers nev
         ->and(Cache::lock($key, 1)->get())->toBeTrue();
 });
 
+it('keeps the previous rows when a rebuild stops between the delete and the insert', function () {
+    $budget = remainderBudget($this->user, ($this->category)(), null, 300);
+    runBudgetTask($this->user);
+    $budget->update(['amount' => 500]);
+
+    $interrupt = true;
+    DB::listen(function ($query) use (&$interrupt) {
+        if ($interrupt && str_starts_with($query->sql, 'delete from `account_monthly_summaries`')) {
+            throw new RuntimeException('interrupted');
+        }
+    });
+
+    expect(fn () => runBudgetTask($this->user))->toThrow(RuntimeException::class, 'interrupted')
+        ->and(storedBudget($this->user, null, '2026-04-01'))->toBe(-300.0);
+
+    $interrupt = false;
+    runBudgetTask($this->user);
+    expect(storedBudget($this->user, null, '2026-04-01'))->toBe(-500.0);
+});
+
 it('does not refresh the budget buckets for a transfer or without an active budget', function () {
     $account = ($this->account)();
     $category = ($this->category)();

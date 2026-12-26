@@ -23,6 +23,7 @@ use Closure;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\InteractsWithQueue;
@@ -30,6 +31,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 #[Timeout(240)]
 class CalculateAccountMonthlySummary implements ShouldQueue
@@ -122,8 +124,8 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         $this->investmentService = $investmentService;
         $this->budgetService = $budgetService;
 
-        // Every task deletes its bucket's rows, calculates, then inserts: two workers on the same
-        // bucket would both insert and double the amounts. Taken here rather than with the
+        // Every task calculates its bucket's rows, then replaces the stored ones: two workers on the same
+        // bucket could both insert, or the one with older data could finish last. Taken here rather than with the
         // WithoutOverlapping middleware, which would silently drop a dispatch_sync() run.
         Cache::lock(self::lockKey($this->user->id, $this->task, $this->accountEntity?->id), 240)
             ->block(60, fn () => $this->runTask());
@@ -168,8 +170,7 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             $this->dateTo = null;
         }
 
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'account_balance')
             ->where('data_type', 'fact')
             // Optionally, only delete data between the given dates
@@ -180,78 +181,65 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             ->when(
                 $this->dateTo,
                 fn ($query) => $query->where('date', '<=', $this->dateTo)
-            )
-            ->delete();
+            );
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getAccountBalanceFactData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getAccountBalanceFactData());
     }
 
     private function handleAccountBalanceForecast(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'account_balance')
-            ->where('data_type', 'forecast')
-            // Forecast data is always recalculated from the start date
-            ->delete();
+            ->where('data_type', 'forecast');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getAccountBalanceForecastData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getAccountBalanceForecastData());
     }
 
     private function handleInvestmentValueFact(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'investment_value')
-            ->where('data_type', 'fact')
-            // Investment fact data is always recalculated from the start date until the latest relevant month
-            ->delete();
+            ->where('data_type', 'fact');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getInvestmentValueFactData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getInvestmentValueFactData());
     }
 
     private function handleInvestmentValueForecast(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'investment_value')
-            ->where('data_type', 'forecast')
-            // Forecast data is always recalculated from the start date
-            ->delete();
+            ->where('data_type', 'forecast');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getInvestmentValueForecastData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getInvestmentValueForecastData());
     }
 
     private function handleAccountBalanceBudget(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::when(
+        $stale = AccountMonthlySummary::when(
             $this->accountEntity,
             fn ($query) => $query->where('account_entity_id', $this->accountEntity->id),
             fn ($query) => $query->whereNull('account_entity_id')
         )
             ->where('user_id', $this->user->id)
             ->where('transaction_type', 'account_balance')
-            ->where('data_type', 'budget')
-            // Budget data is always recalculated from the start date
-            ->delete();
+            ->where('data_type', 'budget');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getAccountBalanceBudgetData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getAccountBalanceBudgetData());
+    }
+
+    /**
+     * Swap a bucket's rows in one transaction, so an interrupted run keeps the previous rows. The new
+     * rows are calculated before it starts: deleting first would hold the locks for the whole
+     * calculation. Retried, as workers on neighbouring buckets can deadlock on the index gaps.
+     *
+     * @param Builder<AccountMonthlySummary> $stale
+     */
+    private function replaceRows(Builder $stale, Collection $rows): void
+    {
+        DB::transaction(function () use ($stale, $rows): void {
+            $stale->delete();
+            AccountMonthlySummary::insert($rows->toArray());
+        }, 5);
     }
 
     /**
@@ -267,9 +255,10 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         // Get the dates of the first and last transaction for this account.
         // When dateTo is set, the period is capped at that date to avoid regenerating and duplicating
         // records for months that are outside the targeted recalculation range.
-        $firstTransactionDate = $this->dateFrom ??
+        // Cloned, as startOfMonth()/endOfMonth() below would move the bounds of the rows to replace
+        $firstTransactionDate = $this->dateFrom?->clone() ??
             Carbon::parse($this->accountEntity->allTransactionDates()->min('date'));
-        $lastTransactionDate = $this->dateTo ??
+        $lastTransactionDate = $this->dateTo?->clone() ??
             Carbon::parse($this->accountEntity->allTransactionDates()->max('date'));
 
         // Loop through all months between the first and last transaction, using the first day of the month

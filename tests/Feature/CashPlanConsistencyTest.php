@@ -391,6 +391,22 @@ it('writes nothing', function () {
     expect($writes)->toBe([]);
 });
 
+it('checks for running tasks and reads the summaries and accounts in one transaction', function () {
+    buildCashPlanFixture();
+
+    $outside = DB::transactionLevel();
+    $levels = [];
+    DB::listen(function ($query) use (&$levels) {
+        if (preg_match('/from `(job_batches|account_monthly_summaries|accounts)`/', $query->sql, $match)) {
+            $levels[$match[1]][] = DB::transactionLevel();
+        }
+    });
+    $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->assertJsonStructure(['accounts']);
+
+    expect($levels)->toHaveKeys(['job_batches', 'account_monthly_summaries', 'accounts'])
+        ->and(array_unique(array_merge(...array_values($levels))))->toBe([$outside + 1]);
+});
+
 it('is busy while a summary task runs', function () {
     $user = User::factory()->create();
     Currency::factory()->for($user)->fromIsoCodes(['USD'])->create(['base' => true]);
