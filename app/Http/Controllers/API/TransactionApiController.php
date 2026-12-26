@@ -33,6 +33,7 @@ use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 #[Middleware('auth:sanctum')]
 #[Middleware('verified')]
@@ -609,57 +610,66 @@ class TransactionApiController extends Controller
     {
         $validated = $request->validated();
 
-        // Define a variable to keep track of changes
-        $attributeChanges = [];
+        // The total and its items are replaced together. An overlapping update of the same transaction waits for the
+        // lock, and the model is read again after it, so that changes are compared to what is stored by then.
+        $attributeChanges = DB::transaction(function () use ($transaction, $validated, $request): array {
+            Transaction::query()->whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
 
-        // Load all relevant relations
-        $transaction->load([
-            'transactionItems',
-            'transactionSchedule'
-        ]);
+            // Define a variable to keep track of changes
+            $attributeChanges = [];
 
-        // The form always posts ai_document_id (null when editing), but an update must never change the link
-        $transaction->fill(Arr::except($validated, 'ai_document_id'));
-        $transaction->config->fill($validated['config']);
+            // Load all relevant relations
+            $transaction->refresh()->load([
+                'config',
+                'transactionItems',
+                'transactionSchedule'
+            ]);
 
-        // Store the original values of the changed attributes
-        $changedAttributes = $transaction->getDirty();
-        foreach ($changedAttributes as $key => $value) {
-            $attributeChanges['transaction'][$key] = $transaction->getOriginal($key);
-        }
+            // The form always posts ai_document_id (null when editing), but an update must never change the link
+            $transaction->fill(Arr::except($validated, 'ai_document_id'));
+            $transaction->config->fill($validated['config']);
 
-        $changedAttributes = $transaction->config->getDirty();
-        foreach ($changedAttributes as $key => $value) {
-            $attributeChanges['config'][$key] = $transaction->config->getOriginal($key);
-        }
-
-        if ($transaction->schedule) {
-            // At this point, the schedule flag cannot be changed,
-            // so we can safely assume that the schedule exists
-            $transaction->transactionSchedule->fill($validated['schedule_config']);
-
-            // Store changes to schedule_config
-            $changedAttributes = $transaction->transactionSchedule->getDirty();
+            // Store the original values of the changed attributes
+            $changedAttributes = $transaction->getDirty();
             foreach ($changedAttributes as $key => $value) {
-                $attributeChanges['schedule_config'][$key] = $transaction->transactionSchedule->getOriginal($key);
+                $attributeChanges['transaction'][$key] = $transaction->getOriginal($key);
             }
 
-            // Ensure that the date of the transaction is not set
-            $transaction->date = null;
-        }
+            $changedAttributes = $transaction->config->getDirty();
+            foreach ($changedAttributes as $key => $value) {
+                $attributeChanges['config'][$key] = $transaction->config->getOriginal($key);
+            }
 
-        // Replace exising transaction items with new array
-        $transaction->transactionItems()->delete();
+            if ($transaction->schedule) {
+                // At this point, the schedule flag cannot be changed,
+                // so we can safely assume that the schedule exists
+                $transaction->transactionSchedule->fill($validated['schedule_config']);
 
-        $transactionItems = $this->creationService->createItems($validated, $transaction->id, $request->user());
+                // Store changes to schedule_config
+                $changedAttributes = $transaction->transactionSchedule->getDirty();
+                foreach ($changedAttributes as $key => $value) {
+                    $attributeChanges['schedule_config'][$key] = $transaction->transactionSchedule->getOriginal($key);
+                }
 
-        $transaction->transactionItems()->saveMany($transactionItems);
-        // Transaction items are not stored as changes, as they are not triggering updates to monthly summaries
+                // Ensure that the date of the transaction is not set
+                $transaction->date = null;
+            }
 
-        // Save entire transaction
-        $transaction->push();
+            // Replace exising transaction items with new array
+            $transaction->transactionItems()->delete();
 
-        $this->mergeService->mergeIfEnabled($transaction);
+            $transactionItems = $this->creationService->createItems($validated, $transaction->id, $request->user());
+
+            $transaction->transactionItems()->saveMany($transactionItems);
+            // Transaction items are not stored as changes, as they are not triggering updates to monthly summaries
+
+            // Save entire transaction
+            $transaction->push();
+
+            $this->mergeService->mergeIfEnabled($transaction);
+
+            return $attributeChanges;
+        });
 
         // Generate an event for the updated transaction
         event(new TransactionUpdated($transaction, $attributeChanges));
