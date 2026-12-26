@@ -10,6 +10,8 @@ use App\Models\AccountEntity;
 use App\Models\Investment;
 use App\Models\TransactionSchedule;
 use App\Rules\IsFalsy;
+use Brick\Math\BigDecimal;
+use Brick\Math\Exception\MathException;
 use Closure;
 use Exception;
 use Illuminate\Support\Carbon;
@@ -108,6 +110,37 @@ class TransactionRequest extends FormRequest
                 // A malformed rule (e.g. an invalid frequency/by_day combination, or a
                 // non-numeric days_before_month_end) is already surfaced by the other rules on
                 // those fields - don't pile on.
+            }
+        };
+    }
+
+    /**
+     * The items of a withdrawal or deposit, together with the remainder recorded for the payee's default
+     * category, cannot add up to more than the transaction amount. Less is allowed: the rest is not allocated.
+     */
+    private function itemsWithinTotalRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! is_array($value) || ! in_array($this->input('transaction_type'), ['withdrawal', 'deposit'], true)) {
+                return;
+            }
+
+            $amounts = [...array_map(fn ($item) => data_get($item, 'amount'), $value), $this->input('remaining_payee_default_amount') ?? 0];
+            $total = $this->input('config.amount_from');
+
+            // A missing or malformed amount is reported by the rules of its own field
+            if (! array_all([$total, ...$amounts], fn ($amount) => is_numeric($amount))) {
+                return;
+            }
+
+            try {
+                $allocated = array_reduce($amounts, fn (BigDecimal $sum, $amount) => $sum->plus((string) $amount), BigDecimal::zero());
+
+                if ($allocated->isGreaterThan((string) $total)) {
+                    $fail(__('The items add up to more than the total amount.'));
+                }
+            } catch (MathException) {
+                // Numeric for PHP, but not for brick/math: also left to the rules of the field
             }
         };
     }
@@ -340,7 +373,7 @@ class TransactionRequest extends FormRequest
         if ($this->input('config_type') === 'standard') {
             //any standard transactions have common rules for items
             $rules = array_merge($rules, [
-                'items' => 'array',
+                'items' => ['array', $this->itemsWithinTotalRule()],
                 'items.*' => 'array',
                 'items.*.amount' => [
                     'required',

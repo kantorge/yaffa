@@ -98,6 +98,7 @@ Frequently used categories for the selected payee are suggested for quick reuse.
 - Each item must have a positive amount and a category.
 - Items are primarily part of standard cashflow behavior rather than investment behavior.
 - The sum of the items represents how the transaction amount is allocated conceptually.
+- The items (including the remainder recorded for the payee's default category) cannot add up to more than the transaction amount: `TransactionRequest` rejects it for withdrawals and deposits, on create and update. Less is allowed, and is shown as not allocated.
 - If a payee has a default category, unassigned remaining amount can be automatically captured under that fallback category.
 - The user can explicitly assign the remaining unallocated amount to an item through a UI shortcut.
 - Historical category usage for a payee can be reused to propose a split automatically, including proportional allocation based on past share.

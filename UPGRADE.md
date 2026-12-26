@@ -28,6 +28,20 @@ If you enabled the optional MailHog service in your own copy of `docker/docker-c
 
 If Telescope is enabled, it now records log messages of level `error` and above (change it with `TELESCOPE_LOG_LEVEL`). Outside of the `local` environment the batch, cache, client request, command, dump, gate, mail, model, notification, redis and view watchers are off by default, so monitoring a tag no longer shows these entry types. Set the matching `TELESCOPE_*_WATCHER=true` variable to turn one back on. Entries older than 7 days are now pruned even if Telescope is disabled, as long as the scheduler is running (with `RUNS_SCHEDULER=TRUE`).
 
+### Transaction items can't exceed the transaction amount
+
+Saving a withdrawal or deposit is now refused if its items add up to more than its amount, both on the form and through the API (`422`, error key `items`). No migration or action is needed, and existing data is not changed, but such a transaction must be corrected the next time it is edited. To find them, run this query:
+
+```sql
+SELECT t.id, t.date, d.amount_from, SUM(i.amount) AS allocated
+FROM transactions t
+JOIN transaction_details_standard d ON d.id = t.config_id AND t.config_type = 'standard'
+JOIN transaction_items i ON i.transaction_id = t.id
+WHERE t.transaction_type IN ('withdrawal', 'deposit')
+GROUP BY t.id, t.date, d.amount_from
+HAVING allocated > d.amount_from;
+```
+
 ### Categories: one level of nesting is now enforced
 
 YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.
