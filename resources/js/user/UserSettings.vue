@@ -81,6 +81,7 @@
               v-model="startDateInput"
               aria-describedby="start_date-help"
               type="date"
+              max="9999-12-31"
               class="form-control"
               required
             />
@@ -100,6 +101,7 @@
               v-model="endDateInput"
               aria-describedby="end_date-help"
               type="date"
+              max="9999-12-31"
               class="form-control"
               required
             />

@@ -264,6 +264,7 @@
                   id="apiTokenExpiresAt"
                   v-model="form.expires_at"
                   type="date"
+                  max="9999-12-31"
                   class="form-control"
                   :class="{ 'is-invalid': errors.expires_at }"
                   :min="minExpiryDate"

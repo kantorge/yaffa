@@ -24,7 +24,7 @@
             v-model="dateFromBinding"
             type="date"
             class="form-control"
-            :max="dateTo"
+            :max="dateTo || '9999-12-31'"
           />
         </div>
         <div class="col-6">
@@ -33,6 +33,7 @@
             :id="componentId + '_to'"
             v-model="dateToBinding"
             type="date"
+            max="9999-12-31"
             class="form-control"
             :min="dateFrom"
           />

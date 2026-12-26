@@ -284,6 +284,7 @@
                 :id="'schedule_start_' + $.vnode.key"
                 v-model="startDateInput"
                 type="date"
+                max="9999-12-31"
                 class="form-control"
                 :disabled="!allowCustomizationData"
                 required
@@ -331,6 +332,7 @@
                   :id="'schedule_next_' + $.vnode.key"
                   v-model="nextDateInput"
                   type="date"
+                  max="9999-12-31"
                   class="form-control"
                   :disabled="!allowCustomizationData"
                 />
@@ -398,6 +400,7 @@
                   :id="'schedule_end_' + $.vnode.key"
                   v-model="endDateInput"
                   type="date"
+                  max="9999-12-31"
                   class="form-control"
                   :disabled="!allowCustomizationData"
                 />

@@ -137,6 +137,7 @@
                     id="investment-date"
                     v-model="dateInput"
                     type="date"
+                    max="9999-12-31"
                     class="form-control"
                     :disabled="form.schedule"
                   />
