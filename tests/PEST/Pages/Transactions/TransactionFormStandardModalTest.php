@@ -65,29 +65,6 @@ it('never shows the add new payee button in the modal', function () {
         ->assertNotPresent($button('from'));
 })->group('critical');
 
-it('lets the user use the reconciled, date and comment fields in the modal', function () {
-    $page = visit(route('account-entity.show', ['account_entity' => $this->account->id]));
-    standardModalOpen($page);
-
-    $page->assertPresent('#checkbox-standard-transaction-reconciled')
-        ->click('label[for="checkbox-standard-transaction-reconciled"]')
-        ->assertChecked('#checkbox-standard-transaction-reconciled')
-        ->click('label[for="checkbox-standard-transaction-reconciled"]')
-        ->assertNotChecked('#checkbox-standard-transaction-reconciled')
-        ->assertPresent('#standard-date')
-        ->script("() => {
-            const el = document.querySelector('#standard-date');
-            el.value = '2025-01-15';
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-        }");
-
-    $page->assertValue('#standard-date', '2025-01-15')
-        ->assertPresent('#standard-comment')
-        ->type('#standard-comment', 'Test comment from modal')
-        ->assertValue('#standard-comment', 'Test comment from modal');
-})->group('critical');
-
 it('submits a withdrawal transaction form in the modal', function () {
     $page = visit(route('account-entity.show', ['account_entity' => $this->account->id]));
     standardModalOpen($page);

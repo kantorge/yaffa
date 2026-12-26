@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RegisterTest extends TestCase
@@ -196,217 +197,48 @@ class RegisterTest extends TestCase
         Notification::assertSentTo($user, \Illuminate\Auth\Notifications\VerifyEmail::class);
     }
 
-    public function test_user_cannot_register_without_name(): void
+    #[DataProvider('invalidRegistrationData')]
+    public function test_user_cannot_register_with_invalid_data(array $overrides, string $errorField): void
     {
         /** @var User $userData */
         $userData = User::factory()->make();
-        $password = 'notasecret';
+        $payload = [
+            'name' => $userData->name,
+            'email' => $userData->email,
+            'password' => 'notasecret',
+            'password_confirmation' => 'notasecret',
+            'language' => $userData->language,
+            'locale' => $userData->locale,
+            'tos' => 'yes',
+            'default_data' => 'default',
+            'base_currency' => CurrencyData::getRandomIsoCode(),
+            ...$overrides,
+        ];
 
         $response = $this
             ->from($this->registerGetRoute())
-            ->post($this->registerPostRoute(), [
-                'name' => '',
-                'email' => $userData->email,
-                'password' => $password,
-                'password_confirmation' => $password,
-                'language' => $userData->language,
-                'locale' => $userData->locale,
-                'tos' => 'yes',
-                'default_data' => 'default',
-                'base_currency' => CurrencyData::getRandomIsoCode(),
-            ]);
+            ->post($this->registerPostRoute(), $payload);
 
-        $users = User::where('email', $userData->email)->get();
-
-        $this->assertCount(0, $users);
+        $this->assertDatabaseCount('users', 0);
         $response->assertRedirect($this->registerGetRoute());
-        $response->assertSessionHasErrors('name');
-        $this->assertTrue(session()->hasOldInput('email'));
+        $response->assertSessionHasErrors($errorField);
+        // The other fields are refilled, the password never is
+        foreach (array_diff(['name', 'email'], [$errorField]) as $field) {
+            $this->assertTrue(session()->hasOldInput($field));
+        }
         $this->assertFalse(session()->hasOldInput('password'));
         $this->assertGuest();
     }
 
-    public function test_user_cannot_register_without_email(): void
+    public static function invalidRegistrationData(): array
     {
-        /** @var User $userData */
-        $userData = User::factory()->make();
-        $password = 'notasecret';
-
-        $response = $this
-            ->from($this->registerGetRoute())
-            ->post($this->registerPostRoute(), [
-                'name' => $userData->name,
-                'email' => '',
-                'password' => $password,
-                'password_confirmation' => $password,
-                'language' => $userData->language,
-                'locale' => $userData->locale,
-                'tos' => 'yes',
-                'default_data' => 'default',
-                'base_currency' => CurrencyData::getRandomIsoCode(),
-            ]);
-
-        $users = User::where('email', $userData->email)->get();
-
-        $this->assertCount(0, $users);
-        $response->assertRedirect($this->registerGetRoute());
-        $response->assertSessionHasErrors('email');
-        $this->assertTrue(session()->hasOldInput('name'));
-        $this->assertFalse(session()->hasOldInput('password'));
-        $this->assertGuest();
-    }
-
-    public function test_user_cannot_register_with_invalid_email(): void
-    {
-        /** @var User $userData */
-        $userData = User::factory()->make();
-        $password = 'notasecret';
-
-        $response = $this
-            ->from($this->registerGetRoute())
-            ->post($this->registerPostRoute(), [
-                'name' => $userData->name,
-                'email' => 'invalid-email',
-                'password' => $password,
-                'password_confirmation' => $password,
-                'language' => $userData->language,
-                'locale' => $userData->locale,
-                'tos' => 'yes',
-                'default_data' => 'default',
-                'base_currency' => CurrencyData::getRandomIsoCode(),
-            ]);
-
-        $users = User::where('email', $userData->email)->get();
-
-        $this->assertCount(0, $users);
-        $response->assertRedirect($this->registerGetRoute());
-        $response->assertSessionHasErrors('email');
-        $this->assertTrue(session()->hasOldInput('name'));
-        $this->assertFalse(session()->hasOldInput('password'));
-        $this->assertGuest();
-    }
-
-    public function test_user_cannot_register_without_password(): void
-    {
-        /** @var User $userData */
-        $userData = User::factory()->make();
-
-        $response = $this
-            ->from($this->registerGetRoute())
-            ->post($this->registerPostRoute(), [
-                'name' => $userData->name,
-                'email' => $userData->email,
-                'password' => '',
-                'password_confirmation' => '',
-                'language' => $userData->language,
-                'locale' => $userData->locale,
-                'tos' => 'yes',
-                'default_data' => 'default',
-                'base_currency' => CurrencyData::getRandomIsoCode(),
-            ]);
-
-        $users = User::where('email', $userData->email)->get();
-
-        $this->assertCount(0, $users);
-        $response->assertRedirect($this->registerGetRoute());
-        $response->assertSessionHasErrors('password');
-        $this->assertTrue(session()->hasOldInput('name'));
-        $this->assertTrue(session()->hasOldInput('email'));
-        $this->assertFalse(session()->hasOldInput('password'));
-        $this->assertGuest();
-    }
-
-    public function test_user_cannot_register_without_password_confirmation(): void
-    {
-        /** @var User $userData */
-        $userData = User::factory()->make();
-        $password = 'notasecret';
-
-        $response = $this
-            ->from($this->registerGetRoute())
-            ->post($this->registerPostRoute(), [
-                'name' => $userData->name,
-                'email' => $userData->email,
-                'password' => $password,
-                'password_confirmation' => '',
-                'language' => $userData->language,
-                'locale' => $userData->locale,
-                'tos' => 'yes',
-                'default_data' => 'default',
-                'base_currency' => CurrencyData::getRandomIsoCode(),
-            ]);
-
-        $users = User::where('email', $userData->email)->get();
-
-        $this->assertCount(0, $users);
-        $response->assertRedirect($this->registerGetRoute());
-        $response->assertSessionHasErrors('password');
-        $this->assertTrue(session()->hasOldInput('name'));
-        $this->assertTrue(session()->hasOldInput('email'));
-        $this->assertFalse(session()->hasOldInput('password'));
-        $this->assertGuest();
-    }
-
-    public function test_user_cannot_register_with_passwords_not_matching(): void
-    {
-        /** @var User $userData */
-        $userData = User::factory()->make();
-        $password = 'notasecret';
-
-        $response = $this
-            ->from($this->registerGetRoute())
-            ->post($this->registerPostRoute(), [
-                'name' => $userData->name,
-                'email' => $userData->email,
-                'password' => $password,
-                'password_confirmation' => 'not' . $password, // Does not match
-                'language' => $userData->language,
-                'locale' => $userData->locale,
-                'tos' => 'yes',
-                'default_data' => 'default',
-                'base_currency' => CurrencyData::getRandomIsoCode(),
-            ]);
-
-        $users = User::where('email', $userData->email)->get();
-
-        $this->assertCount(0, $users);
-        $response->assertRedirect($this->registerGetRoute());
-        $response->assertSessionHasErrors('password');
-        $this->assertTrue(session()->hasOldInput('name'));
-        $this->assertTrue(session()->hasOldInput('email'));
-        $this->assertFalse(session()->hasOldInput('password'));
-        $this->assertGuest();
-    }
-
-    public function test_user_cannot_register_without_accepting_terms(): void
-    {
-        /** @var User $userData */
-        $userData = User::factory()->make();
-        $password = 'notasecret';
-
-        $response = $this
-            ->from($this->registerGetRoute())
-            ->post($this->registerPostRoute(), [
-                'name' => $userData->name,
-                'email' => $userData->email,
-                'password' => $password,
-                'password_confirmation' => $password,
-                'language' => $userData->language,
-                'locale' => $userData->locale,
-                'tos' => '',  // Terms of Service not accepted
-                'default_data' => 'default',
-                'base_currency' => CurrencyData::getRandomIsoCode(),
-            ]);
-
-        $users = User::where('email', $userData->email)->get();
-
-        $this->assertCount(0, $users);
-        $response->assertRedirect($this->registerGetRoute());
-        $response->assertSessionHasErrors('tos');
-        $this->assertTrue(session()->hasOldInput('name'));
-        $this->assertTrue(session()->hasOldInput('email'));
-        $this->assertFalse(session()->hasOldInput('password'));
-        $this->assertFalse(session()->hasOldInput('tos'));
-        $this->assertGuest();
+        return [
+            'missing name' => [['name' => ''], 'name'],
+            'missing email' => [['email' => ''], 'email'],
+            'invalid email' => [['email' => 'invalid-email'], 'email'],
+            'missing password' => [['password' => '', 'password_confirmation' => ''], 'password'],
+            'passwords not matching' => [['password_confirmation' => 'different'], 'password'],
+            'terms not accepted' => [['tos' => ''], 'tos'],
+        ];
     }
 }

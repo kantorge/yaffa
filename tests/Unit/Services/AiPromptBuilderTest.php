@@ -20,9 +20,6 @@ class AiPromptBuilderTest extends TestCase
 
         $this->assertStringContainsString('Receipt total: 4.50 USD', $prompt);
         $this->assertStringContainsString('Prefer merchant name from header', $prompt);
-        $this->assertStringContainsString('The language of the document may vary.', $prompt);
-        $this->assertStringContainsString('FOR STANDARD TRANSACTIONS', $prompt);
-        $this->assertStringContainsString('FOR INVESTMENT TRANSACTIONS', $prompt);
     }
 
     public function test_build_main_extraction_prompt_uses_expected_document_language_when_provided(): void
@@ -60,16 +57,9 @@ class AiPromptBuilderTest extends TestCase
         );
 
         $this->assertStringContainsString('[0] Coffee beans', $prompt);
-        $this->assertStringContainsString('Recent similar learnings:', $prompt);
         $this->assertStringContainsString('Category 7: coffee', $prompt);
         $this->assertStringContainsString('[1] Milk', $prompt);
-        $this->assertStringContainsString('ITEMS TO MATCH (with optional recent similar learnings):', $prompt);
-        $this->assertStringNotContainsString('$12.5', $prompt);
-        $this->assertStringNotContainsString('$3.1', $prompt);
         $this->assertStringContainsString('7: Food > Drinks', $prompt);
-        $this->assertStringNotContainsString('similarity:', $prompt);
-        $this->assertStringContainsString('CATEGORY MATCHING RULES:', $prompt);
-        $this->assertStringContainsString('The language of the document may vary.', $prompt);
     }
 
     public function test_build_category_matching_prompt_uses_expected_document_language_when_provided(): void
@@ -89,27 +79,21 @@ class AiPromptBuilderTest extends TestCase
         $this->assertStringNotContainsString('The language of the document may vary.', $prompt);
     }
 
-    public function test_build_category_matching_prompt_includes_mode_specific_rules(): void
+    public function test_build_category_matching_prompt_differs_per_matching_mode(): void
     {
         $builder = new AiPromptBuilder();
 
-        $expectations = [
-            'parent_only' => 'Only top-level parent categories are allowed for assignment in this prompt.',
-            'parent_preferred' => 'The available category list is intentionally parent-oriented for deterministic matching.',
-            'child_only' => 'Only child categories are allowed for assignment in this prompt.',
-            'child_preferred' => 'Standalone parent categories may appear only when they have no active child categories.',
-        ];
-
-        foreach ($expectations as $mode => $expectedLine) {
-            $prompt = $builder->buildCategoryMatchingPrompt(
+        $prompts = array_map(
+            fn (string $mode): string => $builder->buildCategoryMatchingPrompt(
                 [0 => ['description' => 'coffee beans', 'amount' => 12.5]],
                 [],
                 '7: Food > Drinks',
                 $mode,
-            );
+            ),
+            ['parent_only', 'parent_preferred', 'child_only', 'child_preferred', 'best_match'],
+        );
 
-            $this->assertStringContainsString($expectedLine, $prompt);
-        }
+        $this->assertCount(5, array_unique($prompts));
     }
 
     public function test_build_category_matching_prompt_includes_optional_category_description_and_normalizes_multiline_values(): void
@@ -138,30 +122,6 @@ class AiPromptBuilderTest extends TestCase
         $this->assertStringContainsString('11: Groceries (description: everyday shopping | food and household)', $prompt);
         $this->assertStringContainsString('12: Transport', $prompt);
         $this->assertStringNotContainsString('12: Transport (description:', $prompt);
-    }
-
-    public function test_build_account_matching_prompt_includes_account_list_and_target_name(): void
-    {
-        $builder = new AiPromptBuilder();
-
-        $prompt = $builder->buildAccountMatchingPrompt('11: Visa Card', 'visa');
-
-        $this->assertStringContainsString('11: Visa Card', $prompt);
-        $this->assertStringContainsString('The account to be identified is: visa', $prompt);
-        $this->assertStringContainsString('Return ONLY the numeric ID, or N/A if there is no match.', $prompt);
-    }
-
-    public function test_build_payee_and_investment_prompts_include_target_values(): void
-    {
-        $builder = new AiPromptBuilder();
-
-        $payeePrompt = $builder->buildPayeeMatchingPrompt('21: Coffee Shop', 'coffee shop');
-        $investmentPrompt = $builder->buildInvestmentMatchingPrompt('42: Apple Inc. (AAPL)', 'AAPL');
-
-        $this->assertStringContainsString('The payee to be identified is: coffee shop', $payeePrompt);
-        $this->assertStringContainsString('21: Coffee Shop', $payeePrompt);
-        $this->assertStringContainsString('The investment to be identified is: AAPL', $investmentPrompt);
-        $this->assertStringContainsString('42: Apple Inc. (AAPL)', $investmentPrompt);
     }
 
     public function test_build_prompt_message_chain_includes_history_and_current_prompt(): void

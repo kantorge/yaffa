@@ -43,39 +43,6 @@ class TagApiControllerTest extends TestCase
         $this->assertTrue($tag->fresh()->active);
     }
 
-    public function test_it_does_not_update_a_tag_for_an_unauthenticated_user(): void
-    {
-        /** @var User $user */
-        $user = User::factory()->create();
-
-        /** @var Tag $tag */
-        $tag = Tag::factory()
-            ->for($user)
-            ->create([
-                'active' => false,
-            ]);
-
-        $response = $this->patchJson(
-            route('api.v1.tags.patch-active', [
-                'tag' => $tag->id,
-            ]),
-            ['active' => true],
-            [
-                'Accept' => 'application/json'
-            ]
-        );
-
-        $this->assertThat(
-            $response->status(),
-            $this->logicalOr(
-                $this->equalTo(Response::HTTP_UNAUTHORIZED),
-                $this->equalTo(Response::HTTP_FORBIDDEN)
-            )
-        );
-
-        $this->assertFalse($tag->fresh()->active);
-    }
-
     public function test_it_throws_an_authorization_exception_if_user_is_not_the_owner_of_a_tag(): void
     {
         /** @var User $user */

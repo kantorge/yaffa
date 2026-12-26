@@ -48,13 +48,6 @@ function createBudgetOwnedAccount(User $user): AccountEntity
     return AccountEntity::factory()->for($user)->for($account, 'config')->create();
 }
 
-it('rejects guests', function () {
-    auth()->forgetGuards(); // undo beforeEach's actingAs
-
-    $this->getJson(route('api.v1.budgets.index'))->assertUnauthorized();
-    $this->postJson(route('api.v1.budgets.store'), [])->assertUnauthorized();
-});
-
 // ===== CREATE =====
 
 it('creates an account-agnostic budget', function () {

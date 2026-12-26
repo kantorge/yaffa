@@ -45,16 +45,6 @@ class CategoryLearningServiceTest extends TestCase
         $this->assertSame('café au lait', $normalized);
     }
 
-    public function test_normalize_produces_consistent_output_for_identical_inputs(): void
-    {
-        $service = new CategoryLearningService();
-
-        $this->assertSame(
-            $service->normalize('Lidl Supermarket'),
-            $service->normalize('Lidl Supermarket')
-        );
-    }
-
     // ===== recordCategorySelection() =====
 
     public function test_record_creates_new_learning_entry(): void

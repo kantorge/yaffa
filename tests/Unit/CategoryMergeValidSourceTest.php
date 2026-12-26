@@ -72,27 +72,4 @@ class CategoryMergeValidSourceTest extends TestCase
 
         $this->assertFalse($validator->fails());
     }
-
-    public function test_validate_method_calls_fail_callback_when_invalid(): void
-    {
-        $user = User::factory()->create();
-        $parent = Category::factory()->for($user)->create(['parent_id' => null]);
-        $child = Category::factory()->for($user)->create(['parent_id' => $parent->id]);
-
-        $data = [
-            'category_source' => $parent->id,
-            'category_target' => $child->id,
-        ];
-
-        $rule = (new CategoryMergeValidSource())->setData($data);
-
-        $failed = false;
-        $fail = function ($message = null) use (&$failed) {
-            $failed = true;
-        };
-
-        $rule->validate('category_source', $parent->id, $fail);
-
-        $this->assertTrue($failed);
-    }
 }

@@ -75,6 +75,23 @@ class RecordScheduledTransactionsCommandTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_does_not_dispatch_job_for_schedule_without_next_date(): void
+    {
+        Queue::fake();
+
+        Transaction::factory()
+            ->withdrawal_schedule($this->user)
+            ->hasTransactionSchedule([
+                'next_date' => null,
+                'automatic_recording' => true,
+            ])
+            ->create(['user_id' => $this->user->id]);
+
+        $this->artisan(RecordScheduledTransactions::class)->assertSuccessful();
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_does_not_dispatch_job_when_automatic_recording_is_disabled(): void
     {
         Queue::fake();

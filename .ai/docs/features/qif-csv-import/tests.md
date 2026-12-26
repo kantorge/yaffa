@@ -83,13 +83,13 @@ Status is only ever **existing** when a test in the repo asserts it today. A rul
 - `matching_rules`/`actions` rejected on create and update → `ImportApiParseTest::test_profile_create_and_update_reject_forbidden_executable_keys`
 - Multi-character delimiter rejected on create and update → `::test_profile_store_rejects_multi_char_delimiter`, `::test_profile_update_rejects_multi_char_delimiter`
 - `accounts` eager-load scoped to caller → `ImportAuthorizationTest::test_index_includes_accounts_for_current_user`
-- Unauthenticated CRUD requests denied → `::test_unauthorized_requests_to_import_profile_routes_are_denied`
+- Unauthenticated CRUD requests denied → `tests/Feature/API/V1/ApiRouteAuthTest.php` (every `api/v1` route)
 
 **Account preferred-profile FK**
 - Own/system allow, foreign deny → `ImportAuthorizationTest::test_user_can_update_account_preferred_profile_only_with_accessible_profile`
 
 **AI suggestion**
-- Unauthenticated → 401 → `ImportProfileSuggestTest::test_unauthenticated_request_is_rejected`
+- Unauthenticated → 401 → `tests/Feature/API/V1/ApiRouteAuthTest.php` (every `api/v1` route)
 - No provider config → 422 → `::test_returns_422_when_no_ai_provider_is_configured`
 - Happy path shape → `::test_returns_suggestion_for_authenticated_user_with_ai_provider`
 - File content actually forwarded to the service → `::test_service_is_called_with_csv_content_from_uploaded_file`

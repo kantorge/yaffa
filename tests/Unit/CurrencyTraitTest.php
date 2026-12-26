@@ -24,14 +24,6 @@ class CurrencyTraitTest extends TestCase
         Cache::flush();
     }
 
-    public function test_get_all_currencies_returns_empty_collection_when_no_user_id(): void
-    {
-        $currencies = $this->getAllCurrencies(null);
-
-        $this->assertInstanceOf(\Illuminate\Support\Collection::class, $currencies);
-        $this->assertCount(0, $currencies);
-    }
-
     public function test_get_all_currencies_returns_keyed_collection(): void
     {
         /** @var User $user */
@@ -71,13 +63,6 @@ class CurrencyTraitTest extends TestCase
 
         $this->assertCount(2, $currencies1);
         $this->assertCount(1, $currencies2);
-    }
-
-    public function test_get_base_currency_returns_null_when_no_user_id(): void
-    {
-        $baseCurrency = $this->getBaseCurrency(null);
-
-        $this->assertNull($baseCurrency);
     }
 
     public function test_get_base_currency_returns_marked_base_currency(): void

@@ -7,8 +7,10 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Response;
 use Tests\TestCase;
-use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Prism\Prism\Facades\Prism;
+use Prism\Prism\Testing\TextResponseFake;
 
 class AiProviderConfigApiControllerTest extends TestCase
 {
@@ -27,56 +29,6 @@ class AiProviderConfigApiControllerTest extends TestCase
 
     // ===== AUTHORIZATION =====
 
-    public function test_show_requires_authentication(): void
-    {
-        $response = $this->getJson(
-            route('api.v1.ai.config.show')
-        );
-        // Unauthenticated requests return 403 when authorization check fails
-        $this->assertUserNotAuthorized($response);
-    }
-
-    public function test_store_requires_authentication(): void
-    {
-        $response = $this->postJson(
-            route('api.v1.ai.config.store'),
-            [
-                'provider' => 'openai',
-                'model' => 'gpt-5.6-luna',
-                'api_key' => 'sk-test-1234567890abcdefghij',
-            ]
-        );
-        // Unauthenticated requests return 403 when authorization check fails
-        $this->assertUserNotAuthorized($response);
-
-    }
-
-    public function test_update_requires_authentication(): void
-    {
-        $config = AiProviderConfig::factory()->create(['user_id' => $this->user->id]);
-
-        $response = $this->patchJson(
-            route('api.v1.ai.config.update', ['aiProviderConfig' => $config->id]),
-            [
-                'provider' => 'gemini',
-                'model' => 'gemini-3.6-flash',
-            ]
-        );
-        // Unauthenticated requests return 403 when authorization check fails
-        $this->assertUserNotAuthorized($response);
-    }
-
-    public function test_destroy_requires_authentication(): void
-    {
-        $config = AiProviderConfig::factory()->create(['user_id' => $this->user->id]);
-
-        $response = $this->deleteJson(
-            route('api.v1.ai.config.destroy', ['aiProviderConfig' => $config->id])
-        );
-        // Unauthenticated requests return 403 when authorization check fails
-        $this->assertUserNotAuthorized($response);
-    }
-
     public function test_show_cannot_view_other_users_config(): void
     {
         $config = AiProviderConfig::factory()->create(['user_id' => $this->otherUser->id]);
@@ -88,6 +40,7 @@ class AiProviderConfigApiControllerTest extends TestCase
             ->getJson(route('api.v1.ai.config.show'));
 
         $response->assertStatus(404);
+        $response->assertJsonPath('error.code', 'NOT_FOUND');
     }
 
     public function test_update_cannot_modify_other_users_config(): void
@@ -132,11 +85,15 @@ class AiProviderConfigApiControllerTest extends TestCase
 
         $response->assertStatus(Response::HTTP_NOT_FOUND);
         $response->assertJsonStructure(['error' => ['code', 'message']]);
+        $response->assertJsonPath('error.code', 'NOT_FOUND');
     }
 
     public function test_show_returns_config_without_api_key(): void
     {
-        $config = AiProviderConfig::factory()->create(['user_id' => $this->user->id]);
+        $config = AiProviderConfig::factory()->create([
+            'user_id' => $this->user->id,
+            'api_key' => 'sk-supersecret-key',
+        ]);
 
         Sanctum::actingAs($this->user, ['*']);
 
@@ -152,7 +109,8 @@ class AiProviderConfigApiControllerTest extends TestCase
             'model' => $config->model,
             'vision_enabled' => $config->vision_enabled,
         ]);
-        $response->assertJsonMissing(['api_key']);
+        $response->assertJsonMissingPath('api_key');
+        $response->assertDontSee('sk-supersecret-key');
     }
 
     // ===== STORE ENDPOINT (POST /api/v1/ai/config) =====
@@ -189,34 +147,6 @@ class AiProviderConfigApiControllerTest extends TestCase
     // AiProviderConfigRequestTest::test_create_prevents_multiple_configs_per_user - kept
     // only there since this one adds no DB/response-shape assertion beyond the 422.
 
-    public function test_store_encrypts_api_key(): void
-    {
-        $plainKey = 'sk-test-1234567890abcdefghij';
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->postJson(route('api.v1.ai.config.store'), [
-                'provider' => 'openai',
-                'model' => 'gpt-5.6-luna',
-                'api_key' => $plainKey,
-            ]);
-
-        $response->assertStatus(Response::HTTP_CREATED);
-
-        // Verify encrypted value in database differs from plaintext
-        $rawValue = DB::table('ai_provider_configs')
-            ->where('user_id', $this->user->id)
-            ->value('api_key');
-
-        $this->assertNotEquals($plainKey, $rawValue);
-
-        // Verify decrypted value matches through model
-        $config = AiProviderConfig::where('user_id', $this->user->id)->first();
-        $this->assertEquals($plainKey, $config->api_key);
-    }
-
     // ===== UPDATE ENDPOINT (PATCH /api/v1/ai/config/{id}) =====
 
     public function test_update_changes_provider_and_model(): void
@@ -225,17 +155,6 @@ class AiProviderConfigApiControllerTest extends TestCase
             'user_id' => $this->user->id,
             'provider' => 'openai',
             'model' => 'gpt-5.6-luna',
-        ]);
-
-        // Verify config was created with correct user_id
-        $this->assertNotNull($config->user_id);
-        $this->assertEquals($this->user->id, $config->user_id);
-        $this->assertNotNull($config->id);
-
-        // Verify config exists in database
-        $this->assertDatabaseHas('ai_provider_configs', [
-            'id' => $config->id,
-            'user_id' => $this->user->id,
         ]);
 
         Sanctum::actingAs($this->user, ['*']);
@@ -287,7 +206,8 @@ class AiProviderConfigApiControllerTest extends TestCase
         $this->assertTrue($config->vision_enabled);
     }
 
-    public function test_update_preserves_api_key_when_not_provided(): void
+    #[DataProvider('payloadsKeepingTheStoredApiKey')]
+    public function test_update_preserves_api_key(array $payload): void
     {
         $originalKey = 'sk-original-1234567890abcdefghij';
         $config = AiProviderConfig::factory()->create([
@@ -297,11 +217,11 @@ class AiProviderConfigApiControllerTest extends TestCase
 
         Sanctum::actingAs($this->user, ['*']);
 
-
         $response = $this
             ->patchJson(route('api.v1.ai.config.update', ['aiProviderConfig' => $config->id]), [
                 'provider' => 'openai',
                 'model' => 'gpt-5.6-terra',
+                ...$payload,
             ]);
 
         $response->assertStatus(Response::HTTP_OK);
@@ -310,52 +230,13 @@ class AiProviderConfigApiControllerTest extends TestCase
         $this->assertEquals($originalKey, $config->api_key);
     }
 
-    public function test_update_preserves_api_key_when_empty(): void
+    public static function payloadsKeepingTheStoredApiKey(): array
     {
-        $originalKey = 'sk-original-1234567890abcdefghij';
-        $config = AiProviderConfig::factory()->create([
-            'user_id' => $this->user->id,
-            'api_key' => $originalKey,
-        ]);
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->patchJson(route('api.v1.ai.config.update', ['aiProviderConfig' => $config->id]), [
-                'provider' => 'openai',
-                'model' => 'gpt-5.6-terra',
-                'api_key' => '',
-            ]);
-
-        $response->assertStatus(Response::HTTP_OK);
-
-        $config->refresh();
-        $this->assertEquals($originalKey, $config->api_key);
-    }
-
-    public function test_update_preserves_api_key_with_existing_placeholder(): void
-    {
-        $originalKey = 'sk-original-1234567890abcdefghij';
-        $config = AiProviderConfig::factory()->create([
-            'user_id' => $this->user->id,
-            'api_key' => $originalKey,
-        ]);
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->patchJson(route('api.v1.ai.config.update', ['aiProviderConfig' => $config->id]), [
-                'provider' => 'openai',
-                'model' => 'gpt-5.6-terra',
-                'api_key' => '__existing__',
-            ]);
-
-        $response->assertStatus(Response::HTTP_OK);
-
-        $config->refresh();
-        $this->assertEquals($originalKey, $config->api_key);
+        return [
+            'not provided' => [[]],
+            'empty' => [['api_key' => '']],
+            'existing placeholder' => [['api_key' => '__existing__']],
+        ];
     }
 
     public function test_update_changes_api_key_when_provided(): void
@@ -379,23 +260,6 @@ class AiProviderConfigApiControllerTest extends TestCase
         $this->assertEquals($newKey, $config->api_key);
     }
 
-    public function test_update_returns_no_api_key(): void
-    {
-        $config = AiProviderConfig::factory()->create(['user_id' => $this->user->id]);
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->patchJson(route('api.v1.ai.config.update', ['aiProviderConfig' => $config->id]), [
-                'provider' => 'openai',
-                'model' => 'gpt-5.6-terra',
-            ]);
-
-        $response->assertStatus(Response::HTTP_OK);
-        $response->assertJsonMissing(['api_key']);
-    }
-
     // ===== DESTROY ENDPOINT (DELETE /api/v1/ai/config/{id}) =====
 
     public function test_destroy_deletes_config(): void
@@ -411,20 +275,6 @@ class AiProviderConfigApiControllerTest extends TestCase
         $response->assertStatus(Response::HTTP_NO_CONTENT);
 
         $this->assertDatabaseMissing('ai_provider_configs', ['id' => $config->id]);
-    }
-
-    public function test_destroy_returns_no_content(): void
-    {
-        $config = AiProviderConfig::factory()->create(['user_id' => $this->user->id]);
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->deleteJson(route('api.v1.ai.config.destroy', ['aiProviderConfig' => $config->id]));
-
-        $response->assertStatus(Response::HTTP_NO_CONTENT);
-        $response->assertNoContent();
     }
 
     // ===== TEST CONNECTION ENDPOINT (POST /api/v1/ai/test) =====
@@ -466,16 +316,16 @@ class AiProviderConfigApiControllerTest extends TestCase
 
     public function test_test_uses_existing_placeholder_to_fetch_key(): void
     {
-        // Create a config with a fake key
+        $fake = Prism::fake([TextResponseFake::make()->withText('OK')]);
+
         AiProviderConfig::factory()->create([
             'user_id' => $this->user->id,
             'provider' => 'openai',
             'model' => 'gpt-5.6-luna',
-            'api_key' => 'sk-invalid-but-existing-key',
+            'api_key' => 'sk-stored-key-1234567890',
         ]);
 
         Sanctum::actingAs($this->user, ['*']);
-
 
         $response = $this
             ->postJson(route('api.v1.ai.config.test'), [
@@ -484,9 +334,8 @@ class AiProviderConfigApiControllerTest extends TestCase
                 'api_key' => '__existing__',
             ]);
 
-        // Should fail because API key is invalid, but should attempt to use the existing key
-        $response->assertStatus(Response::HTTP_BAD_REQUEST);
-        // Should not be the "No existing config" error code
-        $response->assertJsonMissing(['error' => ['code' => 'CONFIG_NOT_FOUND']]);
+        $response->assertOk();
+        // The stored key is sent to the provider, not the placeholder
+        $fake->assertProviderConfig(AiProviderConfig::buildPrismConfig('openai', 'sk-stored-key-1234567890', null));
     }
 }

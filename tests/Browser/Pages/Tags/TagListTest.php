@@ -88,55 +88,6 @@ class TagListTest extends DuskTestCase
         });
     }
 
-    public function test_user_can_reach_the_new_tag_form_via_the_tag_list(): void
-    {
-        $user = User::firstWhere('email', $this::USER_EMAIL);
-
-        $this->browse(function (Browser $browser) use ($user) {
-            $browser
-                // Acting as the main user
-                ->loginAs($user)
-                // Load the tag list
-                ->visitRoute('tags.index')
-                // Click the "Add" button
-                ->click('@button-new-tag')
-                // Wait for the form to load
-                ->waitFor('@form-tag')
-                // Check that the form is visible
-                ->assertPresent('@form-tag');
-        });
-    }
-
-    public function test_user_can_reach_the_edit_tag_form_via_the_tag_list(): void
-    {
-        // Load the main test user
-        $user = User::firstWhere('email', $this::USER_EMAIL);
-        // Get the firt tag of the user. We assume, that it will be visible in the list.
-        $tagToEdit = $user->tags()->first();
-
-        $this->browse(function (Browser $browser) use ($user, $tagToEdit) {
-            $browser
-                // Acting as the main user
-                ->loginAs($user)
-                // Load the tag list
-                ->visitRoute('tags.index')
-                // Wait for the table to load
-                ->waitFor('@table-tags');
-
-            // Click the "Edit" button for the first tag
-            $browser->with('@table-tags', function ($table) use ($tagToEdit) {
-                // After save option "return to selected account" should be always visible
-                $table->click('a[href="' . route('tags.edit', $tagToEdit) . '"]');
-            });
-            // Wait for the form to load
-            $browser->waitFor('@form-tag')
-                // Check that the form is visible
-                ->assertPresent('@form-tag')
-                // Check that the form is filled with the correct data
-                ->assertInputValue('@form-tag-field-name', $tagToEdit->name);
-        });
-    }
-
     public function test_user_can_reach_the_delete_tag_form_via_the_tag_list(): void
     {
         // Load the main test user

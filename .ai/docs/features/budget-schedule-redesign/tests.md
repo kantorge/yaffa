@@ -5,7 +5,7 @@
 | Create budget — account-agnostic happy path | `flows.md` #1 | 201, `active` computed, row owned by user | `BudgetApiTest.php:39-65` | integration | existing |
 | Create budget — account-scoped happy path | `flows.md` #1 | 201, `account_id` set | `BudgetApiTest.php:67-91` | integration | existing |
 | Create — `write` ability required | `flows.md` #1 step 2, `permissions.md` | Bearer token without `write` denied | `ApiAbilityEnforcementTest.php` (`budgets.store` row) | integration | existing |
-| Create/any-budget-route — unauthenticated denied | `permissions.md` Auth-Mode Matrix | 401 | `BudgetApiTest.php:33-37` | integration | existing |
+| Create/any-budget-route — unauthenticated denied | `permissions.md` Auth-Mode Matrix | 401 | `tests/Feature/API/V1/ApiRouteAuthTest.php` (every `api/v1` route) | integration | existing |
 | Create — `category_id` ownership (the real gate) | `flows.md` #1 step 4, `permissions.md` "load-bearing ownership check" | 422 on another user's category | `BudgetApiTest.php:111-128` | integration | existing |
 | Create — `account_id` must be an account, not a payee | `flows.md` #1 step 4 | 422, `config_type='account'` enforced | `BudgetApiTest.php:130-151` | integration | existing |
 | Create — `amount` must be `gt:0` | `flows.md` #1 step 4 | 422 | `BudgetApiTest.php:93-109` | integration | existing |
@@ -14,11 +14,11 @@
 | Create — deposit budget allowed | `flows.md` #1 | 201 | `BudgetApiTest.php:190-206` | integration | existing |
 | Create/update — `start_date` rejected once the rule spans too many periods | `architecture.md` Tech Stack Notes "recurrence cost is bounded at validation time" | 422 for a DAILY rule with a `start_date` ~10 years back (well over the 2000-period cap) | `BudgetApiTest::test_budget_start_date_spanning_too_many_periods_is_rejected`, `TransactionApiControllerTest::test_store_standard_schedule_with_a_start_date_spanning_too_many_periods_is_rejected`, `RecurrenceRuleServiceTest`'s `estimatePeriodsBetween()` cases | integration + unit | existing |
 | `Budget.active` never client-settable (create) | `architecture.md` Trust Boundaries, `permissions.md` | Client-sent `active:true` ignored, real value computed server-side | `BudgetApiTest.php:208-228`, `BudgetTest.php:81-98` | integration + unit | existing |
-| `Budget.user_id` auto-set from relation, not request data | `architecture.md` Trust Boundaries | `user_id` matches acting user regardless of payload | `BudgetServiceTest.php:23-40` | unit | existing |
-| Edit budget — owner happy path | `flows.md` #2 | 200, attribute updated and persisted | `BudgetApiTest.php:245-267`, `BudgetServiceTest.php:42-56` | integration + unit | existing |
+| `Budget.user_id` auto-set from relation, not request data | `architecture.md` Trust Boundaries | `user_id` matches acting user regardless of payload | `BudgetApiTest.php` (create cases) | integration | existing |
+| Edit budget — owner happy path | `flows.md` #2 | 200, attribute updated and persisted | `BudgetApiTest.php:245-267` | integration | existing |
 | Edit/view/delete — non-owner denied **403, not 404** | `flows.md` #2 step 2, `permissions.md` "existence-confirming 403 vs 404" | 403 on `show`/`update`/`destroy` for another user's budget id | `BudgetApiTest.php:284-311` | integration | existing |
 | `active` recomputed on update | `flows.md` #2 step 4 | Flips to `false` after `end_date` moved into the past | `BudgetTest.php:118-138` | unit | existing |
-| Delete budget — owner happy path, hard delete | `flows.md` #3 | 200, row gone from DB | `BudgetApiTest.php:269-282`, `BudgetServiceTest.php:58-71` | integration + unit | existing |
+| Delete budget — owner happy path, hard delete | `flows.md` #3 | 200, row gone from DB | `BudgetApiTest.php:269-282` | integration | existing |
 | Index — user isolation | `permissions.md` DB-level scoping | Only caller's own budgets returned | `BudgetApiTest.php:313-328` | integration | existing |
 | View one budget — owner | `permissions.md` | 200 | `BudgetApiTest.php:230-243` | integration | existing |
 | `getItem`/`update`/`destroy` gated by `read`/`write` ability specifically (not just `index`/`store`) | `permissions.md` "Full Ability Enforcement Cross-Reference" | Token without the right ability denied on these 3 actions too | `ApiAbilityEnforcementTest.php`'s data provider (`budgets.show`/`budgets.update`/`budgets.destroy` rows) | integration | existing |

@@ -36,23 +36,6 @@ class TransactionApiControllerTest extends TestCase
     }
 
     /**
-     * Test that unauthenticated requests are rejected
-     */
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $transaction = Transaction::factory()
-            ->withdrawal($this->user)
-            ->create(['user_id' => $this->user->id]);
-
-        $response = $this->getJson(route('api.v1.transactions.show', $transaction));
-        $this->assertUserNotAuthorized($response);
-
-
-        $response = $this->patchJson(route('api.v1.transactions.reconcile', $transaction), ['reconciled' => true]);
-        $this->assertUserNotAuthorized($response);
-    }
-
-    /**
      * Test getting a single transaction via API
      */
     public function test_can_get_transaction_details(): void
