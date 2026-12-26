@@ -3,9 +3,9 @@ FROM node:24.22.3-alpine AS assets
 
 WORKDIR /app
 
-COPY package.json package-lock.json vite.config.js ./
+COPY package.json package-lock.json vite.config.mjs ./
 COPY resources ./resources
-# vite.config.js builds the translation scripts from lang/*.json
+# vite.config.mjs builds the translation scripts from lang/*.json
 COPY lang ./lang
 COPY public ./public
 

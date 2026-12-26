@@ -54,7 +54,7 @@ class JavaScriptVariablesComposer
 
     /**
      * The language whose lang/*.json the frontend gets as window.YAFFA.config.translations
-     * (from the "translations/<lang>.js" build asset, see vite.config.js): the app locale's
+     * (from the "translations/<lang>.js" build asset, see vite.config.mjs): the app locale's
      * file, otherwise the fallback locale's, otherwise none.
      */
     public static function translationsLocale(): ?string

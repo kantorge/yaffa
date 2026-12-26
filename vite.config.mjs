@@ -10,7 +10,7 @@ import fs from 'fs';
  * loads it with `defer` before app.js, so pages don't embed the translations and browsers cache them.
  */
 function translations() {
-    const langDir = path.resolve(__dirname, 'lang');
+    const langDir = path.resolve(import.meta.dirname, 'lang');
     const script = (lang) => {
         const json = JSON.stringify(
             JSON.parse(fs.readFileSync(`${langDir}/${lang}.json`, 'utf8')),
@@ -71,33 +71,33 @@ export default defineConfig({
             // Use the full build of Vue that includes the template compiler
             { find: 'vue', replacement: 'vue/dist/vue.esm-bundler.js' },
             // Define aliases for easier imports
-            { find: '@', replacement: path.resolve(__dirname, 'resources/js') },
+            { find: '@', replacement: path.resolve(import.meta.dirname, 'resources/js') },
             // Prevent bundling optional amCharts PDF/XLSX export dependencies (unused - no export menu in this app)
             {
                 find: /^pdfmake\/build\/pdfmake\.js$/,
                 replacement: path.resolve(
-                    __dirname,
+                    import.meta.dirname,
                     'resources/js/shims/noop-module.js',
                 ),
             },
             {
                 find: /^(\.\.\/)+pdfmake\/vfs_fonts(\.js)?$/,
                 replacement: path.resolve(
-                    __dirname,
+                    import.meta.dirname,
                     'resources/js/shims/noop-module.js',
                 ),
             },
             {
                 find: /^(\.\.\/)+bundled\/xlsx$/,
                 replacement: path.resolve(
-                    __dirname,
+                    import.meta.dirname,
                     'resources/js/shims/noop-module.js',
                 ),
             },
             {
                 find: /^(\.\.\/)+canvg\/index\.js$/,
                 replacement: path.resolve(
-                    __dirname,
+                    import.meta.dirname,
                     'resources/js/shims/noop-module.js',
                 ),
             },
