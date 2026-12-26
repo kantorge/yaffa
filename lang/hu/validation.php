@@ -121,7 +121,13 @@ return [
     "not_in" => "A kiválasztott :attribute érvénytelen.",
     "not_regex" => "A(z) :attribute formátuma érvénytelen.",
     "numeric" => "A :attribute-nak számnak kell lennie.",
-    "password" => "A jelszó helytelen.",
+    "password" => [
+        "letters" => "A(z) :attribute mezőnek tartalmaznia kell legalább egy betűt.",
+        "mixed" => "A(z) :attribute mezőnek tartalmaznia kell legalább egy nagy- és egy kisbetűt.",
+        "numbers" => "A(z) :attribute mezőnek tartalmaznia kell legalább egy számot.",
+        "symbols" => "A(z) :attribute mezőnek tartalmaznia kell legalább egy szimbólumot.",
+        "uncompromised" => "A megadott :attribute szerepelt egy adatszivárgásban. Válassz másik értéket ehhez: :attribute."
+    ],
     "present" => "A :attribute mezőnek jelen kell lennie.",
     "present_if" => "Az :attribute mezőnek jelen kell lennie, ha az :other értéke :value.",
     "present_unless" => "Az :attribute mezőnek jelen kell lennie, kivéve, ha az :other nem :value.",

@@ -38,6 +38,8 @@ foreach ($languages as $lang) {
         }
     }
 }
+// Laravel ships English texts for these, so other languages may hold keys that lang/en does not override
+const FRAMEWORK_FILES = ['auth', 'pagination', 'passwords', 'validation'];
 $phpFiles = array_unique(array_map(fn ($k) => explode('.', $k)[0], array_keys($phpKeys['en'] ?? [])));
 
 function phpLabel(string $key): string
@@ -81,7 +83,7 @@ foreach (array_keys($used) as $key) {
         $usedJson[$key] = true;
     } elseif (in_array(explode('.', $key)[0], $phpFiles, true) && isset($phpKeys['en'][$key])) {
         $usedPhp[$key] = true;
-    } else {
+    } elseif (! in_array(explode('.', $key)[0], FRAMEWORK_FILES, true)) {
         $missing[] = $key;
     }
 }
@@ -137,7 +139,8 @@ foreach ($languages as $lang) {
         $isTouched($key) && $warnings[] = "Missing from lang/$lang/".phpLabel($key);
     }
     foreach (array_diff_key($phpKeys[$lang] ?? [], $phpKeys['en'] ?? []) as $key => $_) {
-        in_array(explode('.', $key)[0], $phpFiles, true) && $isTouched($key)
+        $file = explode('.', $key)[0];
+        in_array($file, $phpFiles, true) && ! in_array($file, FRAMEWORK_FILES, true) && $isTouched($key)
             && $errors[] = "In lang/$lang/".phpLabel($key).' but not in lang/en';
     }
 }
