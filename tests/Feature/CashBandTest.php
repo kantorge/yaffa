@@ -63,7 +63,7 @@ it('proposes the band from the drawdown and the monthly outflow', function () {
 
     $plan = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts.0');
 
-    expect($plan['band'])->toEqual(['min' => null, 'max' => null, 'proposed_min' => 800.0, 'proposed_max' => 1600.0, 'outdated' => false, 'proposal_reason' => null])
+    expect($plan['band'])->toEqual(['min' => null, 'max' => null, 'proposed_min' => 800.0, 'proposed_max' => 1600.0, 'proposal_reason' => null])
         // Balance at the start of March is 1600; no stored band, so the verdict is against the proposal
         ->and($plan['current_balance'])->toEqual(1600)
         ->and($plan['verdict']['provisional'])->toBeTrue();
@@ -96,7 +96,7 @@ it('says when the summaries predate the flow split', function () {
     expect($this->getJson(route('api.v1.reports.cash-plan'))->json('run.summaries_outdated'))->toBeTrue();
 });
 
-it('checks the verdict against a stored band and flags an outdated band', function () {
+it('checks the verdict against a stored band', function () {
     [, $account] = bandFixture(6);
 
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 5000, 'max' => 1000.5, ...bandContext($account)])->assertUnprocessable();
@@ -105,7 +105,7 @@ it('checks the verdict against a stored band and flags an outdated band', functi
     $plan = $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts.0');
     $lowest = collect($plan['months'])->min('balance_end');
 
-    expect($plan['band'])->toMatchArray(['min' => 100.0, 'max' => 1000.0, 'proposed_min' => 800.0, 'outdated' => true])
+    expect($plan['band'])->toMatchArray(['min' => 100.0, 'max' => 1000.0, 'proposed_min' => 800.0])
         ->and($plan['verdict'])->toMatchArray(['type' => 'safe_to_invest', 'amount' => $lowest - 1000, 'provisional' => false]);
 
     // The low point within the band, both ends included: nothing to top up, nothing to invest
@@ -346,7 +346,7 @@ it('gives a credit line a within-limit or over-limit verdict, and counts only a 
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => -1200, 'max' => 0, ...bandContext($account)])->assertOk();
     $result = $plan();
     expect($result['accounts'][0]['plan'])->toBe(['included' => true, 'credit_line' => true])
-        ->and($result['accounts'][0]['band'])->toMatchArray(['min' => -1200.0, 'max' => 0.0, 'proposed_min' => -1000.0, 'outdated' => false])
+        ->and($result['accounts'][0]['band'])->toMatchArray(['min' => -1200.0, 'max' => 0.0, 'proposed_min' => -1000.0])
         ->and($result['accounts'][0]['verdict'])->toMatchArray(['type' => 'within_limit', 'amount' => 1200.0, 'buffer' => -1200.0, 'provisional' => false])
         ->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 0]);
 

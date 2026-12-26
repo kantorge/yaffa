@@ -252,7 +252,7 @@ class CashPlanService
     /**
      * The account's stored band and the band proposed from its history.
      *
-     * @return array{min: ?BigDecimal, max: ?BigDecimal, proposed_min: ?BigDecimal, proposed_max: ?BigDecimal, outdated: bool, proposal_reason: ?string}
+     * @return array{min: ?BigDecimal, max: ?BigDecimal, proposed_min: ?BigDecimal, proposed_max: ?BigDecimal, proposal_reason: ?string}
      */
     private function band(AccountEntity $account, BigDecimal $balanceAtMonthStart, Carbon $currentMonth, string $bias): array
     {
@@ -262,17 +262,11 @@ class CashPlanService
         $max = $config->cash_band_max?->getAmount();
         $proposal = $this->cashBandService->proposal($account, $balanceAtMonthStart, $currentMonth, $bias);
 
-        $tolerance = (string) config('yaffa.cash_plan.tolerance');
-        $differs = fn (BigDecimal $stored, BigDecimal $proposed) => $stored->minus($proposed)->abs()
-            ->isGreaterThan($proposed->abs()->multipliedBy($tolerance));
-
         return [
             'min' => $min,
             'max' => $max,
             'proposed_min' => $proposal['min'],
             'proposed_max' => $proposal['max'],
-            'outdated' => $min !== null && $max !== null && $proposal['min'] !== null
-                && ($differs($min, $proposal['min']) || $differs($max, $proposal['max'])),
             'proposal_reason' => $proposal['reason'],
         ];
     }

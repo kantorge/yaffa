@@ -2,6 +2,7 @@
 
 use App\Jobs\CalculateAccountMonthlySummary;
 use App\Models\AccountEntity;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Facades\DB;
@@ -69,11 +70,7 @@ it('edits an account in place, and hides the band of an account that is not revi
     $page = visit(route('reports.cash-plan'));
     $this->waitUntil($page, PLAN_READY);
     $page->assertScript(planRow() . ".querySelector('.cp-range') !== null", true)
-        ->script('() => { window.__noReload = true; ' . planRow() . ".querySelector('button').click(); }");
-
-    $edit = "[...document.querySelectorAll('#cashPlanApp button')].find((button) => button.textContent.trim() === 'Edit account')";
-    $this->waitUntil($page, $edit);
-    $page->script("() => {$edit}.click()");
+        ->script('() => { window.__noReload = true; ' . planRow() . ".querySelector('button[aria-label=\"Edit account\"]').click(); }");
     $this->waitUntil($page, "document.querySelector('#accountFormModal').classList.contains('show')");
     $page->uncheck('#accountFormModal-cash_plan_included')
         ->click('#accountFormModal button[type=submit]');
@@ -85,6 +82,30 @@ it('edits an account in place, and hides the band of an account that is not revi
         ->assertNoJavaScriptErrors();
 
     expect($this->account->config->fresh()->cash_plan_included)->toBeFalse();
+})->group('extended');
+
+it('fills the band editor from the proposal, and does not question a band that differs from it', function () {
+    // Six months of history, so that there is a proposal
+    $payee = AccountEntity::factory()->asPayee($this->user)->create();
+    for ($i = 1; $i <= 6; $i++) {
+        $transaction = Transaction::factory()->for($this->user)->withdrawal($this->user)
+            ->create(['date' => now()->startOfMonth()->subMonths($i)->toDateString(), 'schedule' => false]);
+        $transaction->config->update(['account_from_id' => $this->account->id, 'account_to_id' => $payee->id, 'amount_from' => 800, 'amount_to' => 800]);
+    }
+    $this->account->config->update(['cash_band_min' => 10, 'cash_band_max' => 20]);
+
+    $page = visit(route('reports.cash-plan'));
+    $this->waitUntil($page, PLAN_READY);
+    $page->assertScript(planRow() . ".querySelector('.fa-triangle-exclamation') === null", true)
+        ->assertScript("[...document.querySelectorAll('.cp-dot')].every((dot) => getComputedStyle(dot).backgroundColor !== 'rgba(0, 0, 0, 0)')", true)
+        ->script('() => ' . planRow() . ".querySelector('button').click()");
+
+    $editor = "document.querySelector('[data-testid=band-editor]')";
+    $this->waitUntil($page, "{$editor} !== null");
+    $page->assertScript("[...{$editor}.querySelectorAll('input')].map((input) => input.value).join()", '10,20')
+        ->script("() => [...{$editor}.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Use proposal').click()");
+    $page->assertScript("[...{$editor}.querySelectorAll('input')].map((input) => input.value).join()", '800,1600')
+        ->assertNoJavaScriptErrors();
 })->group('extended');
 
 it('opens the account shown on the chart in the cash flow report', function () {

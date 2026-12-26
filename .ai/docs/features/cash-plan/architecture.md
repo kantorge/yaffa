@@ -44,7 +44,7 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
                  "months": [{ "month", "income", "expense", "investment", "transfers", "allocated", "recorded" /* of which already recorded */,
                               "net_operating", "net", "balance_end", "net_base", "allocated_base" }],
                  "history": [ /* the 12 months before, same fields as months */ ],
-                 "band": { "min", "max", "proposed_min", "proposed_max", "outdated", "proposal_reason" } | null /* null: not reviewed */,
+                 "band": { "min", "max", "proposed_min", "proposed_max", "proposal_reason" } | null /* null: not reviewed */,
                  "verdict": { "type": "gap" | "within_band" | "safe_to_invest" | "within_limit" /* credit line */, "amount", "month", "first_month" /* gap only: first month below the buffer */, "first_amount", "below_zero_month", "buffer", "provisional" } | null }],
   "not_assigned": { "months": [{ "month", "amount" }] },
   "allocation": [{ "category_id", "category_name", "account_id" /* null = not assigned */, "share" }],
@@ -61,7 +61,7 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
 - **Seam:** `Account::isCashPlanIncluded()` and `Account::isCashPlanCreditLine()` (false when not included). `CashPlanService`, `CashBandService` and `CashBandRequest` read only these, so a later account kind can change the rule in one place.
 - `Account`'s `saving` hook clears the band when an existing account's flags or currency change (`isDirty()`, which compares cast values, so re-saving the same values keeps it). It writes the nulls even if the band was empty when the model was loaded, so a band stored in between is cleared too.
 - `PATCH /api/v1/accounts/{accountEntity}/cash-band` (`AccountApiController::patchCashBand()`, `CashBandRequest`, `abilities:write`, `update` policy): `min`, `max` are both required keys; by the account's current flags, `0 ≤ min ≤ max` (normal), `min ≤ max = 0` (credit line), or only both `null` (not reviewed, `prohibited`); both `null` always clears. Setting a band also needs `currency_id` and `credit_line`, the currency and mode it was entered for: they are compared with the account under a row lock, and a difference (e.g. a page opened before the account was edited) gives a 409. A payee/non-account entity gets 400.
-- `CashBandService::proposal()` reads the account's recorded standard and investment transactions per day for the window (one query per source and direction), walks back from the balance at the start of the current month, and returns `min`/`max`/`reason`; for a credit line, `min = −percentile(deepest debt)` and `max = 0`. `CashPlanService::band()` adds the stored values and `outdated`. It is not called for an account that is not reviewed.
+- `CashBandService::proposal()` reads the account's recorded standard and investment transactions per day for the window (one query per source and direction), walks back from the balance at the start of the current month, and returns `min`/`max`/`reason`; for a credit line, `min = −percentile(deepest debt)` and `max = 0`. `CashPlanService::band()` adds the stored values. It is not called for an account that is not reviewed.
 
 ## Permissions
 
