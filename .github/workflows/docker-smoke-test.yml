@@ -5,7 +5,7 @@ on:
     paths:
       - 'docker/Dockerfile'
       - 'docker/**'
-      - 'vite.config.js'
+      - 'vite.config.mjs'
       - 'lang/**'
       - 'package.json'
       - 'package-lock.json'
@@ -17,7 +17,7 @@ on:
     paths:
       - 'docker/Dockerfile'
       - 'docker/**'
-      - 'vite.config.js'
+      - 'vite.config.mjs'
       - 'lang/**'
       - 'package.json'
       - 'package-lock.json'
