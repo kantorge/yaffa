@@ -37,16 +37,6 @@ Breadcrumbs::for('account-entity.index', function (BreadcrumbTrail $trail) {
         $trail->push(__('Payees'), route('account-entity.index', ['type' => 'payee']));
     }
 });
-Breadcrumbs::for('account-entity.create', function (BreadcrumbTrail $trail) {
-    // The add form has the same $type parameter as the index view, so we can reuse the breadcrumbs
-    $trail->parent('account-entity.index');
-    $trail->push(__('Create'), route('account-entity.create'));
-});
-Breadcrumbs::for('account-entity.edit', function (BreadcrumbTrail $trail, $accountEntity) {
-    // The edit form has the same $type parameter as the index view, so we can reuse the breadcrumbs
-    $trail->parent('account-entity.index');
-    $trail->push(__('Edit'), route('account-entity.edit', $accountEntity));
-});
 Breadcrumbs::for('account-entity.show', function (BreadcrumbTrail $trail, $accountEntity) {
     // The show view does not have the $type parameter, so we need to create the breadcrumbs manually
     $trail->parent('home');
@@ -242,6 +232,11 @@ Breadcrumbs::for('reports.cashflow', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
     $trail->push(__('Reports'));
     $trail->push(__('Cash Flow'), route('reports.cashflow'));
+});
+Breadcrumbs::for('reports.cash-plan', function (BreadcrumbTrail $trail) {
+    $trail->parent('home');
+    $trail->push(__('Planning'));
+    $trail->push(__('Cash plan'), route('reports.cash-plan'));
 });
 Breadcrumbs::for('reports.budgetchart', function (BreadcrumbTrail $trail) {
     $trail->parent('home');

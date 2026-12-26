@@ -22,6 +22,7 @@ it('draws the chart', function (Closure $url) {
 })->with([
     'dashboard' => [fn () => route('home')],
     'cashflow' => [fn () => route('reports.cashflow')],
+    'cash plan' => [fn () => route('reports.cash-plan')],
     'budget chart' => [fn () => route('reports.budgetchart')],
     'investment timeline' => [fn () => route('reports.investment_timeline')],
     'payee' => [fn (User $user) => route('account-entity.show', $user->payees()->firstOrFail())],
@@ -43,6 +44,29 @@ it('draws the chart', function (Closure $url) {
         return route('investments.show', $investment);
     }],
 ])->group('extended');
+
+it('explains when the cash plan chart cannot be drawn, and draws it on retry', function () {
+    $page = visit(route('reports.cash-plan'));
+    $this->waitUntil($page, AMCHARTS_DRAWN, 20000);
+
+    // The next draw fails once, when it reads the user's settings
+    $page->script("() => {
+        const settings = window.YAFFA.userSettings;
+        Object.defineProperty(window.YAFFA, 'userSettings', {
+            configurable: true,
+            get() {
+                Object.defineProperty(window.YAFFA, 'userSettings', { value: settings, writable: true, configurable: true });
+                throw new Error('drawing failed');
+            },
+        });
+        document.dispatchEvent(new Event('yaffa:colorModeChange'));
+    }");
+    $this->waitUntil($page, "document.querySelector('#cashPlanApp [role=alert] button') !== null");
+    $page->assertSee('The chart could not be displayed.');
+
+    $page->script("() => document.querySelector('#cashPlanApp [role=alert] button').click()");
+    $this->waitUntil($page, "document.querySelector('#cashPlanApp [role=alert]') === null && " . AMCHARTS_DRAWN, 20000);
+})->group('extended');
 
 it('applies a timeline filter that was changed while the data was still loading', function () {
     // Hold the data response back until the filter is set

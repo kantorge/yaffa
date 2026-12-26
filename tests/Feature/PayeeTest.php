@@ -38,6 +38,12 @@ class PayeeTest extends TestCase
         return false;
     }
 
+    protected function resourceAuthSupportsWrite(): bool
+    {
+        // Accounts and payees are only written through the API.
+        return false;
+    }
+
     protected function createResourceForAuthTest(User $user): AccountEntity
     {
         return AccountEntity::factory()->asPayee($user)->create();

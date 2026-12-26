@@ -14,6 +14,20 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Account monthly summaries: rebuild after migrating (forecast, budget and recorded rows split by flow)
+
+`php artisan migrate` adds a nullable `account_monthly_summaries.flow` column. Forecast and budget summary rows are now stored one row per flow (income, expense, transfer, investment) instead of one net row per month, and so are recorded (`fact`) rows: investment cash flow is split from income, expense and transfers. The opening balance row and investment value rows have no flow. The cash flow report sums every row, so its numbers don't change.
+
+`php artisan migrate` also queues a recalculation of every user's summaries, so existing rows get their flow once a queue worker processes it (the Docker image starts one). No manual step is needed. If the queue was not reachable during the migration, the nightly run at 05:00 (needs the scheduler) does it, or run `php artisan app:cache:account-monthly-summaries`. While a rebuild started within the last hour is unfinished, the cash plan and the cash flow report with forecast wait for it: both endpoints return `result: busy`, and the cash plan page shows a loading card. If no such rebuild is running (it could not be queued, or is still unfinished after an hour) and rows from before the upgrade remain, the reports use those rows: they have no flow, so the cash plan can show a scheduled transfer as income or expense, and shows a note about it.
+
+### Cash flow forecast: the current month counts only the unspent part of each budget
+
+With forecast on, the cash flow report used to count the current month's budgets in full, even where part of them was already recorded. That spending was counted twice, so this month's predicted cash was too low. Now a budget counts only what is left of it this month: its amount minus what this month's recorded transactions have used up, never less than 0. Other months are unchanged.
+
+Which transactions use up which budget follows the budget check's rule: a budget covers its own category and the subcategories without a budget of their own, and a budget for one account is used up before a budget without an account. Saving a transaction dated in the current month now also recalculates the affected budget summaries in the background.
+
+The queued rebuild above also applies this change. While it is active, the report with forecast waits for it. The old figure for the current month is shown only if the rebuild is not active and has not completed.
+
 ### Telescope: logs are recorded, fewer watchers run outside local development
 
 If Telescope is enabled, it now records log messages of level `error` and above (change it with `TELESCOPE_LOG_LEVEL`). Outside of the `local` environment the batch, cache, client request, command, dump, gate, mail, model, notification, redis and view watchers are off by default, so monitoring a tag no longer shows these entry types. Set the matching `TELESCOPE_*_WATCHER=true` variable to turn one back on. Entries older than 7 days are now pruned even if Telescope is disabled, as long as the scheduler is running (with `RUNS_SCHEDULER=TRUE`).
@@ -149,7 +163,8 @@ This release replaces float-based money/quantity arithmetic with exact decimal a
 - `config.amount_from` / `config.amount_to`, and their computed `amount_from_base` / `amount_to_base` / `amount_in_base` counterparts (standard transactions)
 - `config.price` / `config.commission` / `config.tax` / `config.dividend` / `config.quantity` (investment transactions)
 - `investment_prices[].price`
-- `accounts[].opening_balance`
+- `accounts[].config.opening_balance`
+- `accounts[].config.cash_band_min` / `accounts[].config.cash_band_max` (the cash plan's band; `null` when none is stored)
 - `currency_rates[].rate`
 
 **Action required if you have a custom API integration**: parse these fields as strings (e.g. into a decimal type) rather than assuming a JSON number. The bundled frontend already expects this format, so no action is needed there. Report endpoints (`/api/v1/reports/*`) are unaffected — they still return JSON numbers, since their aggregates are only converted to exact decimals internally and collapsed back to a float at the response boundary.

@@ -56,9 +56,9 @@
                     <span class="nav-link">
                         {{ __('Edit account') }}
                     </span>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('account-entity.edit', ['type' => 'account', 'account_entity' => $account->id]) }}">
+                    <button class="btn btn-sm btn-outline-primary" id="button-edit-account" type="button" title="{{ __('Edit account') }}">
                         <i class="fa-solid fa-edit"></i>
-                    </a>
+                    </button>
                 </li>
                 <li class="list-group-item d-flex justify-content-between">
                     <span class="nav-link">
@@ -235,6 +235,8 @@
         <div id="accountAiDocuments"></div>
     </div>
 </div>
+
+<div id="accountFormApp"></div>
 
 <div id="app">
     <transaction-show-modal></transaction-show-modal>

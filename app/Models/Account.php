@@ -27,6 +27,10 @@ use Illuminate\Support\Facades\DB;
  * @property int $id
  * @property-read Money $opening_balance
  * @property-write Money|string|int|float $opening_balance
+ * @property Money|null $cash_band_min
+ * @property Money|null $cash_band_max
+ * @property bool $cash_plan_included
+ * @property bool $cash_plan_credit_line
  * @property int $account_group_id
  * @property int $currency_id
  * @property string|null $default_date_range
@@ -67,7 +71,7 @@ use Illuminate\Support\Facades\DB;
 #[Table(key: 'id')]
 #[WithoutTimestamps]
 #[Unguarded]
-#[Fillable('opening_balance', 'account_group_id', 'currency_id', 'default_date_range', 'preferred_file_import_profile_id')]
+#[Fillable('opening_balance', 'cash_band_min', 'cash_band_max', 'cash_plan_included', 'cash_plan_credit_line', 'account_group_id', 'currency_id', 'default_date_range', 'preferred_file_import_profile_id')]
 class Account extends Model
 {
     use HasFactory;
@@ -76,7 +80,46 @@ class Account extends Model
     {
         return [
             'opening_balance' => MoneyCast::class . ':10,resolveOpeningBalanceCurrency',
+            'cash_band_min' => MoneyCast::class . ':10,resolveOpeningBalanceCurrency',
+            'cash_band_max' => MoneyCast::class . ':10,resolveOpeningBalanceCurrency',
+            'cash_plan_included' => 'boolean',
+            'cash_plan_credit_line' => 'boolean',
         ];
+    }
+
+    /**
+     * A band is only meaningful for the way the cash plan treats the account and in the account's
+     * currency, so changing either clears it, on every write path (form, API).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Account $account): void {
+            if ($account->exists && $account->isDirty(['cash_plan_included', 'cash_plan_credit_line', 'currency_id'])) {
+                $account->cash_band_min = null;
+                $account->cash_band_max = null;
+                // Write the nulls even if the band was empty when this model was loaded: another
+                // request may have stored one since
+                unset($account->original['cash_band_min'], $account->original['cash_band_max']);
+            }
+        });
+    }
+
+    /**
+     * Whether the cash plan reviews a band and gives a verdict for this account. When false, the
+     * account still takes part in the forecast and the allocation. The cash plan's consumers read
+     * this, not the column, so a later account kind can change the rule here.
+     */
+    public function isCashPlanIncluded(): bool
+    {
+        return $this->cash_plan_included ?? true;
+    }
+
+    /**
+     * Whether the band is a credit limit: [-limit, 0]. "Not included" wins over this flag.
+     */
+    public function isCashPlanCreditLine(): bool
+    {
+        return $this->isCashPlanIncluded() && ($this->cash_plan_credit_line ?? false);
     }
 
     public function config(): MorphOne

@@ -29,12 +29,13 @@
                 >
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         {{ __('New account') }}
-                        <a class="btn btn-success btn-sm"
-                           href="{{ route('account-entity.create', ['type' => 'account']) }}"
+                        <button class="btn btn-success btn-sm"
+                           id="button-new-account"
+                           type="button"
                            title="{{ __('New account') }}"
                         >
                             <i class="fa fa-plus"></i>
-                        </a>
+                        </button>
                     </li>
                 </ul>
             </div>
@@ -74,4 +75,6 @@
             </div>
         </div>
     </div>
+
+    <div id="accountFormApp"></div>
 @stop

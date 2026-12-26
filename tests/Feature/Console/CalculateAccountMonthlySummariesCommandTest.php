@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Console;
 
+use App\Jobs\CalculateAccountMonthlySummary;
+use App\Models\AccountEntity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -46,5 +48,34 @@ class CalculateAccountMonthlySummariesCommandTest extends TestCase
         $this->assertNotNull(DB::table('job_batches')->where('id', $staleBatchId)->value('cancelled_at'));
         $this->assertNull(DB::table('job_batches')->where('id', $otherUsersBatchId)->value('cancelled_at'));
         $this->assertNull(DB::table('job_batches')->where('id', $finishedBatchId)->value('cancelled_at'));
+    }
+
+    public function test_a_single_account_run_leaves_the_users_pending_batches_alone(): void
+    {
+        $user = User::factory()->create();
+        $account = AccountEntity::factory()->asAccount($user)->create();
+        $tasks = ['account_balance-fact', 'account_balance-forecast', 'account_balance-budget', 'investment_value-fact', 'investment_value-forecast'];
+
+        // A pending rebuild, which may hold the user's other accounts
+        foreach ($tasks as $task) {
+            DB::table('job_batches')->insert([
+                'id' => "pending-{$task}",
+                'name' => CalculateAccountMonthlySummary::batchName($user->id, $task),
+                'total_jobs' => 1,
+                'pending_jobs' => 1,
+                'failed_jobs' => 0,
+                'failed_job_ids' => '[]',
+                'options' => serialize([]),
+                'created_at' => now()->timestamp,
+            ]);
+        }
+
+        $this->artisan('app:cache:account-monthly-summaries', ['accountEntityId' => $account->id])
+            ->assertExitCode(0);
+
+        $this->assertSame(0, DB::table('job_batches')->whereNotNull('cancelled_at')->count());
+        foreach ($tasks as $task) {
+            $this->assertGreaterThan(1, DB::table('job_batches')->where('name', CalculateAccountMonthlySummary::batchName($user->id, $task))->count());
+        }
     }
 }

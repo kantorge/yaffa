@@ -99,6 +99,18 @@ it('accepts an investment price within DECIMAL(20,10)', function () use ($buyCon
     )->assertOk();
 });
 
+it('stores the cash flow of the largest investment purchase the fields accept', function (string $price, string $quantity, string $cashflow) use ($buyConfig) {
+    $this->postJson(
+        route('api.v1.transactions.store-investment'),
+        decimalValidationInvestmentPayload($this->user, 'buy', [...$buyConfig, 'price' => $price, 'quantity' => $quantity, 'commission' => 0, 'tax' => 0])
+    )->assertOk();
+
+    expect((string) $this->user->transactions()->sole()->cashflow_value->getAmount())->toBe($cashflow);
+})->with([
+    'a large purchase' => ['25000', '5000', '-125000000.0000'],
+    'the limit of both fields' => ['9999999999', '9999999999', '-99999999980000000001.0000'],
+]);
+
 it('rejects a standard amount outside its DECIMAL(12,4) range or scale', function (mixed $amount, mixed $itemAmount, array $errors) {
     $this->postJson(
         route('api.v1.transactions.store-standard'),

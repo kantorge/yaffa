@@ -48,7 +48,7 @@ Both endpoints are API controller actions with ability middleware: the report en
 
 ## Frontend behavior to know
 
-- Sensitivity and bias are remembered in `localStorage`; the data-through month is not.
+- Sensitivity and bias are remembered in `localStorage` (the bias is shared with the cash plan's estimate); the data-through month is not.
 - Clicking a recommendation re-selects its category in the tree and runs a second single-category request to get the series. The recommended line shows only while the loaded chart covers exactly the checked categories, and is dropped after a budget is saved.
 - A recommendation applied via "Create new budget period" moves to the "Budget changed recently" group (it is not hidden); a rerun recomputes it.
 - Every group under "Categories without a recommendation" is one line per category with a chart button; only "No drift" also has "Stop monitoring".

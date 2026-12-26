@@ -58,7 +58,7 @@ Summary and Timeline now honour `matchingItemsOnly` / `categoryIds` / `tagIds`; 
 
 ## Setting rename
 
-"Default date range for account details" → "Default date range for transaction history" (same `account_details_date_range` setting, now also used by the payee and category pages). Labels and help text changed in `UserSettings.vue`, `accounts/form.blade.php` and the four `lang/*.json`.
+"Default date range for account details" → "Default date range for transaction history" (same `account_details_date_range` setting, now also used by the payee and category pages). Labels and help text changed in `UserSettings.vue`, `accounts/form.blade.php` (now `AccountForm.vue`) and the four `lang/*.json`.
 
 ## Departures from the specification
 

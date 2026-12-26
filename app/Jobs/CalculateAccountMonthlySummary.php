@@ -14,7 +14,6 @@ use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
 use App\Models\User;
 use App\Services\BudgetService;
-use App\Services\InflationCalculator;
 use App\Services\InvestmentService;
 use App\Support\ScheduleInstance;
 use Brick\Math\BigDecimal;
@@ -24,12 +23,15 @@ use Closure;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 #[Timeout(240)]
 class CalculateAccountMonthlySummary implements ShouldQueue
@@ -80,6 +82,14 @@ class CalculateAccountMonthlySummary implements ShouldQueue
     }
 
     /**
+     * The lock that serializes runs for one bucket of summary rows (user, task, account).
+     */
+    public static function lockKey(int $userId, string $task, ?int $accountEntityId): string
+    {
+        return "account-monthly-summary:{$userId}:{$task}:" . ($accountEntityId ?? 'none');
+    }
+
+    /**
      * Dispatch a single instance of this job as its own named batch, so it shows up in
      * AccountMonthlySummary::isCalculationInProgress() the same way the full recalculation
      * command's batches do. Unlike CalculateAccountMonthlySummaries::dispatchBatch(), this does
@@ -114,6 +124,15 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         $this->investmentService = $investmentService;
         $this->budgetService = $budgetService;
 
+        // Every task calculates its bucket's rows, then replaces the stored ones: two workers on the same
+        // bucket could both insert, or the one with older data could finish last. Taken here rather than with the
+        // WithoutOverlapping middleware, which would silently drop a dispatch_sync() run.
+        Cache::lock(self::lockKey($this->user->id, $this->task, $this->accountEntity?->id), 240)
+            ->block(60, fn () => $this->runTask());
+    }
+
+    private function runTask(): void
+    {
         switch ($this->task) {
             case 'account_balance-fact':
                 $this->handleAccountBalanceFact();
@@ -138,8 +157,20 @@ class CalculateAccountMonthlySummary implements ShouldQueue
 
     private function handleAccountBalanceFact(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        // The opening balance row (the fact row without a flow) must stay before every other month.
+        // A partial range that reaches it would delete it, or add rows before it: rebuild in full.
+        if ($this->dateFrom !== null && AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+            ->where('transaction_type', 'account_balance')
+            ->where('data_type', 'fact')
+            ->whereNull('flow')
+            ->where('date', '>=', $this->dateFrom)
+            ->exists()
+        ) {
+            $this->dateFrom = null;
+            $this->dateTo = null;
+        }
+
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'account_balance')
             ->where('data_type', 'fact')
             // Optionally, only delete data between the given dates
@@ -150,78 +181,65 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             ->when(
                 $this->dateTo,
                 fn ($query) => $query->where('date', '<=', $this->dateTo)
-            )
-            ->delete();
+            );
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getAccountBalanceFactData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getAccountBalanceFactData());
     }
 
     private function handleAccountBalanceForecast(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'account_balance')
-            ->where('data_type', 'forecast')
-            // Forecast data is always recalculated from the start date
-            ->delete();
+            ->where('data_type', 'forecast');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getAccountBalanceForecastData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getAccountBalanceForecastData());
     }
 
     private function handleInvestmentValueFact(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'investment_value')
-            ->where('data_type', 'fact')
-            // Investment fact data is always recalculated from the start date until the latest relevant month
-            ->delete();
+            ->where('data_type', 'fact');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getInvestmentValueFactData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getInvestmentValueFactData());
     }
 
     private function handleInvestmentValueForecast(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+        $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'investment_value')
-            ->where('data_type', 'forecast')
-            // Forecast data is always recalculated from the start date
-            ->delete();
+            ->where('data_type', 'forecast');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getInvestmentValueForecastData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getInvestmentValueForecastData());
     }
 
     private function handleAccountBalanceBudget(): void
     {
-        // Purge existing data for this account and data type
-        AccountMonthlySummary::when(
+        $stale = AccountMonthlySummary::when(
             $this->accountEntity,
             fn ($query) => $query->where('account_entity_id', $this->accountEntity->id),
             fn ($query) => $query->whereNull('account_entity_id')
         )
             ->where('user_id', $this->user->id)
             ->where('transaction_type', 'account_balance')
-            ->where('data_type', 'budget')
-            // Budget data is always recalculated from the start date
-            ->delete();
+            ->where('data_type', 'budget');
 
-        // Get data (Collection of arrays) and perform the batch insert
-        AccountMonthlySummary::insert(
-            $this->getAccountBalanceBudgetData()->toArray()
-        );
+        $this->replaceRows($stale, $this->getAccountBalanceBudgetData());
+    }
+
+    /**
+     * Swap a bucket's rows in one transaction, so an interrupted run keeps the previous rows. The new
+     * rows are calculated before it starts: deleting first would hold the locks for the whole
+     * calculation. Retried, as workers on neighbouring buckets can deadlock on the index gaps.
+     *
+     * @param Builder<AccountMonthlySummary> $stale
+     */
+    private function replaceRows(Builder $stale, Collection $rows): void
+    {
+        DB::transaction(function () use ($stale, $rows): void {
+            $stale->delete();
+            AccountMonthlySummary::insert($rows->toArray());
+        }, 5);
     }
 
     /**
@@ -237,9 +255,10 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         // Get the dates of the first and last transaction for this account.
         // When dateTo is set, the period is capped at that date to avoid regenerating and duplicating
         // records for months that are outside the targeted recalculation range.
-        $firstTransactionDate = $this->dateFrom ??
+        // Cloned, as startOfMonth()/endOfMonth() below would move the bounds of the rows to replace
+        $firstTransactionDate = $this->dateFrom?->clone() ??
             Carbon::parse($this->accountEntity->allTransactionDates()->min('date'));
-        $lastTransactionDate = $this->dateTo ??
+        $lastTransactionDate = $this->dateTo?->clone() ??
             Carbon::parse($this->accountEntity->allTransactionDates()->max('date'));
 
         // Loop through all months between the first and last transaction, using the first day of the month
@@ -255,36 +274,39 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             // Create a Carbon instance of the month
             $carbonMonth = Carbon::instance($month);
 
-            $amount = AccountMonthlySummary::calculateAccountBalanceFact(
+            // One row per flow (income, expense, transfer, investment); their sum is the month's
+            // recorded net change, so readers that sum every row are unaffected.
+            $amounts = AccountMonthlySummary::calculateAccountBalanceFactByFlow(
                 $this->accountEntity,
                 $carbonMonth
             );
 
-            // Don't store zero values
-            if ($amount->isZero()) {
-                continue;
-            }
+            foreach ($amounts as $flow => $amount) {
+                // Don't store zero values
+                if ($amount->isZero()) {
+                    continue;
+                }
 
-            // Push new data to the results collection, which represents an AccountMonthlySummary model
-            $results->push([
-                'date' => $carbonMonth,
-                'user_id' => $this->accountEntity->user_id,
-                'account_entity_id' => $this->accountEntity->id,
-                'transaction_type' => 'account_balance',
-                'data_type' => 'fact',
-                'amount' => (string) $amount,
-            ]);
+                // Push new data to the results collection, which represents an AccountMonthlySummary model
+                $results->push([
+                    'date' => $carbonMonth,
+                    'user_id' => $this->accountEntity->user_id,
+                    'account_entity_id' => $this->accountEntity->id,
+                    'transaction_type' => 'account_balance',
+                    'data_type' => 'fact',
+                    'flow' => $flow,
+                    'amount' => (string) $amount,
+                ]);
+            }
         }
 
         // Only add the opening balance for a full (non-partial) recalculation.
         // When dateFrom is set (partial recalculation), the opening balance already exists from a prior
         // full recalculation and must not be inserted again to avoid duplicating it.
         if ($this->dateFrom === null) {
-            if (count($results) > 0) {
-                $newDate = $firstTransactionDate->subMonth();
-            } else {
-                $newDate = Carbon::now()->startOfMonth();
-            }
+            // Always before the current month, also without past transactions: the opening balance is
+            // money the account already holds, not a change of this month or a later one.
+            $newDate = $firstTransactionDate->min(Carbon::now()->startOfMonth())->subMonth();
 
             $results->prepend([
                 'date' => $newDate,
@@ -292,6 +314,7 @@ class CalculateAccountMonthlySummary implements ShouldQueue
                 'account_entity_id' => $this->accountEntity->id,
                 'transaction_type' => 'account_balance',
                 'data_type' => 'fact',
+                'flow' => null,
                 'amount' => $this->accountEntity->config instanceof Account
                     ? (string) $this->accountEntity->config->opening_balance->getAmount()
                     : '0',
@@ -388,37 +411,47 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             // in Transaction::scheduleInstances(), from the schedule's own inflation rate).
             // Summed exactly via sumBigDecimal: multiplying a Money's BigDecimal amount by the
             // multiplier here already drops the Money wrapper down to a plain BigDecimal.
-            $amountFrom = $this->sumBigDecimal(
-                $transactionsFrom,
+            $sumFrom = fn (Collection $transactions) => $this->sumBigDecimal(
+                $transactions,
                 fn (ScheduleInstance $transaction) => $transaction->config?->amount_from
                     ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
             );
-            $amountTo = $this->sumBigDecimal(
-                $transactionsTo,
+            $sumTo = fn (Collection $transactions) => $this->sumBigDecimal(
+                $transactions,
                 fn (ScheduleInstance $transaction) => $transaction->config?->amount_to
                     ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
             );
-            $amountInvestment = $this->sumBigDecimal(
-                $investmentTransactions,
-                fn (ScheduleInstance $transaction) => $transaction->cashflow_value
-                    ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
-            );
+            $isTransfer = fn (ScheduleInstance $transaction) => $transaction->transaction_type === TransactionTypeEnum::TRANSFER;
 
-            $amount = $amountInvestment->plus($amountTo)->minus($amountFrom);
+            // One row per flow (cash plan, shared layer B). Their sum is the previous single net row,
+            // so readers that sum every row (the cash flow report) see the same numbers.
+            $amountsByFlow = [
+                'income' => $sumTo($transactionsTo->reject($isTransfer)),
+                'expense' => $sumFrom($transactionsFrom->reject($isTransfer))->negated(),
+                'transfer' => $sumTo($transactionsTo->filter($isTransfer))->minus($sumFrom($transactionsFrom->filter($isTransfer))),
+                'investment' => $this->sumBigDecimal(
+                    $investmentTransactions,
+                    fn (ScheduleInstance $transaction) => $transaction->cashflow_value
+                        ?->getAmount()->multipliedBy($transaction->inflationMultiplier)
+                ),
+            ];
 
-            // Don't store zero values
-            if ($amount->isZero()) {
-                continue;
+            foreach ($amountsByFlow as $flow => $amount) {
+                // Don't store zero values
+                if ($amount->isZero()) {
+                    continue;
+                }
+
+                $results->push([
+                    'date' => Carbon::createFromFormat('Y-m-d', $month),
+                    'user_id' => $this->accountEntity->user_id,
+                    'account_entity_id' => $this->accountEntity->id,
+                    'transaction_type' => 'account_balance',
+                    'data_type' => 'forecast',
+                    'flow' => $flow,
+                    'amount' => (string) $amount,
+                ]);
             }
-
-            $results->push([
-                'date' => Carbon::createFromFormat('Y-m-d', $month),
-                'user_id' => $this->accountEntity->user_id,
-                'account_entity_id' => $this->accountEntity->id,
-                'transaction_type' => 'account_balance',
-                'data_type' => 'forecast',
-                'amount' => (string) $amount,
-            ]);
         }
         return $results;
     }
@@ -658,28 +691,18 @@ class CalculateAccountMonthlySummary implements ShouldQueue
     }
 
     /**
-     * Get the monthly summary data for the budget of the account (accountEntity) provided at class level.
-     * Optionally, we use the transactions of the user, if the account is not provided.
-     *
-     * This function uses a custom calculation. All active budget transactions are retrieved,
-     * all instances are calculated, and then the sum of the cashflow_value is calculated for each month,
-     * starting from the current month.
-     */
-    /**
      * Get the monthly summary data for the budget of the account (accountEntity) provided at
      * class level, or the account-agnostic bucket if none is provided (FR-3).
      *
      * Reads only active, standalone Budget rows attributed to this exact bucket (a row's own
      * account_id must match $this->accountEntity, or be null when no account is provided) -
      * mirroring how getAccountBalanceForecastData() filters on transactionSchedule.active.
+     * Amounts come from BudgetService::monthlyAmounts(): in the current month, only the part of
+     * each budget not yet used up by recorded transactions.
      */
     private function getAccountBalanceBudgetData(): Collection
     {
-        // $budget->amount (MoneyCast) resolves its currency via Budget::currency() on every
-        // access below - eager-load what that needs (the account-scoped path, and the user
-        // relation for the account-agnostic/base-currency fallback) instead of lazy-loading it
-        // per row.
-        $budgets = Budget::with(['account.config.currency', 'user'])
+        $budgets = Budget::query()
             ->where('user_id', $this->user->id)
             ->where('active', true)
             ->when(
@@ -694,56 +717,44 @@ class CalculateAccountMonthlySummary implements ShouldQueue
             return new Collection();
         }
 
-        $inflationCalculator = new InflationCalculator();
         // BudgetService/RecurrenceRuleService type-hint Illuminate\Support\Carbon (not this
         // file's Carbon\Carbon import) - Carbon::now() here would be the wrong, incompatible type.
         $horizonStart = \Illuminate\Support\Carbon::now()->startOfMonth();
         $horizonEnd = $this->user->end_date;
+        $consumption = $this->budgetService->currentMonthConsumption($this->user);
 
-        // Sum every budget's inflation-adjusted, signed (withdrawal/deposit) contribution per
-        // month, so multiple budgets landing in the same month/category are combined rather than
-        // overwriting each other.
-        $amountsByMonth = [];
+        // Sum every budget's contribution per month and flow, so multiple budgets landing in the
+        // same month are combined rather than overwriting each other. Income and expense budgets
+        // get separate rows (cash plan, shared layer B); their sum is the single net row.
+        $amountsByMonthAndFlow = [];
 
         foreach ($budgets as $budget) {
-            $occurrences = $this->budgetService->projectOccurrences($budget, $horizonStart, $horizonEnd);
+            $flow = $budget->transaction_type->amountMultiplier() < 0 ? 'expense' : 'income';
 
-            foreach ($occurrences as $occurrenceDate) {
-                $month = $occurrenceDate->format('Y-m-01');
-                // Same "apply to a unit multiplier" pattern as Transaction::scheduleInstances()'s
-                // inflationMultiplier, so the exact BigDecimal amount below is only ever multiplied
-                // (never added to/subtracted from a float).
-                // Cast to string: BigDecimal::multipliedBy() below deprecates a raw float operand.
-                $multiplier = (string) $inflationCalculator->applyAnnualRate(
-                    1.0,
-                    $budget->inflation,
-                    $budget->start_date,
-                    $occurrenceDate,
-                );
-                $amount = $budget->amount->getAmount()
-                    ->multipliedBy($multiplier)
-                    ->multipliedBy($budget->transaction_type->amountMultiplier());
-
-                $amountsByMonth[$month] = ($amountsByMonth[$month] ?? BigDecimal::zero())->plus($amount);
+            foreach ($this->budgetService->monthlyAmounts($budget, $horizonStart, $horizonEnd, $consumption) as $month => $amount) {
+                $amountsByMonthAndFlow[$month][$flow] = ($amountsByMonthAndFlow[$month][$flow] ?? BigDecimal::zero())->plus($amount);
             }
         }
 
         $results = new Collection();
 
-        foreach ($amountsByMonth as $month => $amount) {
-            // Don't store zero values
-            if ($amount->isZero()) {
-                continue;
-            }
+        foreach ($amountsByMonthAndFlow as $month => $amountsByFlow) {
+            foreach ($amountsByFlow as $flow => $amount) {
+                // Don't store zero values
+                if ($amount->isZero()) {
+                    continue;
+                }
 
-            $results->push([
-                'date' => Carbon::createFromFormat('Y-m-d', $month),
-                'user_id' => $this->user->id,
-                'account_entity_id' => $this->accountEntity?->id,
-                'transaction_type' => 'account_balance',
-                'data_type' => 'budget',
-                'amount' => (string) $amount,
-            ]);
+                $results->push([
+                    'date' => Carbon::createFromFormat('Y-m-d', $month),
+                    'user_id' => $this->user->id,
+                    'account_entity_id' => $this->accountEntity?->id,
+                    'transaction_type' => 'account_balance',
+                    'data_type' => 'budget',
+                    'flow' => $flow,
+                    'amount' => (string) $amount,
+                ]);
+            }
         }
 
         return $results;

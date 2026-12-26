@@ -57,6 +57,14 @@ return [
         'neutral_net_share' => 0.25,
         'regularity' => ['month' => [10, 12], 'quarter' => [3, 4], 'year' => [2, 3]], // [k, of n] periods with at least one transaction
     ],
+    'cash_plan' => [
+        'window_months' => 12,        // complete months of history the band proposal is taken from
+        'min_history_months' => 6,    // fewer complete months than this: no proposal
+        'drawdown_percentile' => 0.9, // proposed minimum = this percentile of the monthly intra-month drawdown
+        'tolerance' => 0.20,          // a stored band that differs from the proposal by more than this share is "outdated"
+        'conservative_drawdown_percentile' => 1.0,  // conservative estimate: the worst month instead of drawdown_percentile
+        'conservative_outflow_percentile' => 0.75,  // conservative estimate: a heavier month instead of the median outflow
+    ],
     'scramble_prod_auth' => env('SCRAMBLE_PROD_AUTH', 'none'),
 
     // Optional settings, used primarily for the public facing Sandbox environment

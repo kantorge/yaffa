@@ -40,6 +40,16 @@ class ReportController extends Controller
         );
     }
 
+    public function cashPlan(): View
+    {
+        /**
+         * @get("/reports/cash-plan")
+         * @name("reports.cash-plan")
+         * @middlewares("web", "auth", "verified")
+         */
+        return view('reports.cash-plan');
+    }
+
     public function budgetChart(Request $request): View
     {
         /**

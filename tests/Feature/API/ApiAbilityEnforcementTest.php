@@ -39,6 +39,7 @@ class ApiAbilityEnforcementTest extends TestCase
         return [
             // read
             'accounts.index' => ['api.v1.accounts.index', 'get', 'read', []],
+            'accounts.form-options' => ['api.v1.accounts.form-options', 'get', 'read', []],
             'accounts.investments' => ['api.v1.accounts.investments', 'get', 'read', ['accountEntity' => 1]],
             'categories.index' => ['api.v1.categories.index', 'get', 'read', []],
             'categories.overview' => ['api.v1.categories.overview', 'get', 'read', ['category' => 1]],
@@ -70,6 +71,7 @@ class ApiAbilityEnforcementTest extends TestCase
             'budgets.show' => ['api.v1.budgets.show', 'get', 'read', ['budget' => 1]],
             'reports.budget-chart' => ['api.v1.reports.budget-chart', 'get', 'read', []],
             'reports.budget-suggestions' => ['api.v1.reports.budget-suggestions', 'get', 'read', []],
+            'reports.cash-plan' => ['api.v1.reports.cash-plan', 'get', 'read', []],
             'transactions.scheduled-items' => ['api.v1.transactions.scheduled-items', 'get', 'read', []],
             'transactions.duplicate-check' => ['api.v1.transactions.duplicate-check', 'post', 'read', []],
             'transaction-templates.index' => ['api.v1.transaction-templates.index', 'get', 'read', []],
@@ -83,6 +85,9 @@ class ApiAbilityEnforcementTest extends TestCase
             'transaction-origins.review-many' => ['api.v1.transaction-origins.review-many', 'post', 'write', []],
             'transaction-templates.update' => ['api.v1.transaction-templates.update', 'patch', 'write', ['template' => 1]],
             'transaction-templates.destroy' => ['api.v1.transaction-templates.destroy', 'delete', 'write', ['template' => 1]],
+            'accounts.store' => ['api.v1.accounts.store', 'post', 'write', []],
+            'accounts.update' => ['api.v1.accounts.update', 'patch', 'write', ['accountEntity' => 1]],
+            'accounts.cash-band' => ['api.v1.accounts.cash-band', 'patch', 'write', ['accountEntity' => 1]],
             'budgets.store' => ['api.v1.budgets.store', 'post', 'write', []],
             'budgets.update' => ['api.v1.budgets.update', 'patch', 'write', ['budget' => 1]],
             'budgets.destroy' => ['api.v1.budgets.destroy', 'delete', 'write', ['budget' => 1]],
@@ -219,7 +224,7 @@ class ApiAbilityEnforcementTest extends TestCase
             'api.v1.investments.destroy' => [
                 'investment' => $this->createOwnedInvestment($user)->id,
             ],
-            'api.v1.accounts.investments' => [
+            'api.v1.accounts.investments', 'api.v1.accounts.update', 'api.v1.accounts.cash-band' => [
                 'accountEntity' => $this->createOwnedAccountEntity($user)->id,
             ],
             'api.v1.account-entities.destroy' => [

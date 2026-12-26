@@ -103,6 +103,11 @@ A Budget's `inflation` field, when set, is a flat annual percentage rate that co
 - A Budget's `active` flag is always computed from its recurrence rule, never accepted as user input.
 - A category's budget-vs-actual total is the sum of every active Budget row for that category, regardless of account, plus every schedule-derived contribution — an account-scoped row and an account-agnostic row for the same category both count, and this is expected, not a defect.
 - A scheduled transaction's own items are never double-counted between the forecast bucket and the standalone-budget bucket — a Budget and a schedule are structurally separate sources that get summed, not reconciled against each other.
+- In the cash flow forecast, the current month counts only the unspent part of a Budget: its amount minus what this month's recorded transactions have used up, never less than 0 and never with a reversed sign. Later months count in full. Which transactions use up which Budget follows the budget check's remainder rule:
+  - A Budget covers its own category and the subcategories that have no Budget of their own. A subcategory with its own Budget is covered by that Budget only, and its overspend never reduces the parent's Budget.
+  - A transaction on account X is matched by its category's Budget for account X first, then by the category's Budget without an account. A transaction no Budget of its category matches moves up to the parent category.
+  - A matched transaction stays at its category even if it is more than the Budget: the excess doesn't move up.
+  - A withdrawal Budget is used up by spending, net of refunds; a deposit Budget by income. Transactions on an account in another currency are converted at the current month's rate for a Budget without an account.
 - Only standard-transaction-shaped directions apply: `transaction_type` is restricted to `withdrawal`/`deposit`. Transfers and investment transactions are structurally excluded from category budgeting, and a Budget cannot represent either.
 - A Budget is managed on the same report page as schedules — there is no separate Budget page (see [Budget and Schedules](../../features/reports/budget-and-schedules.md)).
 
