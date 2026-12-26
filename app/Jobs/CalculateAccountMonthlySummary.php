@@ -155,6 +155,19 @@ class CalculateAccountMonthlySummary implements ShouldQueue
 
     private function handleAccountBalanceFact(): void
     {
+        // The opening balance row (the fact row without a flow) must stay before every other month.
+        // A partial range that reaches it would delete it, or add rows before it: rebuild in full.
+        if ($this->dateFrom !== null && AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
+            ->where('transaction_type', 'account_balance')
+            ->where('data_type', 'fact')
+            ->whereNull('flow')
+            ->where('date', '>=', $this->dateFrom)
+            ->exists()
+        ) {
+            $this->dateFrom = null;
+            $this->dateTo = null;
+        }
+
         // Purge existing data for this account and data type
         AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'account_balance')

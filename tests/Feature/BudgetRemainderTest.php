@@ -2,6 +2,7 @@
 
 use App\Models\Account;
 use App\Models\AccountEntity;
+use App\Models\AccountMonthlySummary;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Currency;
@@ -273,6 +274,42 @@ it('refreshes the budget buckets when the category tree changes', function () {
     $unused->delete();
     expect(storedBudget($this->user))->toBe(-220.0);
 });
+
+it('refreshes the bucket without an account when an account changes currency', function () {
+    $eur = Currency::factory()->for($this->user)->fromIsoCodes(['EUR'])->create(['base' => null, 'auto_update' => false]);
+    CurrencyRate::factory()->betweenCurrencies($eur, $this->usd)->create(['date' => '2026-03-10', 'rate' => 1.2]);
+    $category = ($this->category)();
+    $account = ($this->account)();
+    remainderBudget($this->user, $category, null, 300);
+    remainderActual($this->user, $account, $this->payee, $category, 100);
+    runBudgetTask($this->user);
+    expect(storedBudget($this->user))->toBe(-200.0);
+
+    $this->actingAs($this->user)->patch(route('account-entity.update', $account), [
+        'name' => $account->name, 'active' => 1, 'config_type' => 'account',
+        'config' => ['opening_balance' => 0, 'account_group_id' => $account->config->account_group_id, 'currency_id' => $eur->id],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(storedBudget($this->user))->toBe(-180.0);
+});
+
+it('keeps the opening balance first when a partial rebuild reaches it', function (string $date) {
+    $account = ($this->account)();
+    $account->config->update(['opening_balance' => 1000]);
+    $run = fn (?Carbon $from = null, ?Carbon $to = null) => (new CalculateAccountMonthlySummary($this->user, 'account_balance-fact', $account->fresh(), $from, $to))
+        ->handle(app(InvestmentService::class), app(BudgetService::class));
+    $run(); // no transactions: the opening balance is stored in February
+
+    remainderActual($this->user, $account, $this->payee, ($this->category)(), 100, 'withdrawal', $date);
+    $run(Carbon::parse($date)->startOfMonth(), Carbon::parse($date)->endOfMonth());
+
+    $rows = AccountMonthlySummary::where('account_entity_id', $account->id)->where('data_type', 'fact')
+        ->where('transaction_type', 'account_balance')->orderBy('date')->get();
+    expect($rows->map(fn ($row) => [$row->date->format('Y-m-d'), $row->flow, $row->amount->getAmount()->toFloat()])->all())->toBe([
+        [Carbon::parse($date)->startOfMonth()->subMonth()->format('Y-m-d'), null, 1000.0],
+        [Carbon::parse($date)->startOfMonth()->format('Y-m-d'), 'expense', -100.0],
+    ]);
+})->with(['in its month' => '2026-02-10', 'before its month' => '2025-12-10', 'after its month' => '2026-03-05']);
 
 it('refreshes the budget buckets when categories are merged', function (string $action) {
     $source = ($this->category)();

@@ -20,6 +20,7 @@ use App\Models\TransactionDetailStandard;
 use App\Models\User;
 use App\Services\AssetOverviewService;
 use App\Services\AiUserSettingsResolver;
+use App\Services\BudgetService;
 use App\Services\PayeeCategoryStatsService;
 use App\Services\PayeeProfileService;
 use Closure;
@@ -48,6 +49,7 @@ class AccountEntityController extends Controller implements HasMiddleware
         private readonly AssetOverviewService $assetOverviewService,
         private readonly PayeeProfileService $payeeProfileService,
         private readonly AiUserSettingsResolver $aiUserSettingsResolver,
+        private readonly BudgetService $budgetService,
     ) {
     }
 
@@ -443,6 +445,11 @@ class AccountEntityController extends Controller implements HasMiddleware
             $accountEntity->config->fill($validated['config']);
 
             $accountEntity->push();
+
+            // The stored budget remainders were converted from the account's previous currency
+            if ($accountEntity->config->wasChanged('currency_id')) {
+                $this->budgetService->recalculateBudgetBuckets($accountEntity->user);
+            }
 
             self::addSimpleSuccessMessage(__('Account updated'));
 
