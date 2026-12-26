@@ -315,6 +315,19 @@ export function muteCellWithValue(column, mutedValue) {
   }
 }
 
+// Investment name with its symbol; plain text for sorting and searching
+export function investmentLabel(investment, type) {
+  if (!investment) {
+    return '';
+  }
+
+  if (type !== 'display') {
+    return `${investment.name} (${investment.symbol})`;
+  }
+
+  return `${escapeHtml(investment.name)} <small class="text-muted">(${escapeHtml(investment.symbol)})</small>`;
+}
+
 // These objects can be used to standard data display in various dataTable column definitions
 // The usage assumes that the underlying transaction object has also unified format
 export const transactionColumnDefinition = {
@@ -349,9 +362,9 @@ export const transactionColumnDefinition = {
 
   // Standard payee or investment name
   payee: {
-    title: __('Payee'),
+    title: __('Payee / Investment'),
     defaultContent: '',
-    render: function (_data, _type, row) {
+    render: function (_data, type, row) {
       const typeConfig = getTransactionTypeConfig(row.transaction_type);
 
       if (typeConfig.category === 'standard') {
@@ -370,7 +383,7 @@ export const transactionColumnDefinition = {
       }
 
       if (typeConfig.category === 'investment') {
-        return row.config.account.name;
+        return investmentLabel(row.config.investment, type);
       }
 
       // Special case for history view

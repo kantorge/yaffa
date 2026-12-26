@@ -998,6 +998,7 @@
     "Password changed successfully.": "A jelszó sikeresen megváltozott.",
     "Paste the full JSON key for the service account. This will be encrypted before storage.": "Illeszd be a szolgáltatásfiók teljes JSON-kulcsát. Ez a tárolás előtt titkosítva lesz.",
     "Payee": "Üzlet",
+    "Payee / Investment": "Üzlet / Befektetés",
     "payee": "üzlet",
     "Payee added": "Üzlet létrehozva",
     "Payee added. Filters were reset and the new row is highlighted.": "Üzlet hozzáadva. A szűrők visszaálltak, és az új sor kiemelve látható.",

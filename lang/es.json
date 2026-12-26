@@ -998,6 +998,7 @@
     "Password changed successfully.": "La contraseña se cambió correctamente.",
     "Paste the full JSON key for the service account. This will be encrypted before storage.": "Pega la clave JSON completa de la cuenta de servicio. Se cifrará antes de guardarse.",
     "Payee": "Beneficiario",
+    "Payee / Investment": "Beneficiario / Inversión",
     "payee": "beneficiario",
     "Payee added": "Beneficiario agregado",
     "Payee added. Filters were reset and the new row is highlighted.": "Beneficiario agregado. Los filtros se restablecieron y la nueva fila está resaltada.",

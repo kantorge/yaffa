@@ -998,6 +998,7 @@
     "Password changed successfully.": "Password changed successfully.",
     "Paste the full JSON key for the service account. This will be encrypted before storage.": "Paste the full JSON key for the service account. This will be encrypted before storage.",
     "Payee": "Payee",
+    "Payee / Investment": "Payee / Investment",
     "payee": "payee",
     "Payee added": "Payee added",
     "Payee added. Filters were reset and the new row is highlighted.": "Payee added. Filters were reset and the new row is highlighted.",
