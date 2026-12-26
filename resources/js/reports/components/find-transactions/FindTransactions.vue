@@ -34,6 +34,10 @@
                 <i class="fas fa-fw fa-sync-alt"></i>
               </button>
             </li>
+            <table-search-list-item
+              v-if="activeTab === 'transaction-list'"
+              v-model="listSearch"
+            ></table-search-list-item>
             <li
               v-if="selectedCategories.length > 0 || selectedTags.length > 0"
               class="list-group-item d-flex justify-content-between align-items-center"
@@ -155,6 +159,7 @@
             :category-ids="selectedCategories"
             :tag-ids="selectedTags"
             :drill-down-filter="drillDownFilter"
+            :list-search="listSearch"
             @drill-down="onMonthlyBreakdownDrillDown"
             @return-to-monthly-breakdown="returnToMonthlyBreakdown"
             @clear-drill-down-filter="clearDrillDownFilter"
@@ -201,6 +206,7 @@
   import TransactionTypeFilterCard from './TransactionTypeFilterCard.vue';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
   import TransactionReportTabs from '@/shared/ui/reports/TransactionReportTabs.vue';
+  import TableSearchListItem from '@/shared/ui/datatable/TableSearchListItem.vue';
   import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
   import TransactionShowModal from '@/transactions/components/display/Modal.vue';
   import { getLeftControlPanelToggleState } from '@/shared/lib/ui/leftControlPanelToggle';
@@ -220,6 +226,7 @@
       'date-range-filter-card': DateRangeFilterCard,
       'transaction-report-tabs': TransactionReportTabs,
       'inflation-switch': InflationSwitch,
+      'table-search-list-item': TableSearchListItem,
     },
     data() {
       const urlParams = new URLSearchParams(window.location.search);
@@ -272,6 +279,8 @@
         initialTab: urlParams.get('tab') || null,
         skippedTransactionLoad: false,
         drillDownFilter: null,
+        activeTab: null,
+        listSearch: '',
         presetsReady: {
           category: false,
           payee: false,
@@ -391,6 +400,8 @@
 
     methods: {
       onTabShown(tabId) {
+        this.activeTab = tabId;
+
         // Keep tab selection reflected in URL
         this.rebuildUrl(tabId, this.returnTo);
 

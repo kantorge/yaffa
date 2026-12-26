@@ -13,7 +13,7 @@ beforeEach(function () {
         ->firstOrFail();
 });
 
-const CATEGORY_LIST_ROWS = "$('#tab-transaction-list table').DataTable().rows({ search: 'applied' }).count()";
+const CATEGORY_LIST_ROWS = "$('#tab-transaction-list .dt-scroll-body table').DataTable().rows({ search: 'applied' }).count()";
 
 it('shows the overview and the report tabs', function () {
     $page = visit(route('categories.show', $this->category));
@@ -33,6 +33,15 @@ it('lists the category\'s transactions once the date range is cleared', function
 
     $page->click('#dateRangeFilterClear')
         ->click('#nav-transaction-list');
+    $this->waitUntil($page, CATEGORY_LIST_ROWS . ' > 0');
+
+    // The list scrolls instead of paging, and is searched from the actions card
+    $page->assertPresent('#tab-transaction-list .dt-scroll-body')
+        ->assertMissing('#tab-transaction-list .dt-paging')
+        ->assertMissing('#tab-transaction-list .dt-search')
+        ->type('#categoryActionsCard #table_filter_search_text', 'no such transaction');
+    $this->waitUntil($page, CATEGORY_LIST_ROWS . ' === 0');
+    $page->click('#table_filter_search_text_clear');
     $this->waitUntil($page, CATEGORY_LIST_ROWS . ' > 0');
 
     $page->assertNoJavaScriptErrors();
