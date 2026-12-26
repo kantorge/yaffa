@@ -1,13 +1,13 @@
 <template>
   <div>
     <div class="row g-3 mb-3">
-      <div class="col-sm-6 col-xl-3">
+      <div class="col-12 col-xl-auto">
         <div class="card h-100">
-          <div class="card-body d-flex flex-column gap-2">
+          <div class="card-body">
             <div class="d-flex align-items-end gap-2">
-              <div>
+              <div class="flex-shrink-0">
                 <label
-                  class="form-label small text-muted mb-1"
+                  class="form-label small text-muted text-nowrap mb-1"
                   for="cashPlanMonths"
                 >
                   {{ __('Months ahead') }}
@@ -36,7 +36,7 @@
                   v-model="bias"
                   class="form-select form-select-sm"
                   :disabled="loading"
-                  @change="load"
+                  @change="onBiasChange"
                 >
                   <option value="neutral">{{ __('Neutral') }}</option>
                   <option value="conservative">{{ __('Conservative') }}</option>
@@ -47,29 +47,33 @@
               </div>
               <button
                 type="button"
-                class="btn btn-sm btn-primary"
+                class="btn btn-sm btn-primary text-nowrap"
                 :disabled="loading"
                 :title="__('Reload')"
                 :aria-label="__('Reload')"
                 @click="load"
               >
                 <i class="fa fa-fw fa-refresh"></i>
+                <span class="d-none d-sm-inline ms-1">{{ __('Reload') }}</span>
               </button>
             </div>
-            <a
-              class="btn btn-sm btn-outline-secondary"
-              :href="cashflowUrl(null)"
-              target="_blank"
-              rel="noopener"
-            >
-              <i class="fa-solid fa-chart-line me-1"></i>
-              {{ __('Open in cash flow') }}
-            </a>
+          </div>
+        </div>
+      </div>
+      <div v-if="loading" class="col-12 col-xl-auto">
+        <div class="card h-100">
+          <div
+            class="card-body d-flex align-items-center gap-3"
+            role="status"
+            data-testid="cash-plan-busy"
+          >
+            <i class="fa fa-spinner fa-spin fs-4 text-primary"></i>
+            <span>{{ busyMessage || __('Loading…') }}</span>
           </div>
         </div>
       </div>
       <template v-if="plan && !loading && !error">
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-sm-4 col-xl cp-score">
           <div class="card h-100">
             <div class="card-body">
               <div class="text-muted small">{{ __('Safe to invest') }}</div>
@@ -79,7 +83,7 @@
             </div>
           </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-sm-4 col-xl cp-score">
           <div class="card h-100">
             <div class="card-body">
               <div class="text-muted small">{{ __('Gap') }}</div>
@@ -92,7 +96,7 @@
             </div>
           </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-sm-4 col-xl cp-score">
           <div class="card h-100">
             <div class="card-body">
               <div class="text-muted small">
@@ -108,9 +112,6 @@
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div v-else-if="loading" class="placeholder-glow">
       <span class="placeholder col-12" style="height: 300px"></span>
-      <p v-if="busyMessage" class="text-muted small mt-2">
-        {{ busyMessage }}
-      </p>
     </div>
 
     <template v-else-if="plan">
@@ -140,11 +141,21 @@
       </div>
 
       <div class="card mb-3">
-        <div class="card-header d-flex align-items-center gap-2">
-          <div class="card-title">{{ __('Projected balance') }}</div>
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+          <div class="card-title me-auto">{{ __('Projected balance') }}</div>
+          <a
+            class="btn btn-sm btn-outline-secondary"
+            data-testid="chart-cashflow-link"
+            :href="cashflowUrl(chartKey === 'total' ? null : chartKey)"
+            target="_blank"
+            rel="noopener"
+          >
+            <i class="fa-solid fa-chart-line me-1"></i>
+            {{ __('Open in cash flow') }}
+          </a>
           <select
             v-model="chartKey"
-            class="form-select form-select-sm w-auto ms-auto"
+            class="form-select form-select-sm w-auto"
             :aria-label="__('Account')"
             @change="drawChart"
           >
@@ -237,7 +248,9 @@
                     </div>
                   </td>
                   <td class="text-nowrap ps-4 pe-5">
-                    <span v-if="!account.band" class="text-muted">–</span>
+                    <span v-if="!account.band" class="text-muted">{{
+                      __('Not reviewed')
+                    }}</span>
                     <span
                       v-else-if="account.band.min !== null"
                       class="fw-medium"
@@ -273,6 +286,7 @@
                       __('No band set')
                     }}</span>
                     <div
+                      v-if="account.band"
                       class="cp-range mt-1"
                       role="img"
                       :aria-label="rangeBars[account.id].label"
@@ -440,9 +454,13 @@
                   <td colspan="4">
                     <p class="small mb-2">
                       {{ planText(account) }}
-                      <a :href="editAccountUrl(account.id)" class="ms-1">{{
-                        __('Edit account')
-                      }}</a>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                        @click="$refs.accountForm.show(account.id)"
+                      >
+                        {{ __('Edit account') }}
+                      </button>
                     </p>
                     <template v-if="account.band">
                       <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
@@ -688,6 +706,12 @@
         </div>
       </details>
     </template>
+
+    <account-form
+      ref="accountForm"
+      :cash-plan-link="false"
+      @saved="onAccountSaved"
+    ></account-form>
   </div>
 </template>
 
@@ -701,6 +725,9 @@
     toFormattedNumber,
   } from '@/shared/lib/i18n';
   import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import { showSuccessToast } from '@/shared/lib/toast';
+  import { loadPrefs, savePrefs } from '@/reports/budgetSuggestions';
+  import AccountForm from '@/account/components/AccountForm.vue';
   import { pollUntilReady } from '@/shared/lib/busyPoll';
   import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
@@ -714,6 +741,8 @@
   let am = null;
 
   export default {
+    components: { AccountForm },
+
     data() {
       return {
         months: 12,
@@ -725,7 +754,8 @@
         drafts: {},
         saving: false,
         bandError: null,
-        bias: 'neutral',
+        // Shared with the budget check on the budget chart page
+        bias: loadPrefs().bias || 'neutral',
         chartKey: 'total',
         chartError: false,
         lines: [
@@ -755,7 +785,9 @@
     computed: {
       rangeBars() {
         return Object.fromEntries(
-          this.plan.accounts.map((a) => [a.id, this.rangeBar(a)]),
+          this.plan.accounts
+            .filter((a) => a.band)
+            .map((a) => [a.id, this.rangeBar(a)]),
         );
       },
 
@@ -895,6 +927,16 @@
             },
           },
         );
+      },
+
+      onBiasChange() {
+        savePrefs({ ...loadPrefs(), bias: this.bias });
+        this.load();
+      },
+
+      onAccountSaved() {
+        showSuccessToast(__('Account updated'));
+        this.load();
       },
 
       // The past months and the forecast in one list, with the same columns
@@ -1078,13 +1120,6 @@
         }));
       },
 
-      editAccountUrl(accountId) {
-        return window.route('account-entity.edit', {
-          type: 'account',
-          account_entity: accountId,
-        });
-      },
-
       // A credit line's band is shown as its limit
       bandLabel(account, min, max) {
         return account.plan.credit_line
@@ -1216,11 +1251,10 @@
         const months = account.months.length
           ? account.months
           : [{ month: null, balance_end: account.current_balance }];
-        // No band at all when the account is not reviewed
         const band = account.band;
-        const stored = band !== null && band.min !== null;
-        const bandMin = stored ? band.min : (band?.proposed_min ?? null);
-        const bandMax = stored ? band.max : (band?.proposed_max ?? null);
+        const stored = band.min !== null;
+        const bandMin = stored ? band.min : band.proposed_min;
+        const bandMax = stored ? band.max : band.proposed_max;
         const hasBand = bandMin !== null && bandMax !== null;
         const opening = account.current_balance;
         const lowMonth = months.reduce((a, b) =>
@@ -1303,6 +1337,13 @@
 </script>
 
 <style scoped>
+  /* Next to the settings, a figure needs only this much of a wide row */
+  @media (min-width: 1200px) {
+    .cp-score {
+      max-width: 15rem;
+    }
+  }
+
   /* The band takes the free width; the name and the balance only what they need */
   .cp-col-account {
     width: 18rem;

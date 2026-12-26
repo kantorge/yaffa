@@ -4,10 +4,10 @@
 
 `GET /api/v1/reports/cash-plan?months=1..24&bias=neutral|conservative|conservative_rounded` → `ReportApiController::cashPlan()` (`CashPlanRequest`, `abilities:read`)
 
-1. Busy check: while any `CalculateAccountMonthlySummary` batch of the user runs, the response is `{result: 'busy', message}` (as the cash flow report in forecast mode). The page waits with `pollUntilReady()`.
+1. Busy check: while any `CalculateAccountMonthlySummary` batch of the user runs, the response is `{result: 'busy', message}` (as the cash flow report in forecast mode). The page waits with `pollUntilReady()`, and shows the message in a card next to the settings meanwhile ("Loading…" during an ordinary load).
 2. `CashPlanService::run()`. Without a base currency: 422.
 
-The page is `reports.cash-plan` (`ReportController::cashPlan()`, `resources/views/reports/cash-plan.blade.php`), with the Vue island `resources/js/reports/cashplan.js` → `components/CashPlan.vue`, mapped in `resources/js/page-modules.json`.
+The page is `reports.cash-plan` (`ReportController::cashPlan()`, `resources/views/reports/cash-plan.blade.php`), with the Vue island `resources/js/reports/cashplan.js` → `components/CashPlan.vue`, mapped in `resources/js/page-modules.json`. The estimate (`bias`) is kept in `localStorage` through `loadPrefs()`/`savePrefs()` of `reports/budgetSuggestions.js`, the same entry as the budget check on the budget chart page (`yaffa.budgetSuggestions.prefs`); write it merged with the stored entry, which also holds the budget check's sensitivity.
 
 ## Where each figure comes from
 
@@ -53,7 +53,7 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
 ## Band
 
 - Storage: `accounts.cash_band_min` / `cash_band_max`, `DECIMAL(30,10)` nullable, `MoneyCast` in the account's currency (decimal strings in the accounts API).
-- Flags: `accounts.cash_plan_included` (default `true`) and `accounts.cash_plan_credit_line` (default `false`), `boolean` casts, so the accounts API returns them as JSON booleans under `config`. Set through `AccountEntityRequest` (`config.*`, `sometimes|boolean`; the form sends a hidden `0` before each checkbox, an absent key keeps the stored value) and `AccountEntityController::store()`/`update()`.
+- Flags: `accounts.cash_plan_included` (default `true`) and `accounts.cash_plan_credit_line` (default `false`), `boolean` casts, so the accounts API returns them as JSON booleans under `config`. Set through `AccountEntityRequest` (`config.*`, `sometimes|boolean`; an absent key keeps the stored value) and `AccountApiController::storeAccount()`/`updateAccount()`.
 - **Seam:** `Account::isCashPlanIncluded()` and `Account::isCashPlanCreditLine()` (false when not included). `CashPlanService`, `CashBandService` and `CashBandRequest` read only these, so a later account kind can change the rule in one place.
 - `Account`'s `saving` hook clears the band when an existing account's flags or currency change (`isDirty()`, which compares cast values, so re-saving the same values keeps it). It writes the nulls even if the band was empty when the model was loaded, so a band stored in between is cleared too.
 - `PATCH /api/v1/accounts/{accountEntity}/cash-band` (`AccountApiController::patchCashBand()`, `CashBandRequest`, `abilities:write`, `update` policy): `min`, `max` are both required keys; by the account's current flags, `0 ≤ min ≤ max` (normal), `min ≤ max = 0` (credit line), or only both `null` (not reviewed, `prohibited`); both `null` always clears. Setting a band also needs `currency_id` and `credit_line`, the currency and mode it was entered for: they are compared with the account under a row lock, and a difference (e.g. a page opened before the account was edited) gives a 409. A payee/non-account entity gets 400.

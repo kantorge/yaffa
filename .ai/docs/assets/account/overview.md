@@ -128,11 +128,11 @@ The `account.history` route (`MainController::account_details`) loads all transa
 ### Creating an Account
 
 1. User navigates to the Accounts index (`/account-entity?type=account`)
-2. User clicks "New account"
+2. User clicks "New account", which opens the form in a modal
 3. If no account groups exist, user is redirected to create one first (with a flash message)
 4. If no currencies exist, user is redirected to create one first (with a flash message)
 5. User fills in: name, active flag, opening balance, account group, currency, import alias (optional), default date range (optional)
-6. User submits; account is created and the user is returned to the accounts list
+6. User submits; the account is created, the modal closes and the new row appears in the list
 
 ### Viewing Account Details (Dynamic View)
 
@@ -210,11 +210,12 @@ The `account.history` route (`MainController::account_details`) loads all transa
 - Context menu (right-click or hover icon): Show details, Edit, Show transactions, Delete
 - Sidebar filters: active toggle, text search
 
-### Account Form (`resources/views/accounts/form.blade.php`)
+### Account Form (`resources/js/account/components/AccountForm.vue`)
 
-- Standard HTML form for both create and edit
-- Shared view: detects presence of `$account` to switch between create (`POST`) and update (`PATCH`) mode
-- Fields: name, active checkbox, opening balance (text input), account group (select), currency (select), import alias (textarea), default date range (grouped select from config)
+- One modal for both adding (`show()`) and editing (`show(id)`), used by the account list, the account detail page and the cash plan. There is no form page: `account-entity.create` and `account-entity.edit` redirect to the list with `?create=1` / `?edit={id}`, which opens the modal
+- Opens only once its data has loaded: the choices from `GET /api/v1/accounts/form-options`, the account from `GET /api/v1/accounts/{id}`. Without an account group or a currency it goes to `account-entity.create`, which redirects to the form of what is missing
+- Saves through `POST /api/v1/accounts` / `PATCH /api/v1/accounts/{id}` (`write` ability, `AccountEntityRequest`); there are no web store/update routes. It emits `saved`, and the page decides what to refresh
+- Fields: name, active checkbox, opening balance, account group, currency (with a warning when it is changed), import alias, default date range, default import profile, cash plan flags; the stored cash plan band is shown read-only
 
 ### Account Detail — Dynamic View (`resources/views/accounts/show.blade.php` + `resources/js/account/show.js`)
 

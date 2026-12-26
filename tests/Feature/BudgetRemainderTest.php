@@ -285,10 +285,10 @@ it('refreshes the bucket without an account when an account changes currency', f
     runBudgetTask($this->user);
     expect(storedBudget($this->user))->toBe(-200.0);
 
-    $this->actingAs($this->user)->patch(route('account-entity.update', $account), [
+    $this->actingAs($this->user)->patchJson(route('api.v1.accounts.update', $account), [
         'name' => $account->name, 'active' => 1, 'config_type' => 'account',
         'config' => ['opening_balance' => 0, 'account_group_id' => $account->config->account_group_id, 'currency_id' => $eur->id],
-    ])->assertSessionHasNoErrors()->assertRedirect();
+    ])->assertOk();
 
     expect(storedBudget($this->user))->toBe(-180.0);
 });

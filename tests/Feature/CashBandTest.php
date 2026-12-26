@@ -247,7 +247,7 @@ function creditLineFixture(array $debts): array
 it('clears the stored band whenever a cash plan flag changes, on every write path', function () {
     [$user, $account] = bandFixture(1);
     $band = fn () => [$account->config->fresh()->cash_band_min?->getAmount()->toFloat(), $account->config->fresh()->cash_band_max?->getAmount()->toFloat()];
-    $saveForm = fn (array $flags) => $this->actingAs($user, 'web')->patch(route('account-entity.update', ['type' => 'account', 'account_entity' => $account->id]), [
+    $saveForm = fn (array $flags) => $this->actingAs($user, 'web')->patchJson(route('api.v1.accounts.update', $account), [
         'name' => $account->name,
         'active' => 1,
         'config_type' => 'account',
@@ -257,7 +257,7 @@ it('clears the stored band whenever a cash plan flag changes, on every write pat
             'currency_id' => $account->config->currency_id,
             ...$flags,
         ],
-    ])->assertRedirect();
+    ])->assertOk();
 
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 10, 'max' => 50, ...bandContext($account)])->assertOk();
 
@@ -356,22 +356,6 @@ it('gives a credit line a within-limit or over-limit verdict, and counts only a 
         ->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 0]);
 });
 
-it('shows the stored band read-only on the account form, with a link to the cash plan', function () {
-    [$user, $account] = bandFixture(1);
-    $user->update(['language' => 'en']);
-    $edit = fn () => $this->actingAs($user, 'web')
-        ->get(route('account-entity.edit', ['type' => 'account', 'account_entity' => $account->id]))
-        ->assertOk()
-        ->assertSee(route('reports.cash-plan'), false);
-
-    $edit()->assertSee('No band set')->assertDontSee('data-min=', false);
-
-    $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 100, 'max' => 1000.5, ...bandContext($account)])->assertOk();
-    $edit()->assertSee('data-min="100"', false)
-        ->assertSee('data-max="1000.5"', false)
-        ->assertSee('data-credit-line="0"', false);
-});
-
 it('rejects a band that does not fit the column, instead of failing in the database', function () {
     [, $account] = bandFixture(1);
     $url = route('api.v1.accounts.cash-band', $account);
@@ -388,21 +372,21 @@ it('clears the band when the account changes currency, and limits the opening ba
     [$user, $account] = bandFixture(1);
     $eur = Currency::factory()->for($user)->fromIsoCodes(['EUR'])->create(['base' => null, 'auto_update' => false]);
     $save = fn (int $currencyId, string $openingBalance = '1000') => $this->actingAs($user, 'web')
-        ->patch(route('account-entity.update', ['type' => 'account', 'account_entity' => $account->id]), [
+        ->patchJson(route('api.v1.accounts.update', $account), [
             'name' => $account->name, 'active' => 1, 'config_type' => 'account',
             'config' => ['opening_balance' => $openingBalance, 'account_group_id' => $account->config->account_group_id, 'currency_id' => $currencyId],
         ]);
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 100, 'max' => 1000, ...bandContext($account)])->assertOk();
 
-    $save($account->config->currency_id)->assertSessionHasNoErrors();
+    $save($account->config->currency_id)->assertOk();
     expect($account->config->fresh()->cash_band_max)->not->toBeNull();
 
-    $save($eur->id)->assertSessionHasNoErrors();
+    $save($eur->id)->assertOk();
     expect($account->config->fresh()->currency_id)->toBe($eur->id)
         ->and($account->config->fresh()->cash_band_min)->toBeNull()
         ->and($account->config->fresh()->cash_band_max)->toBeNull();
 
-    $save($eur->id, str_repeat('9', 21))->assertSessionHasErrors('config.opening_balance');
+    $save($eur->id, str_repeat('9', 21))->assertUnprocessable()->assertJsonValidationErrors('config.opening_balance');
 });
 
 it('rejects an empty array as a band value, also for an account that is not reviewed', function (bool $included) {

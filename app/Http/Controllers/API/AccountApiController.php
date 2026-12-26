@@ -4,11 +4,15 @@ namespace App\Http\Controllers\API;
 
 use App\Enums\TransactionType as TransactionTypeEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AccountEntityRequest;
+use App\Http\Requests\API\CashBandRequest;
 use App\Http\Traits\CurrencyTrait;
 use App\Models\Account;
 use App\Models\AccountEntity;
 use App\Models\AccountMonthlySummary;
+use App\Models\FileImportProfile;
 use App\Models\Investment;
+use App\Services\BudgetService;
 use App\Services\InvestmentService;
 use Brick\Math\BigDecimal;
 use Carbon\Carbon;
@@ -17,7 +21,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use App\Http\Requests\API\CashBandRequest;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Collection;
@@ -28,9 +31,10 @@ use Illuminate\Support\Facades\DB;
 #[Middleware('verified')]
 #[Middleware('abilities:read', only: [
     'getList', 'getAccountListForInvestments', 'getAccountBalance', 'getItem', 'getInvestmentHoldings',
+    'getFormOptions',
 ])]
 #[Middleware('abilities:write', only: [
-    'recalculateMonthlySummary', 'patchCashBand',
+    'storeAccount', 'updateAccount', 'recalculateMonthlySummary', 'patchCashBand',
 ])]
 class AccountApiController extends Controller
 {
@@ -254,6 +258,84 @@ class AccountApiController extends Controller
                 $accountEntity,
                 Response::HTTP_OK
             );
+    }
+
+    /**
+     * Get the choices of the account form
+     *
+     * Returns the account groups, currencies and file import profiles an account can be saved with.
+     */
+    public function getFormOptions(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'account_groups' => $user->accountGroups()->orderBy('name')->get(['id', 'name']),
+            'currencies' => $user->currencies()->get(['id', 'name']),
+            'file_import_profiles' => FileImportProfile::query()
+                ->selectableForUser($user)
+                ->orderBy('file_type')
+                ->orderByDesc('type')
+                ->orderBy('name')
+                ->get(['id', 'name', 'file_type']),
+        ]);
+    }
+
+    /**
+     * Create an account
+     *
+     * @throws AuthorizationException
+     */
+    #[Authorize('create', AccountEntity::class)]
+    public function storeAccount(AccountEntityRequest $request): JsonResponse
+    {
+        // AccountEntityRequest also accepts payees, and then validates the config as a payee's
+        $request->validate(['config_type' => 'in:account']);
+        $validated = $request->validated();
+
+        $accountEntity = DB::transaction(function () use ($request, $validated): AccountEntity {
+            $accountEntity = new AccountEntity($validated);
+            $accountEntity->user_id = $request->user()->id;
+            $accountEntity->config()->associate(Account::create($validated['config']));
+            $accountEntity->push();
+
+            return $accountEntity;
+        });
+
+        return response()->json($this->loadAccountRelations($accountEntity), Response::HTTP_CREATED);
+    }
+
+    /**
+     * Update an account
+     *
+     * @throws AuthorizationException
+     */
+    #[Authorize('update', 'accountEntity')]
+    public function updateAccount(AccountEntityRequest $request, AccountEntity $accountEntity, BudgetService $budgetService): JsonResponse
+    {
+        if (! $accountEntity->config instanceof Account) {
+            return response()->json(['message' => __('This account entity is not an account.')], Response::HTTP_BAD_REQUEST);
+        }
+
+        // AccountEntityRequest also accepts payees, and then validates the config as a payee's
+        $request->validate(['config_type' => 'in:account']);
+        $validated = $request->validated();
+
+        $accountEntity->fill($validated);
+        $accountEntity->config->fill($validated['config']);
+        $accountEntity->push();
+
+        // The stored budget remainders were converted from the account's previous currency
+        if ($accountEntity->config->wasChanged('currency_id')) {
+            $budgetService->recalculateBudgetBuckets($accountEntity->user);
+        }
+
+        return response()->json($this->loadAccountRelations($accountEntity));
+    }
+
+    private function loadAccountRelations(AccountEntity $accountEntity): AccountEntity
+    {
+        return $accountEntity->load(['config', 'config.accountGroup', 'config.currency']);
     }
 
     /**

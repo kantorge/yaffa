@@ -35,8 +35,8 @@ Route::view('/terms', 'pages.sandbox-terms')->name('terms');
 Route::resource('account-groups', AccountGroupController::class)->except(['show', 'destroy']);
 
 Route::resource('account-entity', AccountEntityController::class)
-    // Destroy is expected to be handled only using the AccountEntityApiController
-    ->except(['destroy']);
+    // Writes are handled only by the API controllers; create and edit redirect to the modal of the list
+    ->except(['store', 'update', 'destroy']);
 
 Route::get('/account/history/{account}/{withForecast?}', [AccountEntityController::class, 'history'])
     ->name('account.history');
