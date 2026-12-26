@@ -33,16 +33,19 @@ class CashflowService
      * returned in `rows` with their amount in the account's currency and in the base currency.
      * `months` is the same either way: it sums the same rows with the same conversion.
      *
+     * @param array<int, array<string, string>>|null $ratesMap allCurrencyRatesByMonth(), when the caller
+     *     also converts with it: a second read of the shared cache can return newer rates
+     *
      * @throws InvalidArgumentException when the user has no base currency
      */
-    public function monthlyRows(User $user, ?int $accountEntityId, bool $withForecast, bool $byAccountAndFlow = false): array
+    public function monthlyRows(User $user, ?int $accountEntityId, bool $withForecast, bool $byAccountAndFlow = false, ?array $ratesMap = null): array
     {
         // Get monthly average currency rate for all currencies
         $baseCurrency = $this->getBaseCurrency($user->id);
         if ($baseCurrency === null) {
             throw new InvalidArgumentException('The user has no base currency.');
         }
-        $allRatesMap = $this->allCurrencyRatesByMonth($user->id);
+        $allRatesMap = $ratesMap ?? $this->allCurrencyRatesByMonth($user->id);
 
         // Get all monthly summaries for the user
         // We don't need the model capabilities, so we can use the query builder directly

@@ -12,8 +12,12 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\CashflowService;
 use App\Services\CashPlanService;
+use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Cache\Events\CacheMissed;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 
 require_once __DIR__ . '/../Fixtures/cashflowFixture.php';
@@ -405,6 +409,50 @@ it('checks for running tasks and reads the summaries and accounts in one transac
 
     expect($levels)->toHaveKeys(['job_batches', 'account_monthly_summaries', 'accounts'])
         ->and(array_unique(array_merge(...array_values($levels))))->toBe([$outside + 1]);
+});
+
+it('reads the exchange rates once, so every conversion uses the same ones', function () {
+    [$accountA] = buildCashPlanFixture();
+    $reads = 0;
+    Event::listen([CacheHit::class, CacheMissed::class], function ($event) use (&$reads) {
+        $reads += (int) str_starts_with($event->key, 'allCurrencyRatesByMonth_');
+    });
+
+    app(CashPlanService::class)->run($accountA->user, 12);
+
+    expect($reads)->toBe(1);
+});
+
+it('follows a change of only the opening balance', function () {
+    [$accountA] = buildCashPlanFixture();
+    $config = $accountA->config;
+    $balance = fn () => collect($this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts'))
+        ->firstWhere('id', $accountA->id)['current_balance'];
+    $save = fn (string $openingBalance) => $this->patchJson(route('api.v1.accounts.update', $accountA), [
+        'name' => $accountA->name, 'active' => 1, 'config_type' => 'account',
+        'config' => ['opening_balance' => $openingBalance, 'account_group_id' => $config->account_group_id, 'currency_id' => $config->currency_id],
+    ])->assertOk();
+    $opening = $config->opening_balance->getAmount();
+    $before = $balance();
+
+    $save((string) $opening->plus(250));
+    expect($balance())->toEqualWithDelta($before + 250, 0.005);
+
+    Bus::fake();
+    $save((string) $opening->plus(250));
+    Bus::assertNothingBatched();
+});
+
+it('includes the opening balance of a new account', function () {
+    [$accountA] = buildCashPlanFixture();
+
+    $id = $this->postJson(route('api.v1.accounts.store'), [
+        'name' => 'New account', 'active' => 1, 'config_type' => 'account',
+        'config' => ['opening_balance' => '300', 'account_group_id' => $accountA->config->account_group_id, 'currency_id' => $accountA->config->currency_id],
+    ])->assertCreated()->json('id');
+
+    $account = collect($this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts'))->firstWhere('id', $id);
+    expect($account['current_balance'])->toEqual(300);
 });
 
 it('is busy while a summary task runs', function () {

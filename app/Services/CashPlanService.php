@@ -47,6 +47,7 @@ class CashPlanService
     {
         $baseCurrency = $this->getBaseCurrency($user->id)
             ?? throw new InvalidArgumentException('The user has no base currency.');
+        // Read once for the whole plan, so every conversion uses the same rates
         $ratesMap = $this->allCurrencyRatesByMonth($user->id);
 
         $from = Carbon::now()->startOfMonth();
@@ -60,7 +61,7 @@ class CashPlanService
             iterator_to_array(CarbonPeriod::create($from, '1 month', $to->copy()->startOfMonth()))
         );
 
-        $cashflow = $this->cashflowService->monthlyRows($user, null, true, true);
+        $cashflow = $this->cashflowService->monthlyRows($user, null, true, true, $ratesMap);
 
         /** @var \Illuminate\Database\Eloquent\Collection<int, AccountEntity> $accounts */
         $accounts = $user->accounts()->active()->with('config.currency')->orderBy('name')->get()->keyBy('id');
@@ -76,7 +77,7 @@ class CashPlanService
             $latestRate[$id] = BigDecimal::of($rate ?? '1');
         }
 
-        [$allocatedBase, $notAssigned, $allocation] = $this->allocate($user, $from, $to, $monthKeys, $accounts, $cashflow['rows']);
+        [$allocatedBase, $notAssigned, $allocation] = $this->allocate($user, $from, $to, $monthKeys, $accounts, $cashflow['rows'], $ratesMap);
         $allocatedOutput = $this->roundedAllocation($allocatedBase, $notAssigned);
 
         $historyKeys = array_map(
@@ -375,9 +376,10 @@ class CashPlanService
      * @param string[] $monthKeys
      * @param \Illuminate\Database\Eloquent\Collection<int, AccountEntity> $accounts
      * @param array<int, array<string, mixed>> $rows CashflowService::monthlyRows(..., true)['rows']
+     * @param array<int, array<string, string>> $ratesMap
      * @return array{0: array<int, array<string, BigDecimal>>, 1: array<string, BigDecimal>, 2: array<int, array<string, mixed>>}
      */
-    private function allocate(User $user, Carbon $from, Carbon $to, array $monthKeys, $accounts, array $rows): array
+    private function allocate(User $user, Carbon $from, Carbon $to, array $monthKeys, $accounts, array $rows, array $ratesMap): array
     {
         $notAssigned = array_fill_keys($monthKeys, BigDecimal::zero());
         $stored = [];
@@ -402,9 +404,9 @@ class CashPlanService
             return [[], $notAssigned, []];
         }
 
-        $consumption = $this->budgetService->currentMonthConsumption($user);
+        $consumption = $this->budgetService->currentMonthConsumption($user, $ratesMap);
         $windowStart = $from->copy()->subMonths(self::SHARE_WINDOW_MONTHS);
-        $covered = $this->budgetService->coveredActuals($user, $windowStart, $from->copy()->subDay(), $accounts->keys()->all());
+        $covered = $this->budgetService->coveredActuals($user, $windowStart, $from->copy()->subDay(), $accounts->keys()->all(), $ratesMap);
 
         // The live amounts, per category and in total
         $live = [];

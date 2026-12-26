@@ -179,9 +179,10 @@ class BudgetService
      * by the rows for X first, then the rest, netted across accounts, by the rows without an
      * account; an actual no row matches moves up to the parent. A matched actual stays, even beyond the row's amount.
      *
+     * @param array<int, array<string, string>>|null $ratesMap see CashflowService::monthlyRows()
      * @return array<int, BigDecimal> keyed by budget id
      */
-    public function currentMonthConsumption(User $user): array
+    public function currentMonthConsumption(User $user, ?array $ratesMap = null): array
     {
         $monthStart = Carbon::now()->startOfMonth();
         $monthEnd = Carbon::now()->endOfMonth();
@@ -219,7 +220,7 @@ class BudgetService
         // Actuals of an account in another currency are converted for rows without an account
         // (base currency) at the current month's rate, as the cash flow report converts it.
         $baseCurrencyId = $this->getBaseCurrency($user->id)?->id;
-        $ratesMap = $baseCurrencyId !== null ? $this->allCurrencyRatesByMonth($user->id) : [];
+        $ratesMap ??= $baseCurrencyId !== null ? $this->allCurrencyRatesByMonth($user->id) : [];
         $currencies = $this->accountCurrencies(array_keys(array_replace(...$pools)));
         $toBase = fn (int $accountId): string => $baseCurrencyId === null
             ? '1'
@@ -261,9 +262,10 @@ class BudgetService
      * to split a budget without an account across accounts by historical share.
      *
      * @param int[] $accountIds
+     * @param array<int, array<string, string>>|null $ratesMap see CashflowService::monthlyRows()
      * @return array<int, array<int, BigDecimal>> category id => account id => amount
      */
-    public function coveredActuals(User $user, Carbon $from, Carbon $to, array $accountIds): array
+    public function coveredActuals(User $user, Carbon $from, Carbon $to, array $accountIds, ?array $ratesMap = null): array
     {
         $rowsByCategory = Budget::query()
             ->where('user_id', $user->id)
@@ -275,7 +277,7 @@ class BudgetService
             return [];
         }
 
-        $ratesMap = $this->allCurrencyRatesByMonth($user->id);
+        $ratesMap ??= $this->allCurrencyRatesByMonth($user->id);
         $currencies = $this->accountCurrencies($accountIds);
         $pools = [];
         foreach ($this->actuals($user, $from, $to) as $row) {

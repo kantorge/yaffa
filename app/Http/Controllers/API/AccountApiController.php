@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AccountEntityRequest;
 use App\Http\Requests\API\CashBandRequest;
 use App\Http\Traits\CurrencyTrait;
+use App\Jobs\CalculateAccountMonthlySummary;
 use App\Models\Account;
 use App\Models\AccountEntity;
 use App\Models\AccountMonthlySummary;
@@ -302,6 +303,9 @@ class AccountApiController extends Controller
             return $accountEntity;
         });
 
+        // Stores the opening balance row; a new transaction's partial rebuild doesn't add it
+        CalculateAccountMonthlySummary::dispatchNamed($accountEntity->user, 'account_balance-fact', $accountEntity);
+
         return response()->json($this->loadAccountRelations($accountEntity), Response::HTTP_CREATED);
     }
 
@@ -328,6 +332,11 @@ class AccountApiController extends Controller
         // The stored budget remainders were converted from the account's previous currency
         if ($accountEntity->config->wasChanged('currency_id')) {
             $budgetService->recalculateBudgetBuckets($accountEntity->user);
+        }
+
+        // The opening balance is stored as a summary row, written only by a full fact rebuild
+        if ($accountEntity->config->wasChanged('opening_balance')) {
+            CalculateAccountMonthlySummary::dispatchNamed($accountEntity->user, 'account_balance-fact', $accountEntity);
         }
 
         return response()->json($this->loadAccountRelations($accountEntity));

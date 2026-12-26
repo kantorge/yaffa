@@ -7,7 +7,9 @@
 1. Busy check: while any `CalculateAccountMonthlySummary` batch of the user runs, the response is `{result: 'busy', message}` (as the cash flow report in forecast mode). The page waits with `pollUntilReady()`, and shows the message in a card next to the settings meanwhile ("Loading…" during an ordinary load).
 2. `CashPlanService::run()`. Without a base currency: 422.
 
-Both steps run in one database transaction, so they read one snapshot: an account edited meanwhile can't give its old amounts a new currency or band.
+Both steps run in one database transaction, so they read one snapshot: an account edited meanwhile can't give its old amounts a new currency or band. The snapshot doesn't cover the cached exchange rates: `run()` reads that map once and passes it to `CashflowService` and `BudgetService`, so every conversion uses the same rates.
+
+The opening balance comes from its summary row, so `AccountApiController` queues a full `account_balance-fact` rebuild of the account when one is created (`storeAccount()`) or its opening balance changes (`updateAccount()`).
 
 The page is `reports.cash-plan` (`ReportController::cashPlan()`, `resources/views/reports/cash-plan.blade.php`), with the Vue island `resources/js/reports/cashplan.js` → `components/CashPlan.vue`, mapped in `resources/js/page-modules.json`. The estimate (`bias`) is kept in `localStorage` through `loadPrefs()`/`savePrefs()` of `reports/budgetSuggestions.js`, the same entry as the budget check on the budget chart page (`yaffa.budgetSuggestions.prefs`); write it merged with the stored entry, which also holds the budget check's sensitivity.
 
