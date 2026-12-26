@@ -59,6 +59,10 @@ A currency's ISO code must now be exactly three letters (A–Z, saved in upperca
 
 If `APP_TIMEZONE` is not `UTC`, dates in API responses and in the data passed to the pages now keep the app timezone and its UTC offset (`2024-01-01T00:00:00.000000+01:00`) instead of being converted to UTC (`2023-12-31T23:00:00.000000Z`). This fixes dates shown a day early in every timezone ahead of UTC, for example transaction dates and the months of the budget chart. The moment in time is unchanged, so ISO 8601 parsers get the same value. With `APP_TIMEZONE=UTC` (the default) the output is unchanged.
 
+### Docker users: smaller application image
+
+The YAFFA image is now about a third of its previous size. No action is needed, unless you run `mysqldump`, `git` or `composer` inside the `app` container: these are no longer included. To back up the database, run `mysqldump` in the `db` container instead.
+
 ### Docker users: database image moves from MySQL 8.0 to 8.4
 
 MySQL 8.0 reached end of life in April 2026 and no longer receives security fixes, so the packaged `docker-compose.yml` now uses `mysql:8.4` (LTS). **Pulling a new YAFFA image does not change your database: your stack stays on MySQL 8.0 until you update your own copy of `docker-compose.yml`** (or change the `db` service's `image` to `mysql:8.4`). The application works on both 8.0 and 8.4; 8.4 is the tested and recommended version.
