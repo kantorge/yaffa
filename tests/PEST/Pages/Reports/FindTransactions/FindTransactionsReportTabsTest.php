@@ -9,7 +9,7 @@ use App\Models\User;
  * without changing it. Data lives in March/April 2019, where the demo data (last year only) never reaches.
  */
 
-const REPORT_ROWS = "$('#tab-transaction-list table').DataTable().rows({ search: 'applied' }).count()";
+const REPORT_ROWS = "$('#tab-transaction-list .dt-scroll-body table').DataTable().rows({ search: 'applied' }).count()";
 
 beforeEach(function () {
     $this->user = User::where('email', 'demo@yaffa.cc')->firstOrFail();
