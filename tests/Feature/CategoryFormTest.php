@@ -111,3 +111,18 @@ it('shows the form validation errors as notifications', function () {
     expect($messages)->toContain('A category with subcategories cannot have a parent category.')
         ->and($messages)->toHaveCount(2);
 });
+
+it('ignores only the edited category in the unique name check, not one named in the input', function () {
+    $user = User::factory()->create();
+    $existing = Category::factory()->for($user)->create(['name' => 'Groceries', 'parent_id' => null]);
+    $edited = Category::factory()->for($user)->create(['name' => 'Food', 'parent_id' => null]);
+
+    $this->actingAs($user)
+        ->patchJson(route('categories.update', $edited), [
+            'name' => 'Groceries',
+            'active' => 1,
+            'default_aggregation' => 'month',
+            'category' => $existing->id,
+        ])
+        ->assertJsonValidationErrors(['name']);
+});

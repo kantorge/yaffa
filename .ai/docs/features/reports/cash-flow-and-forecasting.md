@@ -62,7 +62,8 @@ It is especially relevant when the user wants to:
 ## Technical Description
 
 - The report reads from monthly account summary data rather than raw transactions one by one.
-- It aggregates by month and transaction type, then converts values to the user's base currency when needed.
+- It aggregates by month and transaction type, then converts values to the user's base currency when needed. The query, the per-month conversion, the rate flags and the running total live in `App\Services\CashflowService::monthlyRows()`; the controller only validates, checks the busy state and shapes the response. The cash plan uses the same service (with `$byAccountAndFlow`, which also returns the rows per account, data type and flow), so the two reports can't convert differently; see `.ai/docs/features/cash-plan/`.
+- Account balance summary rows (fact, forecast and budget) are stored one row per `flow` (`income`, `expense`, `transfer`, `investment`); the opening balance row and investment value rows have no flow. The opening balance is dated the month before the account's first transaction, or last month if there is none before this month, so it is never part of the current month's change. This report sums every row, so the split doesn't change its numbers.
 - The frontend renders a mixed chart with monthly balance change bars plus line series for running total and investment value.
 - A toggle allows the user to keep chart series on one axis or split them across axes for readability.
 - The forecast-oriented behavior depends on precomputed summary values because recalculating every month directly from all historical transactions and all relevant future schedule instances on demand would be unnecessarily expensive.
@@ -84,6 +85,7 @@ It is especially relevant when the user wants to:
 ## Core Logic / Rules
 
 - If the underlying monthly summary jobs are still running, the endpoint returns a non-error busy message instead of incomplete chart data.
+- A user without a base currency gets a 422, as with the budget check.
 - When forecast is disabled, only fact data is included.
 - When forecast is enabled, additional non-fact summary rows may be included if present in the summary table.
 - Values are grouped by month, transaction type, and effective currency.
@@ -105,6 +107,7 @@ It is especially relevant when the user wants to:
 - Users may briefly see a waiting state while background calculations complete.
 - This view is best for trend analysis, not for explaining every individual transaction.
 - Multi-currency comparison depends on available rate data and is therefore interpretive rather than exact accounting precision.
+- With forecast on, the current month's budgets count only their unspent part: `max(0, |budget| − consumed)`, with the budget's sign (`BudgetService::monthlyAmounts()`). `consumed` comes from `BudgetService::currentMonthConsumption()`, which applies the budget check's remainder rule to this month's recorded withdrawals and deposits. For budgets without an account these are netted across accounts, so a refund on one account offsets spending on another. Spending already recorded as fact is therefore not counted twice. Saving a non-schedule standard transaction dated in the current month dispatches `account_balance-budget` for its accounts and for the bucket without an account (`TransactionService::recalculateCurrentMonthBudgets()`); `ProcessTransactionUpdated` also covers the old date, type and accounts of an edit. A transaction that is a transfer uses up no budget and queues nothing, but changing a current-month withdrawal or deposit into a transfer refreshes the buckets it used to feed (`ProcessTransactionUpdated`). Users without an active budget queue nothing. A change to a budget or to the category tree can move any budget's remainder, so it recalculates all of the user's budget buckets after the commit (`BudgetService::recalculateBudgetBuckets()`). The summary job holds a lock per user, task and account, so parallel workers can't store a bucket twice. The per-account cash plan that stays consistent with this report is described in `.ai/docs/features/cash-plan/`.
 
 ## Dependencies
 
@@ -112,7 +115,7 @@ It is especially relevant when the user wants to:
   Account monthly summaries, accounts, and related account entities
 
 - Services and helpers:
-  Currency conversion helpers and chart localization helpers
+  `CashflowService` (summary query, currency conversion, running total) and chart localization helpers
 
 - Frontend components:
   Account select widget, forecast toggle, axis toggle, and amCharts-based visualization

@@ -25,6 +25,7 @@
               class="btn-close"
               data-coreui-dismiss="modal"
               :aria-label="__('Close')"
+              :disabled="form.busy"
             ></button>
           </div>
           <div class="modal-body">
@@ -38,6 +39,7 @@
               type="button"
               class="btn btn-secondary"
               data-coreui-dismiss="modal"
+              :disabled="form.busy"
             >
               {{ __('Cancel') }}
             </button>
@@ -173,6 +175,13 @@
       onHide(event) {
         if (this.forceClose) {
           this.forceClose = false;
+          return;
+        }
+
+        // Stay open until a save settles (also for Esc and the backdrop): otherwise its
+        // completion could close the next record opened in this modal
+        if (this.form.busy) {
+          event.preventDefault();
           return;
         }
 

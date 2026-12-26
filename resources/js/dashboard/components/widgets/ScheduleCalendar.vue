@@ -40,11 +40,12 @@
   import WidgetCard from '@/shared/ui/WidgetCard.vue';
   import FullCalendar from '@fullcalendar/vue3';
   import dayGridPlugin from '@fullcalendar/daygrid';
+  import esLocale from '@fullcalendar/core/locales/es';
   import frLocale from '@fullcalendar/core/locales/fr';
   import huLocale from '@fullcalendar/core/locales/hu';
   import plLocale from '@fullcalendar/core/locales/pl';
 
-  const calendarLocales = [frLocale, huLocale, plLocale];
+  const calendarLocales = [esLocale, frLocale, huLocale, plLocale];
 
   export default {
     components: {

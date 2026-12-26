@@ -35,7 +35,7 @@
                                id="button-new-payee"
                                title="{{ __('New payee') }}"
                             >
-                                <i class="fa fa-plus"></i>
+                                <i class="fa fa-fw fa-plus"></i>
                             </button>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -44,7 +44,7 @@
                                href="{{ route('payees.merge.form') }}"
                                title="{{ __('Merge payees') }}"
                             >
-                                <i class="fa fa-random"></i>
+                                <i class="fa fa-fw fa-random"></i>
                             </a>
                         </li>
                         @if(auth()->user()->aiProviderConfigs()->exists())
@@ -54,7 +54,7 @@
                                    href="{{ route('payees.auto-record-candidates') }}"
                                    title="{{ __('Auto-record candidates') }}"
                                 >
-                                    <i class="fa fa-wand-magic-sparkles"></i>
+                                    <i class="fa fa-fw fa-wand-magic-sparkles"></i>
                                 </a>
                             </li>
                         @endif

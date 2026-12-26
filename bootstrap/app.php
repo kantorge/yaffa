@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Theme;
 use App\Providers\AppServiceProvider;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -29,6 +30,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Session\Middleware\AuthenticateSession::class,
             \App\Http\Middleware\SetLocale::class,
         ]);
+
+        // Written by the API and read by the login page; not a secret, and only known values are accepted
+        $middleware->encryptCookies(except: [Theme::COOKIE]);
 
         $middleware->statefulApi();
         $middleware->api(append: [

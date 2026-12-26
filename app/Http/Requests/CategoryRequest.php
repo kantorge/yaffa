@@ -25,7 +25,7 @@ class CategoryRequest extends FormRequest
 
                     // If it's a child category
                     return $query->where('parent_id', $this->parent_id);
-                })->ignore($this->category),
+                })->ignore($this->route('category')),
             ],
             'description' => [
                 'nullable',

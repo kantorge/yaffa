@@ -10,6 +10,7 @@ use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
 use App\Models\CategoryLearning;
 use App\Services\AssetOverviewService;
+use App\Services\BudgetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -243,6 +244,9 @@ class CategoryController extends Controller implements HasMiddleware
                 $categorySource->active = false;
                 $categorySource->push();
             }
+
+            // The items and subcategories moved without model events; runs after the commit
+            app(BudgetService::class)->recalculateBudgetBuckets($categorySource->user);
 
             DB::commit();
             self::addSimpleSuccessMessage(__('Categories merged'));

@@ -1,33 +1,43 @@
 <template>
-  <div class="card mb-3">
-    <div class="card-header d-flex justify-content-between">
-      <div class="card-title">
-        {{ __('Transaction history') }}
-      </div>
-      <div>
-        <a
-          :href="newTransactionUrl"
-          class="btn btn-success btn-sm"
-          :title="__('New investment transaction')"
-        >
-          <i class="fa fa-plus"></i>
-        </a>
-      </div>
-    </div>
-    <div class="card-body table-responsive">
-      <transaction-table
-        :transactions="transactions"
-        :busy="false"
-        :is-active="true"
-        :columns="tableColumns"
-        :actions="rowActions"
-        :action-params="rowActionParams"
-        @transaction-deleted="$emit('delete-transaction', $event)"
-        @transaction-skipped="$emit('delete-transaction', $event)"
-        @set-date-range="$emit('set-date-range', $event)"
+  <section id="transaction-history" class="mt-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="h5 mb-0 me-auto">{{ __('Transaction history') }}</h2>
+      <input
+        v-model="search"
+        type="search"
+        class="form-control form-control-sm w-auto flex-grow-1 flex-md-grow-0"
+        autocomplete="off"
+        :placeholder="__('Search...')"
+        :aria-label="__('Search')"
       />
+      <a
+        :href="newTransactionUrl"
+        class="btn btn-success btn-sm"
+        :title="__('New investment transaction')"
+        :aria-label="__('New investment transaction')"
+      >
+        <i class="fa fa-plus"></i>
+      </a>
     </div>
-  </div>
+    <!-- A card with only a table: the theme removes its frame -->
+    <div class="card mb-3">
+      <div class="card-body no-datatable-search">
+        <transaction-table
+          :transactions="transactions"
+          :busy="false"
+          :is-active="true"
+          :columns="tableColumns"
+          :actions="rowActions"
+          :action-params="rowActionParams"
+          :search="search"
+          scroll-y="max(20rem, calc(100dvh - 14rem))"
+          @transaction-deleted="$emit('delete-transaction', $event)"
+          @transaction-skipped="$emit('delete-transaction', $event)"
+          @set-date-range="$emit('set-date-range', $event)"
+        />
+      </div>
+    </div>
+  </section>
 </template>
 
 <script>
@@ -52,6 +62,11 @@
       },
     },
     emits: ['set-date-range', 'delete-transaction'],
+    data() {
+      return {
+        search: '',
+      };
+    },
     computed: {
       newTransactionUrl() {
         if (!this.route) {

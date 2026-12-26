@@ -132,17 +132,17 @@ class ImportAuthorizationTest extends TestCase
 
         // User can set their own profile
         $this->actingAs($user)
-            ->patch(route('account-entity.update', $accountEntity), $formData)
-            ->assertRedirect(route('account-entity.index', ['type' => 'account']));
+            ->patchJson(route('api.v1.accounts.update', $accountEntity), $formData)
+            ->assertOk();
 
         $this->assertSame($ownProfile->id, $accountEntity->fresh()->config->preferred_file_import_profile_id);
 
         // User cannot set a foreign (inaccessible) profile
         $this->actingAs($user)
-            ->patch(route('account-entity.update', $accountEntity), array_replace_recursive($formData, [
+            ->patchJson(route('api.v1.accounts.update', $accountEntity), array_replace_recursive($formData, [
                 'config' => ['preferred_file_import_profile_id' => $foreignProfile->id],
             ]))
-            ->assertSessionHasErrors('config.preferred_file_import_profile_id');
+            ->assertUnprocessable()->assertJsonValidationErrors('config.preferred_file_import_profile_id');
     }
 
     public function test_index_includes_accounts_for_current_user(): void

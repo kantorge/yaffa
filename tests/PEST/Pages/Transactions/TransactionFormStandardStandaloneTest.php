@@ -21,7 +21,8 @@ beforeEach(function () {
 // closure does (see tests/CLAUDE.md)
 function standardStandaloneReady(object $page): object
 {
-    test()->waitUntil($page, "document.querySelector('#account_from')?.tomselect && document.querySelector('#account_to')?.tomselect");
+    // The account and payee selects are locked until their data is loaded, and a click on a locked one is lost
+    test()->waitUntil($page, "document.querySelector('#transactionFormStandard')?.dataset.loaded === 'true'");
 
     return $page;
 }
@@ -551,3 +552,92 @@ it('does not select the highlighted item category when the dropdown closes by Ta
     $this->waitUntil($page, "!document.querySelector('#{$secondSelectId}').tomselect.isOpen");
     $this->assertTomSelectValues($page, $secondSelectId, []);
 })->group('critical');
+
+it('shows the state of the duplicate check, and leaves out the source of a clone', function () {
+    $status = fn (string $state) => "document.querySelector('[dusk=\"duplicate-check-status\"]')?.dataset.status === '{$state}'";
+
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard'])));
+    $this->waitUntil($page, $status('incomplete'));
+    $this->waitForTextIn($page, '[dusk="duplicate-check-status"]', 'Waiting for: account, payee, amount');
+    $page->assertDontSeeIn('[dusk="duplicate-check-status"]', 'date');
+
+    // Hidden for schedules, which are not checked
+    $page->click('[dusk="checkbox-transaction-schedule"]');
+    $this->waitUntil($page, "!document.querySelector('[dusk=\"duplicate-check-status\"]')");
+    $page->click('[dusk="checkbox-transaction-schedule"]');
+    $this->waitUntil($page, $status('incomplete'));
+
+    // An amount the demo data does not contain (the amount is only taken over when the field loses focus)
+    $this->chooseTomSelectOption($page, 'account_from', 'Cash account EUR', 'Cash account EUR');
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'Waiting for: amount')
+        ->assertScript("document.querySelectorAll('[dusk=\"transaction-validation\"] .progress-bar').length", 1);
+    $page->type('#transaction_amount_from', '98765.43')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, $status('done'));
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'No duplicates found')
+        ->assertMissing('[dusk="duplicate-warning"]');
+
+    // make() + save() instead of create(), to skip the afterCreating callback that adds random items
+    $transaction = Transaction::factory()
+        ->for($this->user)
+        ->for(
+            TransactionDetailStandard::factory()->create([
+                'account_from_id' => AccountEntity::where('user_id', $this->user->id)->where('name', 'Cash account EUR')->sole()->id,
+                'account_to_id' => AccountEntity::where('user_id', $this->user->id)->where('name', 'Auchan')->sole()->id,
+                'amount_from' => 98765.43,
+                'amount_to' => 98765.43,
+            ]),
+            'config'
+        )
+        ->make([
+            'transaction_type' => TransactionTypeEnum::WITHDRAWAL->value,
+            'config_type' => 'standard',
+            'date' => now()->toDateString(),
+            'schedule' => false,
+        ]);
+    $transaction->save();
+
+    // Re-entering the amount runs the check again
+    $page->clear('#transaction_amount_from')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, $status('incomplete'));
+    $page->type('#transaction_amount_from', '98765.43')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, "document.querySelector('[dusk=\"duplicate-warning\"]')");
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'Possible duplicate found');
+
+    $page = standardStandaloneReady(visit(route('transaction.open', ['action' => 'clone', 'transaction' => $transaction->id])));
+    $this->waitUntil($page, $status('done'));
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'No duplicates found')
+        ->assertMissing('[dusk="duplicate-warning"]');
+});
+
+it('shows how much of the total is allocated, and warns when it is more than the total', function () {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard'])));
+    $remainder = '[dusk="allocation-remainder"]';
+    $widths = "[...document.querySelectorAll('[dusk=\"transaction-validation\"] .progress-bar')].map((bar) => Math.round(parseFloat(bar.style.width))).join()";
+    $this->waitForTextIn($page, $remainder, 'Not allocated');
+    $page->assertScript($widths, '0');
+
+    // Auchan has a default category, which takes the remaining amount
+    standardStandaloneFillWithdrawal($page);
+    $item = '#transaction_item_container .transaction_item_row input.transaction_item_amount';
+    $page->clear($item)->type($item, '40')->keys($item, 'Tab');
+    $this->waitForTextIn($page, $remainder, '€60');
+    $page->assertSeeIn($remainder, 'Remaining amount to')
+        ->assertScript($widths, '40,60');
+
+    $page->clear($item)->type($item, '125')->keys($item, 'Tab');
+    $this->waitForTextIn($page, $remainder, 'Allocated more than the total');
+    $page->assertSeeIn($remainder, '€25')
+        ->assertScript($widths, '80,20');
+    $page->click('#transactionFormStandard-Save');
+    $this->waitForTextIn($page, '#transactionFormStandard .alert-danger', 'The items add up to more than the total amount.');
+
+    // A deposit uses the currency of the account it goes to
+    standardStandaloneSwitchType($page, 'deposit');
+    $this->chooseTomSelectOption($page, 'account_to', 'Cash account USD', 'Cash account USD');
+    $this->waitForTextIn($page, $remainder, '$25');
+
+    // Hidden for transfers, which have no items
+    standardStandaloneSwitchType($page, 'transfer');
+    $this->waitUntil($page, "!document.querySelector('[dusk=\"transaction-validation\"]')");
+});

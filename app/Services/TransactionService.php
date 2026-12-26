@@ -10,6 +10,7 @@ use App\Models\Transaction;
 use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
 use App\Models\TransactionSchedule;
+use App\Models\User;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
 use Illuminate\Support\Facades\DB;
@@ -308,6 +309,11 @@ class TransactionService
                 dispatch_sync($job);
             }
 
+            // Transfers never use up a budget
+            if ($transaction->transaction_type !== TransactionTypeEnum::TRANSFER && $transaction->date->isSameMonth(now())) {
+                $this->recalculateCurrentMonthBudgets($transaction->user, [$accountFrom, $accountTo]);
+            }
+
             return;
         }
 
@@ -321,6 +327,30 @@ class TransactionService
         if ($accountTo?->isAccount()) {
             CalculateAccountMonthlySummary::dispatchNamed($transaction->user, 'account_balance-forecast', $accountTo);
         }
+    }
+
+    /**
+     * The current month's budget rows count only the unspent remainder, which depends on this
+     * month's recorded transactions: refresh the budget buckets those transactions can use up,
+     * the given accounts' own and the bucket without an account.
+     *
+     * @param array<int, AccountEntity|null> $accountEntities
+     */
+    public function recalculateCurrentMonthBudgets(User $user, array $accountEntities): void
+    {
+        if (!$user->budgets()->where('active', true)->exists()) {
+            return;
+        }
+
+        $accounts = collect($accountEntities)
+            ->filter(fn (?AccountEntity $accountEntity) => $accountEntity?->isAccount())
+            ->unique('id');
+
+        foreach ($accounts as $accountEntity) {
+            CalculateAccountMonthlySummary::dispatchNamed($user, 'account_balance-budget', $accountEntity);
+        }
+
+        CalculateAccountMonthlySummary::dispatchNamed($user, 'account_balance-budget');
     }
 
     private function recalculateSummaryInvestment(Transaction $transaction): void

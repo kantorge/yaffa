@@ -8,7 +8,7 @@
       <details
         v-for="(entry, index) in normalizedEntries"
         :key="`${entry.timestamp || 'no-time'}-${index}`"
-        class="card mb-3 shadow-sm border-0 interaction-card"
+        class="card mb-3 border-0 interaction-card"
       >
         <summary
           class="card-header d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-1 bg-body-tertiary"
@@ -62,7 +62,7 @@
 
       <details
         v-if="autoRecordNote"
-        class="card mb-3 shadow-sm border-0 interaction-card"
+        class="card mb-3 border-0 interaction-card"
       >
         <summary
           class="card-header d-flex justify-content-between align-items-center bg-body-tertiary"

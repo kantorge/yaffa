@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Category;
+use App\Services\BudgetService;
 use App\Services\CategoryWaterfallCacheService;
 
 class CategoryObserver
@@ -21,6 +22,11 @@ class CategoryObserver
     public function updated(Category $category): void
     {
         CategoryWaterfallCacheService::forgetAllForUser($category->user_id);
+
+        // Spending a subcategory's own budgets don't cover uses up the parent's budgets
+        if ($category->wasChanged('parent_id')) {
+            app(BudgetService::class)->recalculateBudgetBuckets($category->user);
+        }
     }
 
     /**
@@ -29,5 +35,8 @@ class CategoryObserver
     public function deleted(Category $category): void
     {
         CategoryWaterfallCacheService::forgetAllForUser($category->user_id);
+
+        // The database deletes the category's budgets with it
+        app(BudgetService::class)->recalculateBudgetBuckets($category->user);
     }
 }

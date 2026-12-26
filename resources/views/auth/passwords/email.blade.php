@@ -7,7 +7,7 @@
             <div class="col-md-6">
                 <div class="card mb-4 mx-4">
                     <div class="card-body p-4">
-                        @include('template.components.flag-bar')
+                        @include('template.components.language-selector')
 
                         <h2>{{ __('Reset Password') }}</h2>
 

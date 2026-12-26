@@ -10,7 +10,7 @@
           :title="__('Reset dates')"
           @click="resetDates"
         >
-          <i class="fa fa-rotate-left"></i>
+          <i class="fa fa-rotate-left me-1"></i>
           <span class="d-none d-md-inline">{{ __('Reset dates') }}</span>
         </button>
       </div>
@@ -26,7 +26,7 @@
             v-model="dateFromString"
             type="date"
             class="form-control"
-            :max="dateToString"
+            :max="dateToString || '9999-12-31'"
           />
         </div>
         <label for="date_to" class="col-12 col-sm-2 col-form-label">
@@ -37,6 +37,7 @@
             id="date_to"
             v-model="dateToString"
             type="date"
+            max="9999-12-31"
             class="form-control"
             :min="dateFromString"
           />

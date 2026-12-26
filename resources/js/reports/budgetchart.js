@@ -26,6 +26,7 @@ import {
 import * as toastHelpers from '@/shared/lib/toast';
 import {
   applyAmChartsColorTheme,
+  chartColors,
   COLOR_MODE_EVENT,
 } from '@/shared/lib/ui/amchartsColorTheme';
 import { confirmDelete } from '@/shared/lib/confirm';
@@ -182,7 +183,6 @@ function initChart() {
 
   applyAmChartsColorTheme(am4core, am4themes_dark);
   am4core.useTheme(am4themes_animated);
-  am4core.useTheme(am4themes_kelly);
 
   chart = am4core.create('chartdiv', am4charts.XYChart);
   window.chart = chart;
@@ -217,8 +217,8 @@ function initChart() {
     const range = axis.axisRanges.create();
     range.date = new Date(now.getFullYear(), now.getMonth(), 1);
     range.endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    range.axisFill.fill = am4core.color('#396478');
-    range.axisFill.fillOpacity = 0.4;
+    range.axisFill.fill = am4core.color(chartColors().highlight);
+    range.axisFill.fillOpacity = 0.3;
     range.grid.strokeOpacity = 0;
   });
 
@@ -226,13 +226,14 @@ function initChart() {
   chart.yAxes.push(new am4charts.ValueAxis());
 
   // Consistent color pairing: "Actual" (fact) and "Actual trend" share one color family
-  // (blue); "Scheduled" and "Budget + schedules" - both plan/projection series - share
-  // another (purple), so the chart reads as two pairs rather than four unrelated colors.
-  const colorActual = am4core.color('#2E86C1');
-  const colorMovingAverage = am4core.color('#1B4F72');
-  const colorForecastFill = am4core.color('#b39ddb');
-  const colorForecastStroke = am4core.color('#7e57c2');
-  const colorRecommended = am4core.color('#e67e22');
+  // (orange); "Scheduled" and "Budget + schedules" - both plan/projection series - share
+  // another (blue), so the chart reads as two pairs rather than four unrelated colors.
+  const colors = chartColors();
+  const colorActual = am4core.color(colors.actual);
+  const colorMovingAverage = am4core.color(colors.actualTrend);
+  const colorForecastFill = am4core.color(colors.plannedFill);
+  const colorForecastStroke = am4core.color(colors.planned);
+  const colorRecommended = am4core.color(colors.recommended);
 
   seriesActual = chart.series.push(new am4charts.ColumnSeries());
   seriesActual.dataFields.valueY = 'actual';
@@ -265,7 +266,7 @@ function initChart() {
   seriesMovingAverage.tooltip.background.fill = colorMovingAverage;
 
   // The forecasted value of active scheduled transactions - stacked on top of "Actual" so the
-  // two bars read as "so far + what's still expected this period." Lighter purple fill and a
+  // two bars read as "so far + what's still expected this period." Lighter blue fill and a
   // dashed border distinguish it as a plan/forecast rather than recorded fact.
   seriesForecast = chart.series.push(new am4charts.ColumnSeries());
   seriesForecast.dataFields.valueY = 'forecast';
@@ -320,6 +321,17 @@ function initChart() {
   seriesRecommended.tooltip.getFillFromObject = false;
   seriesRecommended.tooltip.background.fill = colorRecommended;
 
+  // amCharts picks a readable text colour only for tooltips which inherit their background
+  [
+    seriesActual,
+    seriesMovingAverage,
+    seriesForecast,
+    seriesExpected,
+    seriesRecommended,
+  ].forEach(({ tooltip }) => {
+    tooltip.label.fill = tooltip.background.fill.alternative;
+  });
+
   // Actual bars open the matching transactions in a new tab, forecast bars jump to the
   // scheduled transactions table
   seriesActual.columns.template.cursorOverStyle =
@@ -348,10 +360,9 @@ function initChart() {
 }
 
 // amCharts downloads while the report data is fetched; everything touching the chart waits for it
-let am4core, am4charts, am4themes_animated, am4themes_kelly, am4themes_dark;
+let am4core, am4charts, am4themes_animated, am4themes_dark;
 const chartReady = loadAmCharts().then((amCharts) => {
-  ({ am4core, am4charts, am4themes_animated, am4themes_kelly, am4themes_dark } =
-    amCharts);
+  ({ am4core, am4charts, am4themes_animated, am4themes_dark } = amCharts);
   initChart();
 });
 
@@ -1046,7 +1057,10 @@ window.table = $(tableSelector).DataTable({
       },
     },
   ],
-  order: [[4, 'desc'], [5, 'desc']],
+  order: [
+    [4, 'desc'],
+    [5, 'desc'],
+  ],
   deferRender: true,
   scrollY: '400px',
   scrollCollapse: true,

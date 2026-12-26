@@ -10,6 +10,7 @@ import { createRemoteSelect, setSelected } from '@/shared/lib/tom-select';
 import * as toastHelpers from '@/shared/lib/toast';
 import {
   applyAmChartsColorTheme,
+  chartColors,
   COLOR_MODE_EVENT,
 } from '@/shared/lib/ui/amchartsColorTheme';
 import { initializeTwoColumnLeftControlPanelToggle } from '@/shared/lib/ui/leftControlPanelToggle';
@@ -34,10 +35,18 @@ let chart,
   scrollbarX;
 let cachedChartData = null;
 
+// The running total is on the axis of the other series, or on its own
+function applySingleAxis() {
+  const singleAxis = document.getElementById('singleAxis').checked;
+  seriesTotal.yAxis = singleAxis ? valueAxis : valueAxisTotal;
+  valueAxisTotal.disabled = singleAxis;
+}
+
 function initChart() {
   if (chart) chart.dispose();
 
   applyAmChartsColorTheme(am4core, am4themes_dark);
+  const colors = chartColors();
 
   chart = am4core.create('chartdiv', am4charts.XYChart);
   applyAmChartsLocalization(
@@ -77,8 +86,8 @@ function initChart() {
     let range = axis.axisRanges.create();
     range.date = new Date(now.getFullYear(), now.getMonth(), 1);
     range.endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    range.axisFill.fill = am4core.color('#396478');
-    range.axisFill.fillOpacity = 0.4;
+    range.axisFill.fill = am4core.color(chartColors().highlight);
+    range.axisFill.fillOpacity = 0.3;
     range.grid.strokeOpacity = 0;
   });
 
@@ -92,10 +101,11 @@ function initChart() {
   seriesMonhtly.name = __('Monthly balance change');
   seriesMonhtly.columns.template.strokeOpacity = 0;
   seriesMonhtly.tooltipText = '{dateX}: [b]{valueY}[/]';
-  seriesMonhtly.columns.template.fill = am4core.color('green');
+  seriesMonhtly.fill = am4core.color(colors.income);
+  seriesMonhtly.columns.template.fill = am4core.color(colors.income);
   seriesMonhtly.columns.template.adapter.add('fill', function (fill, target) {
     if (target.dataItem && target.dataItem.valueY < 0) {
-      return am4core.color('red');
+      return am4core.color(colors.expense);
     }
 
     return fill;
@@ -106,7 +116,8 @@ function initChart() {
   seriesTotal.dataFields.valueY = 'account_balance_running_total';
   seriesTotal.dataFields.dateX = 'month';
   seriesTotal.strokeWidth = 2;
-  seriesTotal.stroke = am4core.color('black');
+  seriesTotal.stroke = am4core.color(colors.total);
+  seriesTotal.fill = am4core.color(colors.total);
   seriesTotal.name = __('Running total');
   seriesTotal.tooltipText = '{dateX}: [b]{valueY}[/]';
 
@@ -115,12 +126,14 @@ function initChart() {
   seriesInvestment.dataFields.valueY = 'investment_value';
   seriesInvestment.dataFields.dateX = 'month';
   seriesInvestment.strokeWidth = 2;
-  seriesInvestment.stroke = am4core.color('blue');
+  seriesInvestment.stroke = am4core.color(colors.investment);
+  seriesInvestment.fill = am4core.color(colors.investment);
   seriesInvestment.name = __('Investment value');
   seriesInvestment.tooltipText = '{dateX}: [b]{valueY}[/]';
 
   valueAxisTotal = chart.yAxes.push(new am4charts.ValueAxis());
   valueAxisTotal.renderer.opposite = true;
+  applySingleAxis();
 
   scrollbarX = new am4charts.XYChartScrollbar();
   scrollbarX.series.push(seriesMonhtly);
@@ -264,19 +277,9 @@ const accountSelect = createRemoteSelect(accountElement, {
 });
 
 // Input event listeners
-document.getElementById('singleAxis').addEventListener('change', () =>
-  chartReady.then(() => {
-    if (seriesTotal.yAxis == valueAxis) {
-      seriesTotal.yAxis = valueAxisTotal;
-
-      valueAxisTotal.disabled = false;
-    } else {
-      seriesTotal.yAxis = valueAxis;
-
-      valueAxisTotal.disabled = true;
-    }
-  }),
-);
+document
+  .getElementById('singleAxis')
+  .addEventListener('change', () => chartReady.then(applySingleAxis));
 document.getElementById('withForecast').addEventListener('change', rebuildUrl);
 document.getElementById('btnReload').addEventListener('click', reloadData);
 
@@ -351,12 +354,7 @@ if (document.readyState === 'loading') {
 
 document.addEventListener(COLOR_MODE_EVENT, async () => {
   await chartReady;
-  const singleAxisChecked = document.getElementById('singleAxis').checked;
   initChart();
-  if (singleAxisChecked) {
-    seriesTotal.yAxis = valueAxisTotal;
-    valueAxisTotal.disabled = false;
-  }
   if (cachedChartData) {
     chart.data = cachedChartData;
     chart.invalidateData();

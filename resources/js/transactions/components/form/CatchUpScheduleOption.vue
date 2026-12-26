@@ -11,7 +11,6 @@
       {{ __('Skip to nearest future occurrence') }}
     </label>
     <div :id="`${id}-hint`" class="form-text">
-      {{ __('Also skips any other occurrences that are still due.') }}
       <span v-if="mayClose" class="d-block text-warning">
         <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
         {{ __('May close this schedule if no occurrences remain.') }}

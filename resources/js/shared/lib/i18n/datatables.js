@@ -3,6 +3,7 @@ import { dataTablesLanguages } from '@/page-modules.json';
 // Keyed by file name; the language → file map is shared with the server's preload tags
 const dataTablesLocaleLoaders = {
   'en-GB': () => import('datatables.net-plugins/i18n/en-GB.mjs'),
+  'es-ES': () => import('datatables.net-plugins/i18n/es-ES.mjs'),
   'fr-FR': () => import('datatables.net-plugins/i18n/fr-FR.mjs'),
   hu: () => import('datatables.net-plugins/i18n/hu.mjs'),
   pl: () => import('datatables.net-plugins/i18n/pl.mjs'),

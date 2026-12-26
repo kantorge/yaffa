@@ -1,0 +1,67 @@
+{
+    "chartData": [
+        {
+            "month": "2025-12-01",
+            "account_balance": 1000,
+            "account_balance_running_total": 1000,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-01-01",
+            "account_balance": 300,
+            "account_balance_running_total": 1300,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-02-01",
+            "account_balance": -45,
+            "account_balance_running_total": 1255,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-03-01",
+            "account_balance": -544,
+            "account_balance_running_total": 711,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-04-01",
+            "account_balance": 250.8,
+            "account_balance_running_total": 961.8,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-05-01",
+            "account_balance": 250.8,
+            "account_balance_running_total": 1212.6,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-06-01",
+            "account_balance": 250.8,
+            "account_balance_running_total": 1463.4,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-07-01",
+            "account_balance": 276,
+            "account_balance_running_total": 1739.4,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-08-01",
+            "account_balance": 260,
+            "account_balance_running_total": 1999.4,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-09-01",
+            "account_balance": 360,
+            "account_balance_running_total": 2359.4,
+            "investment_value": 0
+        }
+    ],
+    "warnings": {
+        "currenciesWithoutRates": []
+    }
+}

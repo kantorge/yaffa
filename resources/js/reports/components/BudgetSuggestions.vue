@@ -9,7 +9,7 @@
         @click="open = !open"
       >
         <i
-          class="fa fa-fw text-muted"
+          class="fa fa-fw"
           :class="open ? 'fa-angle-down' : 'fa-angle-right'"
         ></i>
         <span class="card-title mb-0">{{ __('Budget check') }}</span>

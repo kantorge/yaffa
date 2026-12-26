@@ -1,4 +1,4 @@
-<li class="list-group-item d-flex justify-content-between align-items-center">
+<li class="list-group-item {{ $displayClass ?? 'd-flex' }} justify-content-between align-items-center">
     <label class="col-6" for="table_filter_search_text">
         {{ __('Search') }}
     </label>

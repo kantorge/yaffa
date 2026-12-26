@@ -15,7 +15,7 @@ on:
       - 'composer.lock'
       - 'package.json'
       - 'package-lock.json'
-      - 'vite.config.js'
+      - 'vite.config.mjs'
       - '.env.dusk.ci'
       - '.github/workflows/test-dusk-extended.yml'
 

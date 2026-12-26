@@ -128,14 +128,14 @@ services:
       timeout: 10s
       retries: 3
 
-  # MailHog is an email testing tool for developers (https://github.com/mailhog/MailHog)
-  # Uncomment the following lines to enable MailHog, which can be used to test email sending, if you need this feature, but you don't have other email sending services set up.
-  # mailhog:
-  #   image: mailhog/mailhog
+  # Mailpit is an email testing tool for developers (https://github.com/axllent/mailpit)
+  # Uncomment the following lines to enable Mailpit, which can be used to test email sending, if you need this feature, but you don't have other email sending services set up.
+  # mailpit:
+  #   image: axllent/mailpit
   #   ports:
   #     - "1025:1025" # SMTP server
   #     - "8025:8025" # Web UI
-  #   container_name: mailhog
+  #   container_name: mailpit
   #   networks:
   #     - yaffa-network
 

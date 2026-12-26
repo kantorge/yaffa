@@ -23,22 +23,22 @@
             </div>
             <div class="collapse card-body show" aria-expanded="true" id="cardOverview">
                 <dl class="row mb-0">
-                    <dt class="col-8">{{ __('Active') }}</dt>
-                    <dd class="col-4">
+                    <dt class="col-6">{{ __('Active') }}</dt>
+                    <dd class="col-6">
                         @if ($account->active)
                             <i class="fa fa-check-square text-success" title="{{ __('Yes') }}"></i>
                         @else
                             <i class="fa fa-square text-danger" title="{{ __('No') }}"></i>
                         @endif
                     </dd>
-                    <dt class="col-8">{{ __('Currency') }}</dt>
-                    <dd class="col-4">{{ $account->config->currency->iso_code }}</dd>
-                    <dt class="col-8">{{ __('Opening balance') }}</dt>
-                    <dd class="col-4" id="overviewOpeningBalance"><i class="fa fa-spin fa-spinner"></i></dd>
-                    <dt class="col-8">{{ __('Current cash value') }}</dt>
-                    <dd class="col-4" id="overviewCurrentCash"><i class="fa fa-spin fa-spinner"></i></dd>
-                    <dt class="col-8">{{ __('Current balance with investments') }}</dt>
-                    <dd class="col-4" id="overviewCurrentBalance"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Currency') }}</dt>
+                    <dd class="col-6">{{ $account->config->currency->iso_code }}</dd>
+                    <dt class="col-6">{{ __('Opening balance') }}</dt>
+                    <dd class="col-6" id="overviewOpeningBalance"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Current cash value') }}</dt>
+                    <dd class="col-6" id="overviewCurrentCash"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Current balance with investments') }}</dt>
+                    <dd class="col-6" id="overviewCurrentBalance"><i class="fa fa-spin fa-spinner"></i></dd>
                 </dl>
             </div>
         </div>
@@ -56,9 +56,9 @@
                     <span class="nav-link">
                         {{ __('Edit account') }}
                     </span>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('account-entity.edit', ['type' => 'account', 'account_entity' => $account->id]) }}">
+                    <button class="btn btn-sm btn-outline-primary" id="button-edit-account" type="button" title="{{ __('Edit account') }}">
                         <i class="fa-solid fa-edit"></i>
-                    </a>
+                    </button>
                 </li>
                 <li class="list-group-item d-flex justify-content-between">
                     <span class="nav-link">
@@ -72,7 +72,7 @@
                     <span class="nav-link">
                         {{ __('Show account cash flow') }}
                     </span>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('reports.cashflow', ['accountEntity' => $account->config->id]) }}">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('reports.cashflow', ['accountEntity' => $account->id]) }}">
                         <i class="fa-solid fa-chart-line"></i>
                     </a>
                 </li>
@@ -235,6 +235,8 @@
         <div id="accountAiDocuments"></div>
     </div>
 </div>
+
+<div id="accountFormApp"></div>
 
 <div id="app">
     <transaction-show-modal></transaction-show-modal>

@@ -40,7 +40,7 @@ Overview card (parent, children, description, default aggregation, counts, total
 
 ## Shared frontend pieces (`resources/js/shared/`)
 
-- `ui/reports/TransactionReportTabs.vue` — the tab block extracted from Find transactions. Props `transactions`, `busy`, `matchingItemsOnly`, `categoryIds`, `tagIds`, `tabs`, `useBreakdownCache`, `drillDownFilter`, `inflationAdjusted` (`v-model:inflation-adjusted`), `earliestYear`. Hosts the drill-down banner (shown only when `drillDownFilter` is passed, i.e. on Find transactions).
+- `ui/reports/TransactionReportTabs.vue` — the tab block extracted from Find transactions. Props `transactions`, `busy`, `matchingItemsOnly`, `categoryIds`, `tagIds`, `tabs`, `useBreakdownCache`, `drillDownFilter`, `listSearch` (the list scrolls instead of paging; each page shows `ui/datatable/TableSearchListItem.vue` in its Actions card while the list tab is open), `inflationAdjusted` (`v-model:inflation-adjusted`), `earliestYear`. Hosts the drill-down banner (shown only when `drillDownFilter` is passed, i.e. on Find transactions).
 - `ui/reports/` — `TransactionSummary`, `TransactionTimeline` + `MonthlyTimelineChart`, `CategoryDetails` + the two pie charts, `MonthlyBreakdown`, `TransactionWaterfall`. No `ReportingCanvas-FindTransactions-*` file remains.
 - `ui/datatable/TransactionTable.vue` — generic transaction DataTable (props `columns`, `actions`, `actionParams`, `transactions`, `busy`, `isActive`; emits `transaction-deleted`, `transaction-skipped`, `set-date-range`). Used by the report tabs and by `investments/components/display/TransactionHistoryCard.vue`.
 - `lib/reports/index.js` — aggregation helpers (`itemMatchesActiveFilters`, `aggregateTransactionsByCategory`, `aggregateTransactionsForWaterfall`, …).
@@ -58,7 +58,7 @@ Summary and Timeline now honour `matchingItemsOnly` / `categoryIds` / `tagIds`; 
 
 ## Setting rename
 
-"Default date range for account details" → "Default date range for transaction history" (same `account_details_date_range` setting, now also used by the payee and category pages). Labels and help text changed in `UserSettings.vue`, `accounts/form.blade.php` and the four `lang/*.json`.
+"Default date range for account details" → "Default date range for transaction history" (same `account_details_date_range` setting, now also used by the payee and category pages). Labels and help text changed in `UserSettings.vue`, `accounts/form.blade.php` (now `AccountForm.vue`) and the four `lang/*.json`.
 
 ## Departures from the specification
 

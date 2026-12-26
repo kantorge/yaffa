@@ -926,6 +926,21 @@ app.component(
 
 app.mount('#app');
 
+import AccountForm from './components/AccountForm.vue';
+import { storeToast } from '@/shared/lib/notifications/handleNotifications';
+
+const accountForm = createApp(AccountForm, {
+  // The page is rendered with the account's name, currency and date range: load it again
+  onSaved() {
+    storeToast('success', __('Account updated'));
+    window.location.reload();
+  },
+}).mount('#accountFormApp');
+
+document
+  .getElementById('button-edit-account')
+  .addEventListener('click', () => accountForm.show(window.account.id));
+
 import AccountAiDocuments from './components/AccountAiDocuments.vue';
 
 // Free text filter of the account page, passed to the AI documents table

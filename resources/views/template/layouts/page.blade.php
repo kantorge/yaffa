@@ -1,11 +1,11 @@
 @extends('template.master')
 
 @section('body')
-<div class="sidebar sidebar-dark sidebar-fixed" id="sidebar">
+<div class="sidebar sidebar-main sidebar-fixed" id="sidebar">
     <div class="sidebar-brand d-none d-md-flex">
         <div class="sidebar-brand-full">
             <a href="{{ route('home') }}">
-                <img src="{{ asset('images/logo-small.png')}}" alt="YAFFA Logo">
+                <img src="{{ asset('images/logo.png') }}" height="44" alt="YAFFA Logo">
                 <span>
                     YAFFA
                 </span>
@@ -13,7 +13,7 @@
         </div>
         <div class="sidebar-brand-narrow">
             <a href="{{ route('home') }}">
-                <img src="{{ asset('images/logo-small.png')}}" alt="YAFFA Logo">
+                <img src="{{ asset('images/logo.png') }}" height="44" alt="YAFFA Logo">
             </a>
         </div>
     </div>
@@ -42,6 +42,18 @@
     </div>
 
     @include('template.components.navigation')
+
+    <div class="sidebar-footer sidebar-brand-form gap-2">
+        <label for="theme-select" title="{{ __('Theme') }}">
+            <i class="fa-solid fa-palette" aria-hidden="true"></i>
+            <span class="visually-hidden">{{ __('Theme') }}</span>
+        </label>
+        <select id="theme-select" class="form-select" autocomplete="off">
+            @foreach (\App\Enums\Theme::cases() as $option)
+                <option value="{{ $option->value }}" @selected($option === \App\Enums\Theme::current())>{{ $option->label() }}</option>
+            @endforeach
+        </select>
+    </div>
 </div>
 
 @include('template.components.quick-actions')
@@ -55,7 +67,7 @@
             </button>
             @includeWhen(config('yaffa.sandbox_mode'), 'template.sandbox-components.reset-alert')
             <a class="header-brand d-md-none" href="{{ route('home') }} ">
-                <img src="{{ asset('images/logo-small.png')}}" alt="YAFFA Logo">
+                <img src="{{ asset('images/logo.png') }}" height="44" alt="YAFFA Logo">
             </a>
             @env('local')
                 <span id="breakpoint-label" class="badge bg-info ms-3" style="align-self: center;">Loading</span>
@@ -99,10 +111,6 @@
                     </div>
                 </li>
             </ul>
-            <button class="header-toggler px-md-0 me-md-3" type="button" data-action="toggle-color-mode"
-                title="{{ __('Toggle dark mode') }}" aria-label="{{ __('Toggle dark mode') }}">
-                <i class="fa fa-fw fa-moon color-mode-icon"></i>
-            </button>
             <button class="header-toggler px-md-0 me-md-3" dusk="quick-action-bar-toggler" type="button"
                 onclick="coreui.Sidebar.getInstance(document.querySelector('#quick-action-bar')).show()">
                 <i class="fa fa-fw fa-bolt"></i>
@@ -113,9 +121,12 @@
         {{ Breadcrumbs::render() }}
 
         <div class="@yield('content_container_classes', 'container-fluid')">
-            <h2 class="mb-3">
-                @yield('content_header')
-            </h2>
+            <div @class(['d-flex flex-wrap justify-content-between align-items-start column-gap-2' => $__env->hasSection('content_header_actions')])>
+                <h2 class="page-title mb-3">
+                    @yield('content_header')
+                </h2>
+                @yield('content_header_actions')
+            </div>
 
             @include('template.components.notifications')
 

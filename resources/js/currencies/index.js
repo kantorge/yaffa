@@ -3,6 +3,7 @@ import 'datatables.net-bs5';
 import {
   booleanToTableIcon,
   genericDataTablesActionButton,
+  initializeStandardExternalSearch,
 } from '@/shared/lib/datatable';
 import {
   getDataTablesLanguageOptions,
@@ -163,7 +164,13 @@ const table = $(dataTableSelector).DataTable({
   order: [
     [0, 'asc'], // Name
   ],
+  scrollY: '500px',
+  scrollCollapse: true,
+  paging: false,
 });
+
+// Listener for external search field
+initializeStandardExternalSearch(table);
 
 $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
   const button = $(this);

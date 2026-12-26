@@ -39,6 +39,10 @@
                 <i class="fa" :class="action.icon"></i>
               </a>
             </li>
+            <table-search-list-item
+              v-if="activeTab === 'transaction-list'"
+              v-model="listSearch"
+            ></table-search-list-item>
             <inflation-switch
               v-model="inflationAdjusted"
               :earliest-year="earliestYear"
@@ -74,6 +78,8 @@
           :matching-items-only="true"
           :category-ids="categoryIds"
           :use-breakdown-cache="false"
+          :list-search="listSearch"
+          @tab-shown="activeTab = $event"
           @drill-down="onDrillDown"
           @transaction-deleted="onTransactionDeleted"
         ></transaction-report-tabs>
@@ -90,6 +96,7 @@
   import { loadInflationAdjusted } from '@/shared/lib/inflation';
   import * as toastHelpers from '@/shared/lib/toast';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
+  import TableSearchListItem from '@/shared/ui/datatable/TableSearchListItem.vue';
   import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
   import TransactionReportTabs from '@/shared/ui/reports/TransactionReportTabs.vue';
   import TransactionShowModal from '@/transactions/components/display/Modal.vue';
@@ -107,6 +114,7 @@
       CategorySchedulesCard,
       DateRangeFilterCard,
       InflationSwitch,
+      TableSearchListItem,
       TransactionReportTabs,
       TransactionShowModal,
     },
@@ -123,6 +131,8 @@
         transactions: [],
         inflationAdjusted: loadInflationAdjusted(),
         requestCounter: 0,
+        activeTab: null,
+        listSearch: '',
       };
     },
     computed: {

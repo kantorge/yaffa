@@ -1,0 +1,58 @@
+// Variables of the modern theme. Imported before _variables.scss, whose !default values then do not apply.
+$primary: #2f3542 !default; // charcoal
+
+// YAFFA palette, taken from the piggy bank logo: a pumpkin marker for "you are here",
+// leaf for money in, brick for money out. Actions are charcoal ($primary), and pumpkin also
+// marks what is switched on.
+$pumpkin: #f7931e !default;
+$success: #2f7d32 !default;
+$danger:  #b83a3a !default;
+$info:    #2f6cab !default; // muted blue, also used in the charts
+$info-text-emphasis: #1c4167 !default;
+$info-bg-subtle:     #e0e9f2 !default;
+$info-border-subtle: #acc4dd !default;
+$warning-on-light:   #9a5b00 !default; // the amber fill is unreadable as text on white
+
+// Text and outlines on dark surfaces: the fills above are too dark to read there
+$primary-on-dark:   #d9dee7 !default;
+$success-on-dark:   #7cc47f !default;
+$danger-on-dark:    #f0908a !default;
+$secondary-on-dark: #b0b5c1 !default;
+$info-on-dark:      #7fb2e6 !default;
+$info-text-emphasis-dark: #c1d3e6 !default;
+$info-bg-subtle-dark:     #1b3450 !default;
+$info-border-subtle-dark: #2a507a !default;
+
+$body-color:       #262b36 !default;
+$body-tertiary-bg: #f6f7f9 !default;
+$border-color:     #e1e4ea !default;
+$link-color-dark:  $primary-on-dark !default;
+
+// Form controls keep a stronger outline than cards and tables
+$input-border-color:      var(--yaffa-input-border-color) !default; // per color mode, see _custom.scss
+$form-check-input-border: 1px solid #9aa1af !default;
+
+// Switched on, and focused: pumpkin
+$on-pumpkin:                        #262b36 !default;
+$focus-ring-color:                  rgba($pumpkin, .4) !default;
+$input-focus-border-color:          #d9790b !default;
+$form-check-input-checked-color:    $on-pumpkin !default;
+$form-check-input-checked-bg-color: $pumpkin !default;
+$form-switch-checked-color:         $on-pumpkin !default;
+
+$card-border-color:  var(--cui-border-color) !default;
+$card-border-radius: .5rem !default;
+$card-cap-bg:        var(--yaffa-card-cap-bg) !default; // per color mode, see _custom.scss
+$card-cap-padding-y: .625rem !default;
+$table-color:        var(--cui-body-color) !default;
+
+$headings-font-weight:   600 !default;
+$font-family-sans-serif: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji" !default;
+
+$font-size-base: 1rem !default;
+
+// Dark grey tones
+$gray-800-dark:         #2c313c !default;
+$gray-900-dark:         #181b21 !default;
+$body-tertiary-bg-dark: #21252d !default;
+$border-color-dark:     #3d434f !default;

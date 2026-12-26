@@ -13,6 +13,8 @@ beforeEach(function () {
     $this->publicPath = sys_get_temp_dir() . '/yaffa-page-modules-' . uniqid();
     File::ensureDirectoryExists($this->publicPath . '/build');
     File::put($this->publicPath . '/build/manifest.json', json_encode([
+        'resources/sass/theme-modern.scss' => ['src' => 'resources/sass/theme-modern.scss', 'file' => 'assets/theme-modern.css', 'isEntry' => true],
+        'resources/sass/theme-classic.scss' => ['src' => 'resources/sass/theme-classic.scss', 'file' => 'assets/theme-classic.css', 'isEntry' => true],
         'resources/js/app.js' => ['src' => 'resources/js/app.js', 'file' => 'assets/app.js', 'isEntry' => true, 'imports' => ['_shared.js'], 'css' => ['assets/app.css']],
         '_shared.js' => ['file' => 'assets/shared.js'],
         'resources/js/dashboard/index.js' => [

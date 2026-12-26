@@ -85,6 +85,16 @@
         type: Function,
         default: () => ({}),
       },
+      // Search text of an external search field
+      search: {
+        type: String,
+        default: '',
+      },
+      // CSS height of the table body: if set, the table scrolls instead of paging
+      scrollY: {
+        type: String,
+        default: null,
+      },
     },
     emits: ['transaction-deleted', 'transaction-skipped', 'set-date-range'],
     data() {
@@ -96,6 +106,9 @@
     watch: {
       transactions() {
         this.redrawDataTable();
+      },
+      search(newSearch) {
+        this.dataTable?.search(newSearch).draw();
       },
       busy(newBusy) {
         if (this.dataTable) {
@@ -187,6 +200,12 @@
           processing: true,
           columns: this.columnDefinitions(),
           order: [[0, 'asc']],
+          ...(this.scrollY && {
+            scrollY: this.scrollY,
+            scrollCollapse: true,
+            paging: false,
+            info: false,
+          }),
         });
 
         if (this.busy) {

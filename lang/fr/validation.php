@@ -31,6 +31,7 @@ return [
     "can" => "Le champ :attribute contient une valeur non autorisée.",
     "confirmed" => "La confirmation de l'attribut :attribute ne correspond pas.",
     "contains" => "Le champ :attribute ne contient pas de valeur obligatoire.",
+    "current_password" => "Le mot de passe est incorrect.",
     "custom" => [
         "attribute-name" => [
             "rule-name" => "message personnalisé"
@@ -117,6 +118,13 @@ return [
     "not_in" => "L'attribut sélectionné :attribute est invalide.",
     "not_regex" => "Le format :attribute est invalide.",
     "numeric" => "L'attribut :attribute doit être un nombre.",
+    "password" => [
+        "letters" => "Le champ :attribute doit contenir au moins une lettre.",
+        "mixed" => "Le champ :attribute doit contenir au moins une majuscule et une minuscule.",
+        "numbers" => "Le champ :attribute doit contenir au moins un chiffre.",
+        "symbols" => "Le champ :attribute doit contenir au moins un symbole.",
+        "uncompromised" => "La valeur de :attribute est apparue dans une fuite de données. Veuillez en choisir une autre pour :attribute."
+    ],
     "present" => "Le champ :attribute doit être présent.",
     "present_if" => "Le champ :attribute doit être présent lorsque :other est :value.",
     "present_unless" => "Le champ :attribute doit être présent sauf si :other est :value.",

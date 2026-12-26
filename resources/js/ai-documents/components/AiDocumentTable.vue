@@ -887,7 +887,8 @@
       order: [[COLUMN_INDEX.receivedAt, 'desc']],
       autoWidth: false,
       deferRender: true,
-      scrollY: '500px',
+      // Fills the window, next to the long column of filters
+      scrollY: 'max(650px, calc(100vh - 18rem))',
       scrollCollapse: true,
       stateSave: false,
       processing: true,

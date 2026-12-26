@@ -627,10 +627,7 @@ window.onboardingTourSteps = [
     popover: {
       title: __('Schedules and budgets'),
       description: __(
-        'This page lists both scheduled transactions (a recurring withdrawal, deposit, ' +
-          'transfer or investment transaction) and standalone budgets (a spending or income ' +
-          'target for a category with no linked transaction). Use these actions to create ' +
-          'either one.',
+        'This page lists both scheduled transactions (a recurring withdrawal, deposit, transfer or investment transaction) and standalone budgets (a spending or income target for a category with no linked transaction). Use these actions to create either one.',
       ),
     },
   },
@@ -657,8 +654,7 @@ window.onboardingTourSteps = [
     popover: {
       title: __('Actions'),
       description: __(
-        'Right click on a row to open a context menu with actions. The available ' +
-          'actions depend on whether the row is a scheduled transaction or a budget.',
+        'Right click on a row to open a context menu with actions. The available actions depend on whether the row is a scheduled transaction or a budget.',
       ),
     },
   },

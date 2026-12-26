@@ -125,14 +125,41 @@
                         <div
                                 class="card-title collapse-control"
                                 data-coreui-toggle="collapse"
-                                data-coreui-target="#cardSearch"
+                                data-coreui-target="#cardTableActions"
                         >
                             <i class="fa fa-angle-down"></i>
-                            {{ __('Search tables') }}
+                            {{ __('Table actions') }}
                         </div>
                     </div>
-                    <ul class="list-group list-group-flush collapse show" aria-expanded="true" id="cardSearch">
+                    <ul class="list-group list-group-flush collapse show" aria-expanded="true" id="cardTableActions">
                         @include('template.components.tablefilter-sidebar-search')
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            {{ __('New budget') }}
+                            <button
+                                    class="btn btn-sm btn-success"
+                                    id="button-new-budget"
+                                    type="button"
+                                    title="{{ __('New budget') }}"
+                                    aria-label="{{ __('New budget') }}"
+                            >
+                                <i class="fa fa-fw fa-piggy-bank"></i>
+                            </button>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            {{ __('New scheduled transaction') }}
+                            <a
+                                    class="btn btn-sm btn-success"
+                                    href="{{ route('transaction.create', [
+                                        'type' => 'standard',
+                                        'schedule' => '1',
+                                        'callback' => 'back'
+                                    ]) }}"
+                                    title="{{ __('New scheduled transaction') }}"
+                                    aria-label="{{ __('New scheduled transaction') }}"
+                            >
+                                <i class="fa fa-fw fa-cart-plus"></i>
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </div>
@@ -167,46 +194,17 @@
             </div>
         </div>
 
+        <h2 class="h5 mt-4 mb-2">{{ __('Budgets using the selected categories') }}</h2>
+        {{-- A card with only a table: the theme removes its frame --}}
         <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between">
-                <div class="card-title">
-                    {{ __('Budgets using the selected categories') }}
-                </div>
-                <div>
-                    <button
-                            class="btn btn-sm btn-success"
-                            id="button-new-budget"
-                            type="button"
-                            title="{{ __('New budget') }}"
-                    >
-                        <i class="fa fa-fw fa-piggy-bank"></i>
-                    </button>
-                </div>
-            </div>
             <div class="card-body no-datatable-search">
                 <table class="table table-bordered table-hover no-footer" id="table"></table>
             </div>
         </div>
 
+        <h2 class="h5 mt-4 mb-2">{{ __('Scheduled transactions using the selected categories') }}</h2>
+        {{-- A card with only a table: the theme removes its frame --}}
         <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between">
-                <div class="card-title">
-                    {{ __('Scheduled transactions using the selected categories') }}
-                </div>
-                <div>
-                    <a
-                            class="btn btn-sm btn-success"
-                            href="{{ route('transaction.create', [
-                                'type' => 'standard',
-                                'schedule' => '1',
-                                'callback' => 'back'
-                            ]) }}"
-                            title="{{ __('New scheduled transaction') }}"
-                    >
-                        <i class="fa fa-fw fa-cart-plus"></i>
-                    </a>
-                </div>
-            </div>
             <div class="card-body no-datatable-search">
                 <table class="table table-bordered table-hover no-footer" id="scheduleTable"></table>
             </div>

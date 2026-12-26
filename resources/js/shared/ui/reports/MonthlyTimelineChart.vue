@@ -24,6 +24,7 @@
   } from '@/shared/lib/i18n/amcharts';
   import {
     applyAmChartsColorTheme,
+    chartColors,
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
 
@@ -116,6 +117,7 @@
     methods: {
       createChart() {
         applyAmChartsColorTheme(am4core, am4themes_dark);
+        const colors = chartColors();
 
         let chart = am4core.create(
           this.$refs.chartContainer,
@@ -159,7 +161,8 @@
         seriesDeposit.dataFields.dateX = 'date';
         seriesDeposit.name = 'Deposits';
         seriesDeposit.tooltipText = '{name}: [bold]{valueY}[/]';
-        seriesDeposit.columns.template.fill = am4core.color('green');
+        seriesDeposit.fill = am4core.color(colors.income);
+        seriesDeposit.columns.template.strokeOpacity = 0;
         seriesDeposit.strokeOpacity = 0;
         seriesDeposit.clustered = false;
 
@@ -168,18 +171,21 @@
         seriesWithdrawal.dataFields.dateX = 'date';
         seriesWithdrawal.name = 'Withdrawals';
         seriesWithdrawal.tooltipText = '{name}: [bold]{valueY}[/]';
-        seriesWithdrawal.columns.template.fill = am4core.color('red');
+        seriesWithdrawal.fill = am4core.color(colors.expense);
+        seriesWithdrawal.columns.template.strokeOpacity = 0;
         seriesWithdrawal.strokeOpacity = 0;
         seriesWithdrawal.clustered = false;
 
         let seriesCashFlow = chart.series.push(new am4charts.LineSeries());
         seriesCashFlow.dataFields.valueY = 'cashFlow';
         seriesCashFlow.dataFields.dateX = 'date';
+        seriesCashFlow.stroke = am4core.color(colors.total);
+        seriesCashFlow.fill = am4core.color(colors.total);
         seriesCashFlow.name = 'Monthly cash flow';
         seriesCashFlow.tooltipText = '{name}: [bold]{valueY}[/]';
 
         let bullet = seriesCashFlow.bullets.push(new am4charts.CircleBullet());
-        bullet.circle.fill = am4core.color('#fff');
+        bullet.circle.fill = am4core.color(colors.surface);
         bullet.circle.strokeWidth = 2;
 
         chart.cursor = new am4charts.XYCursor();

@@ -14,6 +14,48 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Account monthly summaries: rebuild after migrating (forecast, budget and recorded rows split by flow)
+
+`php artisan migrate` adds a nullable `account_monthly_summaries.flow` column. Forecast and budget summary rows are now stored one row per flow (income, expense, transfer, investment) instead of one net row per month, and so are recorded (`fact`) rows: investment cash flow is split from income, expense and transfers. The opening balance row and investment value rows have no flow. The cash flow report sums every row, so its numbers don't change.
+
+`php artisan migrate` also queues a recalculation of every user's summaries, so existing rows get their flow once a queue worker processes it (the Docker image starts one). No manual step is needed. If the queue was not reachable during the migration, the nightly run at 05:00 (needs the scheduler) does it, or run `php artisan app:cache:account-monthly-summaries`. While a rebuild started within the last hour is unfinished, the cash plan and the cash flow report with forecast wait for it: both endpoints return `result: busy`, and the cash plan page shows a loading card. If no such rebuild is running (it could not be queued, or is still unfinished after an hour) and rows from before the upgrade remain, the reports use those rows: they have no flow, so the cash plan can show a scheduled transfer as income or expense, and shows a note about it.
+
+### Cash flow forecast: the current month counts only the unspent part of each budget
+
+With forecast on, the cash flow report used to count the current month's budgets in full, even where part of them was already recorded. That spending was counted twice, so this month's predicted cash was too low. Now a budget counts only what is left of it this month: its amount minus what this month's recorded transactions have used up, never less than 0. Other months are unchanged.
+
+Which transactions use up which budget follows the budget check's rule: a budget covers its own category and the subcategories without a budget of their own, and a budget for one account is used up before a budget without an account. Saving a transaction dated in the current month now also recalculates the affected budget summaries in the background.
+
+The queued rebuild above also applies this change. While it is active, the report with forecast waits for it. The old figure for the current month is shown only if the rebuild is not active and has not completed.
+
+### Development setup: Mailpit replaces MailHog
+
+This affects only those who use the Laravel Sail development setup. The `mailhog` service in the root `docker-compose.yml` is now `mailpit`, with the same default ports (SMTP: 1025, dashboard: 8025).
+
+- In your `.env`, change `MAIL_HOST=mailhog` to `MAIL_HOST=mailpit`. If you set `MAIL_URL`, it overrides `MAIL_HOST`, so change the host there too (for example `smtp://mailpit:1025`). If you set `FORWARD_MAILHOG_PORT` or `FORWARD_MAILHOG_DASHBOARD_PORT`, rename them to `FORWARD_MAILPIT_PORT` and `FORWARD_MAILPIT_DASHBOARD_PORT`.
+- Run `vendor/bin/sail up -d --remove-orphans`, so that the old container is removed and its ports are free.
+- Restart any running queue worker, then run `vendor/bin/sail artisan app:mail:preview` and check that the sample mails appear in the Mailpit dashboard. The command only runs with `APP_ENV=local`, `MAIL_MAILER=smtp` and `mailpit` as the mail host.
+
+If you enabled the optional MailHog service in your own copy of `docker/docker-compose.yml`, it keeps working. The template now suggests Mailpit instead.
+
+### Telescope: logs are recorded, fewer watchers run outside local development
+
+If Telescope is enabled, it now records log messages of level `error` and above (change it with `TELESCOPE_LOG_LEVEL`). Outside of the `local` environment the batch, cache, client request, command, dump, gate, mail, model, notification, redis and view watchers are off by default, so monitoring a tag no longer shows these entry types. Set the matching `TELESCOPE_*_WATCHER=true` variable to turn one back on. Entries older than 7 days are now pruned even if Telescope is disabled, as long as the scheduler is running (with `RUNS_SCHEDULER=TRUE`).
+
+### Transaction items can't exceed the transaction amount
+
+Saving a withdrawal or deposit is now refused if its items add up to more than its amount, both on the form and through the API (`422`, error key `items`). No migration or action is needed, and existing data is not changed, but such a transaction must be corrected the next time it is edited. To find them, run this query:
+
+```sql
+SELECT t.id, t.date, d.amount_from, SUM(i.amount) AS allocated
+FROM transactions t
+JOIN transaction_details_standard d ON d.id = t.config_id AND t.config_type = 'standard'
+JOIN transaction_items i ON i.transaction_id = t.id
+WHERE t.transaction_type IN ('withdrawal', 'deposit')
+GROUP BY t.id, t.date, d.amount_from
+HAVING allocated > d.amount_from;
+```
+
 ### Categories: one level of nesting is now enforced
 
 YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.
@@ -44,6 +86,10 @@ A currency's ISO code must now be exactly three letters (A–Z, saved in upperca
 ### Dates in JSON keep the app timezone
 
 If `APP_TIMEZONE` is not `UTC`, dates in API responses and in the data passed to the pages now keep the app timezone and its UTC offset (`2024-01-01T00:00:00.000000+01:00`) instead of being converted to UTC (`2023-12-31T23:00:00.000000Z`). This fixes dates shown a day early in every timezone ahead of UTC, for example transaction dates and the months of the budget chart. The moment in time is unchanged, so ISO 8601 parsers get the same value. With `APP_TIMEZONE=UTC` (the default) the output is unchanged.
+
+### Docker users: smaller application image
+
+The YAFFA image is now about a third of its previous size. No action is needed, unless you run `mysqldump`, `git` or `composer` inside the `app` container: these are no longer included. To back up the database, run `mysqldump` in the `db` container instead.
 
 ### Docker users: database image moves from MySQL 8.0 to 8.4
 
@@ -145,7 +191,8 @@ This release replaces float-based money/quantity arithmetic with exact decimal a
 - `config.amount_from` / `config.amount_to`, and their computed `amount_from_base` / `amount_to_base` / `amount_in_base` counterparts (standard transactions)
 - `config.price` / `config.commission` / `config.tax` / `config.dividend` / `config.quantity` (investment transactions)
 - `investment_prices[].price`
-- `accounts[].opening_balance`
+- `accounts[].config.opening_balance`
+- `accounts[].config.cash_band_min` / `accounts[].config.cash_band_max` (the cash plan's band; `null` when none is stored)
 - `currency_rates[].rate`
 
 **Action required if you have a custom API integration**: parse these fields as strings (e.g. into a decimal type) rather than assuming a JSON number. The bundled frontend already expects this format, so no action is needed there. Report endpoints (`/api/v1/reports/*`) are unaffected — they still return JSON numbers, since their aggregates are only converted to exact decimals internally and collapsed back to a float at the response boundary.

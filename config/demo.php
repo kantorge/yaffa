@@ -11,22 +11,37 @@ return [
     'google_drive_folder_id' => env('DEMO_GOOGLE_DRIVE_FOLDER_ID'),
     'google_drive_json_key_file' => env('DEMO_GOOGLE_DRIVE_JSON_KEY_FILE'),
 
-    // The latest date present in database/seeders/demo.sql. Reset shifts dates forward from
-    // this anchor to "now"; dumping/promoting shifts them back to this anchor before export.
+    // The latest date present in database/seeders/demo.sql. A reset moves this day to today
+    // (SandboxDemoDataExporter::shiftAnchorTo()) and stores today in storage/app, so that
+    // dumping/promoting can move the dates back to this anchor exactly before export.
     'seed_anchor_date' => '2008-12-31',
 
     // Tables/columns in demo.sql whose dates are relative to seed_anchor_date and must be
     // shifted in lockstep by both app:sandbox:reset-database and the sandbox dump/promote commands.
-    // An optional rrule_column names a RFC 5545 RRULE column whose UNTIL date is shifted too (it
-    // is stored inside the string, so it can't be listed under columns).
-    // Note: investment_prices is intentionally NOT included here - its seed dates are already
-    // authored close to "now" (not relative to seed_anchor_date like the tables below), so shifting
-    // it by the same offset would push prices into the future. It is still included in the dump/
-    // promote table list so manual edits to it are captured, just without a date shift applied.
+    // Shifts are by whole days, so the seed ends today; 'unit' => 'month' shifts by calendar months
+    // instead (budgets, whose periods start on the 1st). An optional rrule_column names a RFC 5545
+    // RRULE column whose UNTIL date is shifted too (it is stored inside the string, so it can't be
+    // listed under columns), snap_column a date moved afterwards onto the nearest occurrence of that rule
+    // (a day shift can move a monthly next date off its day of month). scope/scope_raw limit the rows: user 2 (the test user) and investment
+    // prices added after the load (fetched ones have created_at) are not seed data of user 1.
     'seed_date_shift_columns' => [
         'transactions' => ['columns' => ['date'], 'scope' => ['user_id' => 1]],
-        'transaction_schedules' => ['columns' => ['start_date', 'next_date'], 'scope' => null, 'rrule_column' => 'rrule'],
-        'budgets' => ['columns' => ['start_date'], 'scope' => ['user_id' => 1], 'rrule_column' => 'rrule'],
+        'transaction_schedules' => ['columns' => ['start_date', 'next_date'], 'scope' => null, 'rrule_column' => 'rrule', 'snap_column' => 'next_date'],
+        'budgets' => ['columns' => ['start_date'], 'scope' => ['user_id' => 1], 'rrule_column' => 'rrule', 'unit' => 'month'],
+        'transaction_templates' => ['columns' => ['last_used_at'], 'scope' => ['user_id' => 1]],
+        'investment_prices' => [
+            'columns' => ['date'],
+            'scope' => null,
+            'scope_raw' => 'created_at IS NULL AND investment_id IN (SELECT id FROM investments WHERE user_id = 1)',
+        ],
+    ],
+
+    // Columns the reset itself fills in, left out of dumps so a promote can't freeze them into
+    // demo.sql (e.g. "Missing required provider credentials" of a sandbox without a provider key,
+    // or the links of the auto-recorded demo transactions to the AI documents the reset creates).
+    'runtime_columns' => [
+        'investments' => ['last_price_fetch_attempted_at', 'last_price_fetch_succeeded_at', 'last_price_fetch_error_at', 'last_price_fetch_error_message'],
+        'transactions' => ['ai_document_id'],
     ],
 
     // Tables where reset-database's own post-load steps (not the demo.sql load itself) create

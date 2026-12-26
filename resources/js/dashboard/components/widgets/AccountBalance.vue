@@ -15,9 +15,11 @@
     </template>
 
     <ul id="accordionAccountBalance" class="list-group list-group-flush">
-      <li class="list-group-item d-flex justify-content-between fw-bold">
+      <li
+        class="list-group-item d-flex justify-content-between align-items-baseline fw-bold"
+      >
         <span>{{ __('widget.accountBalance.total') }}</span>
-        <span :class="{ 'text-danger': totalValue < 0 }">
+        <span class="fs-4" :class="{ 'text-danger': totalValue < 0 }">
           {{ toFormattedCurrency(totalValue, locale, baseCurrency) }}
         </span>
       </li>
@@ -45,58 +47,52 @@
         </div>
         <div
           :id="'collapse_' + accountGroupId"
-          class="list-group collapse mt-3"
+          class="collapse"
           aria-expanded="false"
         >
-          <a
-            v-for="(account, index) in accountGroup.accounts"
-            :key="index"
-            class="list-group-item d-flex justify-content-between list-group-item-action"
-            :href="getRoute(account)"
-          >
-            <span>
-              {{ account.name }}
-            </span>
-            <span :class="{ 'text-danger': account.sum < 0 }">
-              <span v-if="account.hasOwnProperty('sum_foreign')">
-                {{
-                  toFormattedCurrency(
-                    account.sum_foreign,
-                    locale,
-                    account.currency,
-                  )
-                }}
-                /
+          <!-- The margin is inside, so it is a part of the animated height -->
+          <div class="list-group mt-3">
+            <a
+              v-for="(account, index) in accountGroup.accounts"
+              :key="index"
+              class="list-group-item d-flex justify-content-between list-group-item-action"
+              :href="getRoute(account)"
+            >
+              <span>
+                {{ account.name }}
               </span>
-              {{ toFormattedCurrency(account.sum, locale, baseCurrency) }}
-            </span>
-          </a>
+              <span :class="{ 'text-danger': account.sum < 0 }">
+                <span v-if="account.hasOwnProperty('sum_foreign')">
+                  {{
+                    toFormattedCurrency(
+                      account.sum_foreign,
+                      locale,
+                      account.currency,
+                    )
+                  }}
+                  /
+                </span>
+                {{ toFormattedCurrency(account.sum, locale, baseCurrency) }}
+              </span>
+            </a>
+          </div>
         </div>
       </li>
     </ul>
 
-    <template v-if="state === 'ready'" #footer>
-      <div class="text-end">
-        <span
-          v-if="withClosed"
-          v-html="__('widget.accountBalance.closedIncluded')"
-        ></span>
-        <span
-          v-if="!withClosed"
-          v-html="__('widget.accountBalance.closedHidden')"
-        ></span>
-
-        <button
-          class="btn btn-sm btn-ghost-dark ms-1"
-          type="button"
-          @click="toggleWithInactive"
-        >
-          {{
-            withClosed
-              ? __('widget.accountBalance.hideButton')
-              : __('widget.accountBalance.showButton')
-          }}
-        </button>
+    <!-- Only when there is something to include -->
+    <template v-if="state === 'ready' && hasClosedAccounts" #footer>
+      <div class="form-check form-switch mb-0">
+        <input
+          id="accountBalanceIncludeClosed"
+          v-model="withClosed"
+          class="form-check-input"
+          type="checkbox"
+          role="switch"
+        />
+        <label class="form-check-label" for="accountBalanceIncludeClosed">
+          {{ __('widget.accountBalance.includeClosed') }}
+        </label>
       </div>
     </template>
   </widget-card>
@@ -165,6 +161,10 @@
         return groups;
       },
 
+      hasClosedAccounts() {
+        return this.accountBalanceData.some((account) => !account.active);
+      },
+
       totalValue() {
         let withClosedAccounts = this.withClosed;
         return this.accountBalanceData
@@ -224,9 +224,6 @@
         });
       },
 
-      toggleWithInactive: function () {
-        this.withClosed = !this.withClosed;
-      },
       toFormattedCurrency,
       __,
     },

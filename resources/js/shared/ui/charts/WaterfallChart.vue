@@ -10,6 +10,7 @@
   } from '@/shared/lib/i18n/amcharts';
   import {
     applyAmChartsColorTheme,
+    chartColors,
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
   import { buildWaterfallChartData } from '@/shared/lib/charts/waterfall';
@@ -228,9 +229,10 @@
       },
 
       amChartsData() {
+        const colors = chartColors();
         return this.chartData.map((row) => ({
           ...row,
-          color: am4core.color(row.color),
+          color: am4core.color(colors[row.color]),
         }));
       },
 
