@@ -26,7 +26,7 @@ use RuntimeException;
  * Development only: the sample data comes from the factories and is rolled back, so links to a document do not work.
  */
 #[Signature('app:mail:preview {language=en : Language of the mails, e.g. en, fr, hu, pl}')]
-#[Description('Send every AI document and Google Drive import mail to the local MailHog with sample data')]
+#[Description('Send every AI document and Google Drive import mail to the local Mailpit with sample data')]
 class PreviewMails extends Command
 {
     public function handle(): int
@@ -37,8 +37,8 @@ class PreviewMails extends Command
         if (! app()->isLocal()
             || config('mail.default') !== 'smtp'
             || ($mailer['driver'] ?? $mailer['transport']) !== 'smtp'
-            || $mailer['host'] !== 'mailhog') {
-            $this->error('This command only runs in a local environment that sends its mails to MailHog.');
+            || $mailer['host'] !== 'mailpit') {
+            $this->error('This command only runs in a local environment that sends its mails to Mailpit.');
 
             return self::FAILURE;
         }
@@ -64,7 +64,7 @@ class PreviewMails extends Command
             DB::rollBack();
         }
 
-        $this->info('Sent. Open the MailHog dashboard, by default at http://localhost:8025');
+        $this->info('Sent. Open the Mailpit dashboard, by default at http://localhost:8025');
 
         return self::SUCCESS;
     }

@@ -14,6 +14,15 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Development setup: Mailpit replaces MailHog
+
+This affects only those who use the Laravel Sail development setup. The `mailhog` service in the root `docker-compose.yml` is now `mailpit`, with the same default ports (SMTP: 1025, dashboard: 8025).
+
+- In your `.env`, change `MAIL_HOST=mailhog` to `MAIL_HOST=mailpit`. If you set `FORWARD_MAILHOG_PORT` or `FORWARD_MAILHOG_DASHBOARD_PORT`, rename them to `FORWARD_MAILPIT_PORT` and `FORWARD_MAILPIT_DASHBOARD_PORT`.
+- Run `vendor/bin/sail up -d --remove-orphans`, so that the old container is removed and its ports are free.
+
+If you enabled the optional MailHog service in your own copy of `docker/docker-compose.yml`, it keeps working. The template now suggests Mailpit instead.
+
 ### Telescope: logs are recorded, fewer watchers run outside local development
 
 If Telescope is enabled, it now records log messages of level `error` and above (change it with `TELESCOPE_LOG_LEVEL`). Outside of the `local` environment the batch, cache, client request, command, dump, gate, mail, model, notification, redis and view watchers are off by default, so monitoring a tag no longer shows these entry types. Set the matching `TELESCOPE_*_WATCHER=true` variable to turn one back on. Entries older than 7 days are now pruned even if Telescope is disabled, as long as the scheduler is running (with `RUNS_SCHEDULER=TRUE`).

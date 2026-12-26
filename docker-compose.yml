@@ -24,7 +24,7 @@ services:
       - sail
     depends_on:
       - mysql
-      - mailhog
+      - mailpit
       - selenium
   mysql:
     image: 'mysql:8.4'
@@ -54,11 +54,11 @@ services:
       start_period: 30s
       retries: 3
       timeout: 5s
-  mailhog:
-    image: 'mailhog/mailhog:latest'
+  mailpit:
+    image: 'axllent/mailpit:latest'
     ports:
-      - '${FORWARD_MAILHOG_PORT:-1025}:1025'
-      - '${FORWARD_MAILHOG_DASHBOARD_PORT:-8025}:8025'
+      - '${FORWARD_MAILPIT_PORT:-1025}:1025'
+      - '${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025'
     networks:
       - sail
   selenium:
