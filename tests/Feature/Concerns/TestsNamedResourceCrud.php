@@ -52,6 +52,6 @@ trait TestsNamedResourceCrud
             ->assertRedirectToRoute("{$this->base_route}.index");
 
         $this->assertDatabaseHas($resource->getTable(), ['id' => $resource->id, 'name' => 'New name']);
-        $this->assertTrue(collect(session('notification_collection'))->contains('type', 'success'));
+        $this->assertTrue(collect(session('notification_collection'))->containsStrict('type', 'success'));
     }
 }

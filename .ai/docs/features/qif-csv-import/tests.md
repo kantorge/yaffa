@@ -90,7 +90,7 @@ Status is only ever **existing** when a test in the repo asserts it today. A rul
 
 **AI suggestion**
 - Unauthenticated → 401 → `tests/Feature/API/V1/ApiRouteAuthTest.php` (every `api/v1` route)
-- No provider config → 422 → `::test_returns_422_when_no_ai_provider_is_configured`
+- No provider config → 422 → `ImportProfileSuggestTest::test_returns_422_when_no_ai_provider_is_configured`
 - Happy path shape → `::test_returns_suggestion_for_authenticated_user_with_ai_provider`
 - File content actually forwarded to the service → `::test_service_is_called_with_csv_content_from_uploaded_file`
 - Unparseable upload → 422 → `::test_returns_422_when_uploaded_file_is_not_parseable_csv`

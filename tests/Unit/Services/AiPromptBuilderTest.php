@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Services\AiPromptBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prism\Prism\ValueObjects\Messages\AssistantMessage;
 use Prism\Prism\ValueObjects\Messages\UserMessage;
@@ -79,21 +80,52 @@ class AiPromptBuilderTest extends TestCase
         $this->assertStringNotContainsString('The language of the document may vary.', $prompt);
     }
 
-    public function test_build_category_matching_prompt_differs_per_matching_mode(): void
+    #[DataProvider('categoryMatchingModeProvider')]
+    public function test_build_category_matching_prompt_contains_the_rule_of_the_matching_mode(string $mode, string $expectedRule): void
     {
-        $builder = new AiPromptBuilder();
-
-        $prompts = array_map(
-            fn (string $mode): string => $builder->buildCategoryMatchingPrompt(
-                [0 => ['description' => 'coffee beans', 'amount' => 12.5]],
-                [],
-                '7: Food > Drinks',
-                $mode,
-            ),
-            ['parent_only', 'parent_preferred', 'child_only', 'child_preferred', 'best_match'],
+        $prompt = (new AiPromptBuilder())->buildCategoryMatchingPrompt(
+            [0 => ['description' => 'coffee beans', 'amount' => 12.5]],
+            [],
+            '7: Food > Drinks',
+            $mode,
         );
 
-        $this->assertCount(5, array_unique($prompts));
+        $this->assertStringContainsString($expectedRule, $prompt);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function categoryMatchingModeProvider(): array
+    {
+        return [
+            'parent only' => ['parent_only', 'Only top-level parent categories are allowed'],
+            'parent preferred' => ['parent_preferred', 'intentionally parent-oriented'],
+            'child only' => ['child_only', 'Only child categories are allowed'],
+            'child preferred' => ['child_preferred', 'Child categories are preferred'],
+            'best match' => ['best_match', 'Choose the best semantic match'],
+        ];
+    }
+
+    #[DataProvider('assetMatchingPromptProvider')]
+    public function test_asset_matching_prompt_includes_candidates_and_target(string $method, string $candidates, string $target): void
+    {
+        $prompt = (new AiPromptBuilder())->{$method}($candidates, $target);
+
+        $this->assertStringContainsString($candidates, $prompt);
+        $this->assertStringContainsString("to be identified is: {$target}", $prompt);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function assetMatchingPromptProvider(): array
+    {
+        return [
+            'account' => ['buildAccountMatchingPrompt', '11: Visa Card', 'visa'],
+            'payee' => ['buildPayeeMatchingPrompt', '21: Coffee Shop', 'coffee shop'],
+            'investment' => ['buildInvestmentMatchingPrompt', '42: Apple Inc. (AAPL)', 'AAPL'],
+        ];
     }
 
     public function test_build_category_matching_prompt_includes_optional_category_description_and_normalizes_multiline_values(): void
