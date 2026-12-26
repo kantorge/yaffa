@@ -17,7 +17,7 @@ use InvalidArgumentException;
 /**
  * The cash plan: per active account and month, the forecast split into recorded, income, expense,
  * investment, transfers and a share of the budgets without an account, with the projected balance
- * and a gap or safe-to-invest verdict. Read-only; returns plain arrays.
+ * and a verdict: below, within or above the band. Read-only; returns plain arrays.
  *
  * Every figure comes from CashflowService, so it never contradicts the cash flow report: the
  * `total` block is the cash flow report's own all-accounts figures, and an account's `net` minus
@@ -150,10 +150,17 @@ class CashPlanService
             if ($band !== null && $low !== null) {
                 // For a credit line the buffer is the (negative) limit
                 $buffer = $band['min'] ?? $band['proposed_min'] ?? BigDecimal::zero();
-                $max = $band['max'] ?? $band['proposed_max'];
+                // Without a band or a proposal, everything above the buffer is above the band
+                $max = $band['max'] ?? $band['proposed_max'] ?? $buffer;
                 $isGap = $low['amount']->isLessThan($buffer);
-                // Shortfall below the buffer, or the headroom above it
-                $amount = $isGap ? $buffer->minus($low['amount']) : $low['amount']->minus($buffer);
+                // A credit line holds no money to invest
+                $isSafe = !$creditLine && $low['amount']->isGreaterThan($max);
+                // Shortfall below the buffer, excess above the maximum, or the headroom above the buffer
+                $amount = match (true) {
+                    $isGap => $buffer->minus($low['amount']),
+                    $isSafe => $low['amount']->minus($max),
+                    default => $low['amount']->minus($buffer),
+                };
                 // The deadline is the first month below the buffer; the amount is the deepest shortfall
                 $first = null;
                 $belowZero = null;
@@ -171,8 +178,9 @@ class CashPlanService
                 $verdict = [
                     'type' => match (true) {
                         $isGap => 'gap',
+                        $isSafe => 'safe_to_invest',
                         $creditLine => 'within_limit',
-                        default => 'safe_to_invest',
+                        default => 'within_band',
                     },
                     'amount' => $this->round($amount),
                     'month' => $low['month'],
@@ -180,8 +188,6 @@ class CashPlanService
                     'first_amount' => $first !== null ? $this->round($first['amount']) : null,
                     'below_zero_month' => $belowZero,
                     'buffer' => $this->round($buffer),
-                    // A credit line holds no money that could be idle
-                    'idle' => !$creditLine && $max !== null && $lines[$id]['opening']->isGreaterThan($max),
                     'provisional' => $provisional,
                 ];
 
@@ -195,7 +201,7 @@ class CashPlanService
                         default => BigDecimal::max(BigDecimal::zero(), $low['amount']->negated()),
                     };
                     $totalGap = $totalGap->plus($counted->multipliedBy($latestRate[$id]));
-                } elseif (!$creditLine) {
+                } elseif ($isSafe) {
                     $totalSafe = $totalSafe->plus($amount->multipliedBy($latestRate[$id]));
                 }
             }

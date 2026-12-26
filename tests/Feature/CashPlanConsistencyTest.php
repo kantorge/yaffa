@@ -206,7 +206,7 @@ it('treats the opening balance as opening funds without past transactions', func
 
     expect($account['current_balance'])->toEqual(5000)
         ->and($account['months'][0]['income'])->toEqual(0)
-        ->and($account['verdict']['idle'])->toBeTrue()
+        ->and($account['verdict']['type'])->toBe('safe_to_invest')
         // The cash flow report has it before this month too
         ->and($cashflow['2026-02-01']['account_balance_running_total'])->toEqual(5000);
 })->with(['no transactions' => [null], 'first one later' => ['2026-05-10']]);

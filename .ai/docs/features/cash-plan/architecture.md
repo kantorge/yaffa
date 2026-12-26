@@ -43,14 +43,14 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
                               "net_operating", "net", "balance_end", "net_base", "allocated_base" }],
                  "history": [ /* the 12 months before, same fields as months */ ],
                  "band": { "min", "max", "proposed_min", "proposed_max", "outdated", "proposal_reason" } | null /* null: not reviewed */,
-                 "verdict": { "type": "gap" | "safe_to_invest" | "within_limit" /* credit line */, "amount", "month", "first_month" /* gap only: first month below the buffer */, "first_amount", "below_zero_month", "buffer", "idle", "provisional" } | null }],
+                 "verdict": { "type": "gap" | "within_band" | "safe_to_invest" | "within_limit" /* credit line */, "amount", "month", "first_month" /* gap only: first month below the buffer */, "first_amount", "below_zero_month", "buffer", "provisional" } | null }],
   "not_assigned": { "months": [{ "month", "amount" }] },
   "allocation": [{ "category_id", "category_name", "account_id" /* null = not assigned */, "share" }],
   "total": { "months": [{ "month", "net", "balance_end" }], "safe_to_invest", "gap" }
 }
 ```
 
-`total.safe_to_invest` / `total.gap` are the per-account verdict amounts converted to base with the latest rate. A provisional gap (no stored band) contributes only its part below zero to `total.gap`; a provisional credit-line gap contributes nothing. `within_limit` never adds to `total.safe_to_invest`. Accounts that are not reviewed have no verdict, so they add to neither.
+`total.safe_to_invest` / `total.gap` are the per-account verdict amounts converted to base with the latest rate. A provisional gap (no stored band) contributes only its part below zero to `total.gap`; a provisional credit-line gap contributes nothing. `within_band` and `within_limit` never add to `total.safe_to_invest`. Accounts that are not reviewed have no verdict, so they add to neither.
 
 ## Band
 

@@ -283,10 +283,33 @@
                       ></i>
                     </span>
                     <span v-else class="text-muted">{{
-                      __('No band set')
+                      account.plan.credit_line
+                        ? __('No credit limit set')
+                        : __('No band set')
                     }}</span>
+                    <template v-if="account.plan.credit_line">
+                      <template v-if="creditUsages[account.id]">
+                        <div
+                          class="progress cp-usage mt-1"
+                          role="img"
+                          :aria-label="creditUsages[account.id].label"
+                          data-testid="credit-usage"
+                        >
+                          <div
+                            class="progress-bar"
+                            :class="creditUsages[account.id].class"
+                            :style="{
+                              width: creditUsages[account.id].width + '%',
+                            }"
+                          ></div>
+                        </div>
+                        <div class="small mt-1">
+                          {{ creditUsages[account.id].label }}
+                        </div>
+                      </template>
+                    </template>
                     <div
-                      v-if="account.band"
+                      v-else-if="account.band"
                       class="cp-range mt-1"
                       role="img"
                       :aria-label="rangeBars[account.id].label"
@@ -385,40 +408,46 @@
                           {{ __('Within limit') }}
                         </span>
                         <span
+                          v-else-if="account.verdict.type === 'within_band'"
+                          class="badge text-bg-light border"
+                          :title="
+                            __(
+                              'The lowest forecast balance is within the band: no top-up needed, nothing to invest.',
+                            )
+                          "
+                        >
+                          {{ __('Within band') }}
+                        </span>
+                        <span
                           v-else
                           class="badge text-bg-success"
                           :title="
                             __(
-                              'What can leave the account today without the forecast going below the buffer.',
+                              'The forecast stays above the band. The amount is what can leave the account without falling below the maximum.',
                             )
                           "
                         >
                           {{ __('Safe to invest') }}
                         </span>
                         <span
-                          v-if="account.verdict.idle"
-                          class="badge text-bg-warning"
-                          :title="
-                            __(
-                              'Idle: the balance is above the maximum of the band.',
-                            )
-                          "
-                        >
-                          {{ __('Idle') }}
-                        </span>
-                        <span
                           v-if="account.verdict.provisional"
                           class="badge text-bg-secondary"
                           :title="
                             __(
-                              'Provisional: no band is stored, so the verdict uses the proposal.',
+                              'Provisional: nothing is saved yet, so the verdict uses the proposal.',
                             )
                           "
                         >
                           {{ __('Provisional') }}
                         </span>
                       </div>
-                      <div class="small">{{ verdictText(account) }}</div>
+                      <!-- Within the limit, the usage bar already says it all -->
+                      <div
+                        v-if="account.verdict.type !== 'within_limit'"
+                        class="small"
+                      >
+                        {{ verdictText(account) }}
+                      </div>
                       <div
                         v-if="account.verdict.type === 'gap'"
                         class="small text-muted"
@@ -537,14 +566,18 @@
                           :disabled="saving"
                           @click="clearBand(account)"
                         >
-                          {{ __('Clear band') }}
+                          {{
+                            account.plan.credit_line
+                              ? __('Clear credit limit')
+                              : __('Clear band')
+                          }}
                         </button>
                       </div>
                       <div
                         v-if="account.band.proposal_reason"
                         class="small text-muted mb-2"
                       >
-                        {{ __('Not enough history to propose a band.') }}
+                        {{ __('Not enough history for a proposal.') }}
                       </div>
                       <div v-if="bandError" class="small text-danger mb-2">
                         {{ bandError }}
@@ -786,14 +819,22 @@
       rangeBars() {
         return Object.fromEntries(
           this.plan.accounts
-            .filter((a) => a.band)
+            .filter((a) => a.band && !a.plan.credit_line)
             .map((a) => [a.id, this.rangeBar(a)]),
+        );
+      },
+
+      creditUsages() {
+        return Object.fromEntries(
+          this.plan.accounts
+            .filter((a) => a.band && a.plan.credit_line)
+            .map((a) => [a.id, this.creditUsage(a)]),
         );
       },
 
       proposedHint() {
         return __(
-          "Proposed from the account's recorded history. No band is stored yet.",
+          "Proposed from the account's recorded history. Nothing is saved yet.",
         );
       },
 
@@ -843,7 +884,7 @@
         ];
       },
 
-      // Below the band (gap) or above it (idle). A provisional gap counts only below zero, and
+      // Below the band (gap) or above it (safe to invest, if there is a band to be above). A provisional gap counts only below zero, and
       // never for a credit line, where a negative balance is normal. Matches total.gap.
       outsideCount() {
         return this.plan.accounts.filter((a) => {
@@ -855,7 +896,10 @@
             v.type === 'gap' &&
             (!v.provisional ||
               (!a.plan.credit_line && v.below_zero_month !== null));
-          return gapCounts || v.idle;
+          const above =
+            v.type === 'safe_to_invest' &&
+            (a.band.max ?? a.band.proposed_max) !== null;
+          return gapCounts || above;
         }).length;
       },
     },
@@ -1003,7 +1047,7 @@
           })
           .catch((error) => {
             this.saving = false;
-            this.bandError = __('Failed to save the band: :error', {
+            this.bandError = __('Failed to save: :error', {
               error: error.response?.data?.message || error.message,
             });
           });
@@ -1135,7 +1179,7 @@
           return __('Not reviewed in the cash plan: no band and no verdict.');
         }
         return account.plan.credit_line
-          ? __('Credit line: the band is a credit limit.')
+          ? __('Credit line')
           : __('Reviewed in the cash plan with a minimum and maximum balance.');
       },
 
@@ -1181,6 +1225,12 @@
       },
 
       outdatedHint(account) {
+        if (account.plan.credit_line) {
+          return __(
+            'Credit limit looks outdated: it differs from the proposal (:limit) by more than the allowed tolerance.',
+            { limit: this.money(-account.band.proposed_min, account.currency) },
+          );
+        }
         return __(
           'Band looks outdated: it differs from the proposal (:min – :max) by more than the allowed tolerance.',
           {
@@ -1211,11 +1261,10 @@
       verdictText(account) {
         const v = account.verdict;
         const amount = (value) => this.money(value, account.currency);
-        if (v.type === 'within_limit') {
-          // The low point is the limit (buffer, negative) plus the headroom
-          return __('Peak debt :debt of :limit in :month', {
-            debt: amount(Math.max(0, -(v.buffer + v.amount))),
-            limit: amount(-v.buffer),
+        if (v.type === 'within_band') {
+          // The low point is the buffer plus the headroom
+          return __('Lowest balance :amount in :month', {
+            amount: amount(v.buffer + v.amount),
             month: this.monthLabel(v.month),
           });
         }
@@ -1243,6 +1292,33 @@
               'Top up :first by :first_month, :amount in total by :month',
               params,
             );
+      },
+
+      // A credit line's highest forecast debt as a part of its limit; null without a limit or forecast
+      creditUsage(account) {
+        const { min, proposed_min: proposed } = account.band;
+        const limit = -(min ?? proposed);
+        if ((min ?? proposed) === null || !account.months.length) {
+          return null;
+        }
+        const low = account.months.reduce((a, b) =>
+          b.balance_end < a.balance_end ? b : a,
+        );
+        const debt = Math.max(0, -low.balance_end);
+        const over = debt > limit;
+        return {
+          width: over ? 100 : limit > 0 ? (debt / limit) * 100 : 0,
+          // Striped and fainter while the limit is only the proposal, as for a band
+          class: [
+            over ? 'bg-danger' : 'bg-primary',
+            min === null ? 'progress-bar-striped opacity-75' : '',
+          ],
+          label: __('Peak debt :debt of :limit in :month', {
+            debt: this.money(debt, account.currency),
+            limit: this.money(limit, account.currency),
+            month: this.monthLabel(low.month),
+          }),
+        };
       },
 
       // Where the month-start balance, the forecast's low and high and the band sit on one scale
@@ -1365,6 +1441,10 @@
     top: 5px;
     left: 0;
     right: 0;
+    height: 12px;
+  }
+
+  .cp-usage {
     height: 12px;
   }
 

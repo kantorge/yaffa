@@ -96,3 +96,22 @@ it('opens the account shown on the chart in the cash flow report', function () {
         ->select('#cashPlanApp .card-header select', (string) $this->account->id);
     $this->waitUntil($page, "{$href}.includes('accountEntity={$this->account->id}')");
 })->group('extended');
+
+it('shows a credit line as used credit, not as a band', function (int $limit, string $width, string $color, string $badge) {
+    $this->account->config->update(['cash_plan_credit_line' => true, 'opening_balance' => -1800]);
+    $this->account->config->update(['cash_band_min' => -$limit, 'cash_band_max' => 0]);
+    dispatch_sync(new CalculateAccountMonthlySummary($this->user, 'account_balance-fact', $this->account));
+
+    $page = visit(route('reports.cash-plan'));
+    $this->waitUntil($page, PLAN_READY);
+    $bar = planRow() . ".querySelector('[data-testid=credit-usage] .progress-bar')";
+    $page->assertScript("{$bar}.style.width", $width)
+        ->assertScript("{$bar}.classList.contains('{$color}')", true)
+        ->assertScript(planRow() . ".querySelector('.cp-range') === null", true)
+        ->assertScript(planRow() . ".children[2].textContent.includes('Peak debt')", true)
+        ->assertScript(planRow() . ".children[3].textContent.includes('{$badge}')", true)
+        ->assertNoJavaScriptErrors();
+})->with([
+    'within the limit' => [2000, '90%', 'bg-primary', 'Within limit'],
+    'over the limit' => [1000, '100%', 'bg-danger', 'Over limit'],
+])->group('extended');

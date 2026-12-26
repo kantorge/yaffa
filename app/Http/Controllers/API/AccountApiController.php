@@ -575,7 +575,7 @@ class AccountApiController extends Controller
     /**
      * Set or clear an account's cash band
      *
-     * Stores the minimum (buffer to keep) and maximum (level above which money is idle) balance
+     * Stores the minimum (buffer to keep) and maximum (level above which money can be invested) balance
      * the cash plan checks the account against, in the account's currency. Both null clears it.
      * Setting a band also needs the `currency_id` and `credit_line` mode it was entered for, and
      * gives a 409 if the account has changed since.

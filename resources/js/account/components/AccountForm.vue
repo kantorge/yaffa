@@ -252,7 +252,7 @@
           <div :id="`${id}-cash_plan_credit_line-help`" class="form-text mt-0">
             {{
               __(
-                'The band is a credit limit: the balance may go down to minus the limit. Ignored when the account is not reviewed.',
+                'Uses a single credit limit instead of a minimum and maximum. Ignored when the account is not reviewed.',
               )
             }}
           </div>
@@ -269,7 +269,7 @@
         </div>
         <div class="form-text">
           {{
-            __('Changing either option clears the band stored for the account.')
+            __('Changing either option clears the stored band or credit limit.')
           }}
         </div>
       </div>
@@ -354,8 +354,11 @@
 
       bandText() {
         const config = this.account.config;
+        // "Not reviewed" wins over the credit line flag
+        const creditLine =
+          config.cash_plan_included && config.cash_plan_credit_line;
         if (config.cash_band_min === null) {
-          return __('No band set');
+          return creditLine ? __('No credit limit set') : __('No band set');
         }
         const money = (value) =>
           toFormattedCurrency(
@@ -363,8 +366,8 @@
             window.YAFFA.userSettings.locale,
             config.currency,
           );
-        // A credit line's band is [-limit, 0]; "not reviewed" wins over that flag
-        return config.cash_plan_included && config.cash_plan_credit_line
+        // A credit line's band is [-limit, 0]
+        return creditLine
           ? __('Credit limit :limit', { limit: money(-config.cash_band_min) })
           : `${__('Band')}: ${money(config.cash_band_min)} – ${money(config.cash_band_max)}`;
       },

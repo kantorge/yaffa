@@ -96,7 +96,7 @@ it('says when the summaries predate the flow split', function () {
     expect($this->getJson(route('api.v1.reports.cash-plan'))->json('run.summaries_outdated'))->toBeTrue();
 });
 
-it('checks the verdict against a stored band and flags idle money and an outdated band', function () {
+it('checks the verdict against a stored band and flags an outdated band', function () {
     [, $account] = bandFixture(6);
 
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => 5000, 'max' => 1000.5, ...bandContext($account)])->assertUnprocessable();
@@ -106,12 +106,20 @@ it('checks the verdict against a stored band and flags idle money and an outdate
     $lowest = collect($plan['months'])->min('balance_end');
 
     expect($plan['band'])->toMatchArray(['min' => 100.0, 'max' => 1000.0, 'proposed_min' => 800.0, 'outdated' => true])
-        ->and($plan['verdict'])->toMatchArray(['type' => 'safe_to_invest', 'amount' => $lowest - 100, 'idle' => true, 'provisional' => false]);
+        ->and($plan['verdict'])->toMatchArray(['type' => 'safe_to_invest', 'amount' => $lowest - 1000, 'provisional' => false]);
+
+    // The low point within the band, both ends included: nothing to top up, nothing to invest
+    foreach ([[$lowest - 50, $lowest], [$lowest, $lowest + 50]] as [$min, $max]) {
+        $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => $min, 'max' => $max, ...bandContext($account)])->assertOk();
+        $result = $this->getJson(route('api.v1.reports.cash-plan'))->json();
+        expect($result['accounts'][0]['verdict'])->toMatchArray(['type' => 'within_band', 'amount' => $lowest - $min])
+            ->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 0]);
+    }
 
     // A band above the low point is a gap
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => $lowest + 50, 'max' => $lowest + 5000, ...bandContext($account)])->assertOk();
     $verdict = $this->getJson(route('api.v1.reports.cash-plan'))->json('accounts.0.verdict');
-    expect($verdict)->toMatchArray(['type' => 'gap', 'amount' => 50.0, 'idle' => false]);
+    expect($verdict)->toMatchArray(['type' => 'gap', 'amount' => 50.0]);
 
     // The deadline is the first month below the buffer, not the month of the deepest shortfall
     $buffer = $plan['months'][0]['balance_end'] + 1;
@@ -339,14 +347,14 @@ it('gives a credit line a within-limit or over-limit verdict, and counts only a 
     $result = $plan();
     expect($result['accounts'][0]['plan'])->toBe(['included' => true, 'credit_line' => true])
         ->and($result['accounts'][0]['band'])->toMatchArray(['min' => -1200.0, 'max' => 0.0, 'proposed_min' => -1000.0, 'outdated' => false])
-        ->and($result['accounts'][0]['verdict'])->toMatchArray(['type' => 'within_limit', 'amount' => 1200.0, 'buffer' => -1200.0, 'idle' => false, 'provisional' => false])
+        ->and($result['accounts'][0]['verdict'])->toMatchArray(['type' => 'within_limit', 'amount' => 1200.0, 'buffer' => -1200.0, 'provisional' => false])
         ->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 0]);
 
     // 1500 spent this month: 300 over the stored limit, counted in the total
     $spend(1500);
     $result = $plan();
     expect($result['accounts'][0]['verdict'])->toMatchArray([
-        'type' => 'gap', 'amount' => 300.0, 'buffer' => -1200.0, 'first_month' => '2026-03-01', 'idle' => false, 'provisional' => false,
+        'type' => 'gap', 'amount' => 300.0, 'buffer' => -1200.0, 'first_month' => '2026-03-01', 'provisional' => false,
     ])->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 300]);
 
     // Against the proposed limit (1000) it is 500 over, but a proposal counts nothing
