@@ -36,68 +36,81 @@
           class="btn btn-sm btn-success ms-1"
           dusk="button-add-transaction-item"
           :title="__('New transaction item')"
-          :disabled="!enabled"
+          :aria-label="__('New transaction item')"
           @click="$emit('addTransactionItem')"
         >
           <i class="fa fa-plus"></i>
+          <span class="d-none d-md-inline ms-1">
+            {{ __('New transaction item') }}
+          </span>
         </button>
       </div>
     </div>
     <div id="transaction_item_container" class="card-body">
-      <template v-if="enabled">
-        <div
-          v-for="(item, index) in transactionItems"
-          :key="item.id"
-          class="list-group"
-        >
-          <transaction-item
-            :id="item.id"
-            :amount="item.amount"
-            :category_id="item.category_id ? Number(item.category_id) : null"
-            :category_full_name="item.category_full_name || null"
-            :recommended_category_id="item.recommended_category_id || null"
-            :recommended_category_full_name="
-              item.recommended_category_full_name || null
-            "
-            :description="item.description || null"
-            :match_type="item.match_type || null"
-            :confidence_score="item.confidence_score || null"
-            :tags="item.tags || []"
-            :comment="item.comment"
-            :currency-symbol="currencySymbol"
-            :remaining-amount="remainingAmount"
-            :payee="payee"
-            @remove-item="removeItem(index)"
-            @update:amount="updateItemAmount(index, $event)"
-            @update:category_id="updateItemCategory(index, $event)"
-            @update:tags="updateItemTag(index, $event)"
-            @update:comment="updateItemComment(index, $event)"
-            @update:learn-recommendation="
-              updateItemLearnRecommendation(index, $event)
-            "
-          ></transaction-item>
+      <!-- One header for all rows; on narrower screens every item shows its own labels (see TransactionItem.vue) -->
+      <div
+        v-if="transactionItems.length > 0"
+        class="row d-none d-xl-flex px-3 mb-1 small text-muted"
+        aria-hidden="true"
+      >
+        <div class="col-xl-4">{{ __('Category') }}</div>
+        <div class="col-xl-2">
+          {{ __('Amount') }}
+          <span v-if="currencySymbol">({{ currencySymbol }})</span>
         </div>
-      </template>
-      <div v-if="!enabled">
-        {{ __('Transaction items are disabled for this transaction type') }}
+        <div class="col-xl-2">{{ __('Tags') }}</div>
+        <div class="col-xl-3">{{ __('Comment') }}</div>
       </div>
-      <div v-if="enabled && transactionItems.length === 0" class="not-set">
-        {{ __('No items added') }}
+      <div
+        v-for="(item, index) in transactionItems"
+        :key="item.id"
+        class="list-group"
+      >
+        <transaction-item
+          :id="item.id"
+          :amount="item.amount"
+          :category_id="item.category_id ? Number(item.category_id) : null"
+          :category_full_name="item.category_full_name || null"
+          :recommended_category_id="item.recommended_category_id || null"
+          :recommended_category_full_name="
+            item.recommended_category_full_name || null
+          "
+          :description="item.description || null"
+          :match_type="item.match_type || null"
+          :confidence_score="item.confidence_score || null"
+          :tags="item.tags || []"
+          :comment="item.comment"
+          :currency-symbol="currencySymbol"
+          :remaining-amount="remainingAmount"
+          :payee="payee"
+          @remove-item="removeItem(index)"
+          @update:amount="updateItemAmount(index, $event)"
+          @update:category_id="updateItemCategory(index, $event)"
+          @update:tags="updateItemTag(index, $event)"
+          @update:comment="updateItemComment(index, $event)"
+          @update:learn-recommendation="
+            updateItemLearnRecommendation(index, $event)
+          "
+        ></transaction-item>
       </div>
-    </div>
-
-    <div v-if="transactionItems.length > 0" class="card-footer">
-      <div class="text-end">
-        <button
-          type="button"
-          class="btn btn-sm btn-success ms-1"
-          :title="__('New transaction item')"
-          :disabled="!enabled"
-          @click="$emit('addTransactionItem')"
-        >
-          <span class="fa fa-plus"></span>
-        </button>
+      <div v-if="transactionItems.length === 0" class="text-muted">
+        {{
+          defaultCategoryName
+            ? __('No items added. The full amount goes to :category.', {
+                category: defaultCategoryName,
+              })
+            : __('No items added. The amount is not assigned to a category.')
+        }}
       </div>
+      <button
+        v-else
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        @click="$emit('addTransactionItem')"
+      >
+        <i class="fa fa-plus me-1"></i>
+        {{ __('New transaction item') }}
+      </button>
     </div>
   </div>
 </template>
@@ -136,9 +149,9 @@
         type: [Number, String],
         default: null,
       },
-      enabled: {
-        type: Boolean,
-        default: true,
+      defaultCategoryName: {
+        type: String,
+        default: null,
       },
       swalTargetSelector: {
         type: String,
@@ -168,7 +181,6 @@
         const amountFrom = Number(this.amountFrom);
 
         return (
-          this.enabled &&
           Number(this.payee) > 0 &&
           Number.isFinite(amountFrom) &&
           amountFrom > 0

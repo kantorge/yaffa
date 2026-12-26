@@ -43,7 +43,7 @@ it('loads the standard transaction form in a modal', function () {
     $page->assertVisible(STANDARD_MODAL)
         ->assertVisible('#transactionFormStandard')
         ->assertVisible('#transactionFormStandard-Save')
-        ->assertNotPresent('[dusk="action-after-save-desktop-button-group"]');
+        ->assertNotPresent('[dusk="action-after-save"]');
 })->group('critical');
 
 it('never shows the add new payee button in the modal', function () {

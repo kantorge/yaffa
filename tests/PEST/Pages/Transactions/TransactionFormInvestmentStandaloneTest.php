@@ -47,7 +47,7 @@ function investmentStandaloneFillBuy(object $page): object
 
 function investmentStandaloneSave(object $page, string $callback): void
 {
-    $page->click("[dusk=\"action-after-save-desktop-button-group\"] button[value=\"{$callback}\"]")
+    $page->select('[dusk="action-after-save"]', $callback)
         ->click('#transactionFormInvestment-Save');
 }
 

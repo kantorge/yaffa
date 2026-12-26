@@ -41,7 +41,7 @@ function standardStandaloneFillWithdrawal(object $page): object
 
 function standardStandaloneSave(object $page, string $callback): void
 {
-    $page->click("[dusk=\"action-after-save-desktop-button-group\"] button[value=\"{$callback}\"]")
+    $page->select('[dusk="action-after-save"]', $callback)
         ->click('#transactionFormStandard-Save');
 }
 
@@ -84,17 +84,17 @@ const STANDARD_FORM_SAVED = "document.querySelector('.toast-container')?.textCon
 it('loads the standard transaction form', function () {
     $page = visit(route('transaction.create', ['type' => 'standard']));
     standardStandaloneReady($page);
-    $buttons = '[dusk="action-after-save-desktop-button-group"]';
+    $actions = '[dusk="action-after-save"]';
 
-    $page->assertVisible($buttons)
+    $page->assertVisible($actions)
         ->assertVisible('#transactionFormStandard-Save')
-        ->assertPresent("{$buttons} button[value=\"returnToPrimaryAccount\"]")
-        ->assertNotPresent("{$buttons} button[value=\"returnToSecondaryAccount\"]");
+        ->assertPresent("{$actions} option[value=\"returnToPrimaryAccount\"]")
+        ->assertNotPresent("{$actions} option[value=\"returnToSecondaryAccount\"]");
 
     standardStandaloneSwitchType($page, 'transfer');
 
-    $page->assertPresent("{$buttons} button[value=\"returnToPrimaryAccount\"]")
-        ->assertPresent("{$buttons} button[value=\"returnToSecondaryAccount\"]");
+    $page->assertPresent("{$actions} option[value=\"returnToPrimaryAccount\"]")
+        ->assertPresent("{$actions} option[value=\"returnToSecondaryAccount\"]");
 })->group('critical');
 
 it('does not submit the standard transaction form with errors', function () {
@@ -358,8 +358,8 @@ it('does not allow transaction items for the transfer transaction type', functio
     $this->addTransactionItem($page);
 
     standardStandaloneSwitchType($page, 'transfer');
-    $page->assertDisabled('[dusk="button-add-transaction-item"]')
-        ->assertMissing('#transaction_item_container .transaction_item_row');
+    $page->assertNotPresent('[dusk="button-add-transaction-item"]')
+        ->assertNotPresent('#transaction_item_container .transaction_item_row');
 
     standardStandaloneSwitchType($page, 'withdrawal');
     $page->assertEnabled('[dusk="button-add-transaction-item"]')

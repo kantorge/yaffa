@@ -114,22 +114,32 @@
     </div>
 
     <div class="row">
-      <div class="col-9 col-sm-4 order-first order-sm-0 form-group">
-        <span class="form-label">
+      <div
+        class="col-9 col-xl-4 order-first order-xl-0 mb-2 mb-xl-0 form-group"
+      >
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-category-${id}`"
+        >
           {{ __('Category') }}
-        </span>
+        </label>
         <select
+          :id="`transaction-item-category-${id}`"
           class="form-select category"
           :data-testid="'transaction-item-category-' + id"
         ></select>
       </div>
-      <div class="col-12 col-sm-2 form-group">
-        <span class="form-label">
+      <div class="col-6 col-md-4 col-xl-2 mb-2 mb-md-0 form-group">
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-amount-${id}`"
+        >
           {{ __('Amount') }}
           <span v-if="currencySymbol">({{ currencySymbol }})</span>
-        </span>
+        </label>
         <div class="input-group">
           <MathInput
+            :id="`transaction-item-amount-${id}`"
             v-model="amountData"
             class="form-control transaction_item_amount"
           ></MathInput>
@@ -138,26 +148,35 @@
             type="button"
             class="btn btn-info load_remainder"
             :title="__('Assign remaining amount to this item')"
+            :aria-label="__('Assign remaining amount to this item')"
             @click="loadRemainder"
           >
             <span class="fa fa-copy"></span>
           </button>
         </div>
       </div>
-      <div class="col-12 col-sm-2 form-group">
-        <span class="form-label">
+      <div class="col-6 col-md-4 col-xl-2 mb-2 mb-md-0 form-group">
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-tags-${id}`"
+        >
           {{ __('Tags') }}
-        </span>
+        </label>
         <select
+          :id="`transaction-item-tags-${id}`"
           class="form-select tag"
           :data-testid="'transaction-item-tags-' + id"
         ></select>
       </div>
-      <div class="col-12 col-sm-3 form-group">
-        <span class="form-label">
+      <div class="col-12 col-md-4 col-xl-3 form-group">
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-comment-${id}`"
+        >
           {{ __('Comment') }}
-        </span>
+        </label>
         <input
+          :id="`transaction-item-comment-${id}`"
           v-model="commentData"
           class="form-control transaction_item_comment"
           type="text"
@@ -166,7 +185,7 @@
         />
       </div>
       <div
-        class="col-3 col-sm-1 order-first order-sm-last d-flex justify-content-end align-items-start"
+        class="col-3 col-xl-1 order-first order-xl-last d-flex justify-content-end align-items-start align-items-xl-center"
       >
         <button
           type="button"
@@ -632,3 +651,18 @@
     },
   };
 </script>
+
+<style scoped>
+  /* Visually hidden where the item list has a column header */
+  @media (min-width: 1200px) {
+    .item-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

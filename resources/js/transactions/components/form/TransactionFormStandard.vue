@@ -22,187 +22,319 @@
         :notices="templateInfo?.notices || []"
         :errors="form.errors"
       ></template-fields>
-      <div class="row">
-        <div class="col-md-4 d-flex">
-          <div class="card mb-3 w-100">
-            <div class="card-header d-flex justify-content-between">
-              <div class="card-title">
-                {{ __('Settings') }}
-                <info-popover
-                  :content="
-                    __(
-                      'These settings cannot be changed after saving the transaction.',
-                    )
-                  "
-                  :subject="__('Settings')"
-                ></info-popover>
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <div class="btn-group type-buttons">
+              <button
+                class="btn"
+                :class="transactionTypeBaseClass('withdrawal')"
+                :disabled="!isBaseSettingsEditsAllowed"
+                dusk="transaction-type-withdrawal"
+                type="button"
+                value="withdrawal"
+                @click="changeTransactionType"
+              >
+                <span class="fa fa-circle-minus text-danger me-1"></span>
+                {{ __('Withdraw') }}
+              </button>
+              <button
+                class="btn"
+                :class="transactionTypeBaseClass('deposit')"
+                :disabled="!isBaseSettingsEditsAllowed"
+                dusk="transaction-type-deposit"
+                type="button"
+                value="deposit"
+                @click="changeTransactionType"
+              >
+                <span class="fa fa-circle-plus text-success me-1"></span>
+                {{ __('Deposit') }}
+              </button>
+              <button
+                class="btn"
+                :class="transactionTypeBaseClass('transfer')"
+                :disabled="!isBaseSettingsEditsAllowed"
+                dusk="transaction-type-transfer"
+                type="button"
+                value="transfer"
+                @click="changeTransactionType"
+              >
+                <span class="fa fa-exchange-alt me-1"></span>
+                {{ __('Transfer') }}
+              </button>
+            </div>
+            <div v-if="!simplified">
+              <input
+                id="checkbox-standard-transaction-schedule"
+                v-model="form.schedule"
+                class="btn-check"
+                :disabled="form.reconciled || !isBaseSettingsEditsAllowed"
+                type="checkbox"
+                autocomplete="off"
+                value="1"
+              />
+              <label
+                class="btn btn-outline-primary"
+                dusk="checkbox-transaction-schedule"
+                for="checkbox-standard-transaction-schedule"
+                :title="
+                  action === 'replace'
+                    ? __(
+                        'You cannot change schedule settings for this type of action',
+                      )
+                    : ''
+                "
+                :data-bs-toggle="action === 'replace' ? 'tooltip' : ''"
+              >
+                <span class="fa-solid fa-arrows-rotate me-1"></span>
+                {{ __('Scheduled') }}
+              </label>
+            </div>
+            <info-popover
+              :content="
+                __(
+                  'These settings cannot be changed after saving the transaction.',
+                )
+              "
+              :subject="__('Settings')"
+            ></info-popover>
+            <div v-if="!isTemplate" class="ms-auto">
+              <input
+                id="checkbox-standard-transaction-reconciled"
+                v-model="form.reconciled"
+                class="btn-check"
+                :disabled="form.schedule"
+                type="checkbox"
+                autocomplete="off"
+                value="1"
+              />
+              <label
+                class="btn btn-outline-success"
+                for="checkbox-standard-transaction-reconciled"
+              >
+                <span class="fa fa-check me-1"></span>
+                {{ __('Reconciled') }}
+              </label>
+            </div>
+          </div>
+
+          <div v-if="selectDataError" class="alert alert-danger mb-3">
+            {{
+              __('Could not load the account, payee, category and tag lists.')
+            }}
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger ms-2"
+              @click="retrySelectData"
+            >
+              {{ __('Retry') }}
+            </button>
+          </div>
+          <div class="row g-3">
+            <div
+              class="col-12 col-md-6 col-xl-3 col-xxl-4"
+              :class="
+                form.errors.has('config.account_from_id') ? 'has-error' : ''
+              "
+            >
+              <label for="account_from" class="form-label">
+                {{ accountFromFieldLabel }}
+              </label>
+              <div id="account_from_container" class="input-group">
+                <select id="account_from" class="form-select"></select>
+                <button
+                  v-if="form.transaction_type === 'deposit' && !fromModal"
+                  class="btn btn-success"
+                  :title="__('Add new payee')"
+                  type="button"
+                  data-coreui-toggle="modal"
+                  data-coreui-target="#newPayeeModal"
+                >
+                  <span class="fa fa-fw fa-plus"></span>
+                </button>
               </div>
             </div>
-            <div class="card-body">
-              <div class="d-flex flex-wrap gap-2">
-                <div class="btn-group flex-grow-1">
-                  <button
-                    class="btn btn-field"
-                    :class="transactionTypeBaseClass('withdrawal')"
-                    :disabled="!isBaseSettingsEditsAllowed"
-                    dusk="transaction-type-withdrawal"
-                    type="button"
-                    value="withdrawal"
-                    :title="__('Withdraw')"
-                    :aria-label="__('Withdraw')"
-                    @click="changeTransactionType"
-                  >
-                    <span class="fa fa-circle-minus text-danger"></span>
-                    <span class="d-none d-xl-block">{{ __('Withdraw') }}</span>
-                  </button>
-                  <button
-                    class="btn btn-field"
-                    :class="transactionTypeBaseClass('deposit')"
-                    :disabled="!isBaseSettingsEditsAllowed"
-                    dusk="transaction-type-deposit"
-                    type="button"
-                    value="deposit"
-                    :title="__('Deposit')"
-                    :aria-label="__('Deposit')"
-                    @click="changeTransactionType"
-                  >
-                    <span class="fa fa-circle-plus text-success"></span>
-                    <span class="d-none d-xl-block">{{ __('Deposit') }}</span>
-                  </button>
-                  <button
-                    class="btn btn-field"
-                    :class="transactionTypeBaseClass('transfer')"
-                    :disabled="!isBaseSettingsEditsAllowed"
-                    dusk="transaction-type-transfer"
-                    type="button"
-                    value="transfer"
-                    :title="__('Transfer')"
-                    :aria-label="__('Transfer')"
-                    @click="changeTransactionType"
-                  >
-                    <span class="fa fa-exchange-alt"></span>
-                    <span class="d-none d-xl-block">{{ __('Transfer') }}</span>
-                  </button>
-                </div>
-                <div v-if="!simplified" class="d-flex flex-grow-1">
-                  <input
-                    id="checkbox-standard-transaction-schedule"
-                    v-model="form.schedule"
-                    class="btn-check"
-                    :disabled="form.reconciled || !isBaseSettingsEditsAllowed"
-                    type="checkbox"
-                    autocomplete="off"
-                    value="1"
-                  />
-                  <label
-                    class="btn btn-outline-primary btn-field w-100"
-                    dusk="checkbox-transaction-schedule"
-                    for="checkbox-standard-transaction-schedule"
-                    :title="
-                      action === 'replace'
-                        ? __(
-                            'You cannot change schedule settings for this type of action',
-                          )
-                        : __('Scheduled')
-                    "
-                    :aria-label="__('Scheduled')"
-                    :data-bs-toggle="action === 'replace' ? 'tooltip' : ''"
-                  >
-                    <span class="fa-solid fa-arrows-rotate"></span>
-                    <span class="d-none d-xl-block">{{ __('Scheduled') }}</span>
-                  </label>
-                </div>
+            <div
+              class="col-12 col-md-6 col-xl-3 col-xxl-4"
+              :class="
+                form.errors.has('config.account_to_id') ? 'has-error' : ''
+              "
+            >
+              <label for="account_to" class="form-label">
+                {{ accountToFieldLabel }}
+              </label>
+              <div id="account_to_container" class="input-group">
+                <select id="account_to" class="form-select"></select>
+                <button
+                  v-if="form.transaction_type === 'withdrawal' && !fromModal"
+                  class="btn btn-success"
+                  :title="__('Add new payee')"
+                  type="button"
+                  data-coreui-toggle="modal"
+                  data-coreui-target="#newPayeeModal"
+                >
+                  <span class="fa fa-fw fa-plus"></span>
+                </button>
+              </div>
+            </div>
+            <div
+              class="col-6 col-xl-3 col-xxl-2"
+              :class="form.errors.has('config.amount_from') ? 'has-error' : ''"
+            >
+              <label for="transaction_amount_from" class="form-label">
+                {{ ammountFromFieldLabel }}
+                <span
+                  v-if="ammountFromCurrencyLabel"
+                  dusk="label-amountFrom-currency"
+                >
+                  ({{ ammountFromCurrencyLabel }})
+                </span>
+              </label>
+              <MathInput
+                id="transaction_amount_from"
+                v-model="form.config.amount_from"
+                class="form-control"
+              ></MathInput>
+            </div>
+            <div
+              v-if="!isTemplate"
+              class="col-6 col-xl-3 col-xxl-2"
+              :class="form.errors.has('date') ? 'has-error' : ''"
+            >
+              <label class="form-label" for="standard-date">
+                {{ __('Date') }}
+                <small v-if="form.schedule" class="text-muted fw-normal">
+                  {{ __('Set by the schedule') }}
+                </small>
+              </label>
+              <input
+                id="standard-date"
+                v-model="dateInput"
+                type="date"
+                max="9999-12-31"
+                class="form-control"
+                :disabled="form.schedule"
+              />
+              <catch-up-schedule-option
+                v-if="action === 'enter'"
+                id="checkbox-standard-catch-up-schedule"
+                v-model="form.catch_up_schedule"
+                class="mt-2"
+                :may-close="catchUpMayCloseSchedule"
+              ></catch-up-schedule-option>
+            </div>
+
+            <!-- Line break: the comment takes what the exchange rate fields leave free -->
+            <div class="w-100 m-0"></div>
+            <div
+              v-show="exchangeRatePresent"
+              class="col-6 col-xl-3 col-xxl-2"
+              :class="form.errors.has('config.amount_to') ? 'has-error' : ''"
+            >
+              <label for="transaction_amount_to" class="form-label">
+                {{ __('Amount to') }}
+                <span v-if="to.account_currency" dusk="label-amountTo-currency">
+                  ({{
+                    getCurrencySymbol(locale, to.account_currency.iso_code)
+                  }})
+                </span>
+              </label>
+              <MathInput
+                id="transaction_amount_to"
+                v-model="form.config.amount_to"
+                class="form-control"
+              ></MathInput>
+            </div>
+            <div
+              v-show="exchangeRatePresent"
+              class="col-6 col-xl-3 col-xxl-2"
+              dusk="label-transaction-exchange-rate"
+            >
+              <span class="form-label d-block">{{ __('Exchange rate') }}</span>
+              <span class="form-control-plaintext">{{ exchangeRate }}</span>
+            </div>
+            <div
+              class="col-12 col-xl"
+              :class="form.errors.has('comment') ? 'has-error' : ''"
+            >
+              <label for="standard-comment" class="form-label">
+                {{ __('Comment') }}
+              </label>
+              <input
+                id="standard-comment"
+                v-model="form.comment"
+                class="form-control"
+                maxlength="255"
+                type="text"
+              />
+            </div>
+            <div v-if="reactivated.length > 0" class="col-12">
+              <div class="form-check">
+                <input
+                  id="checkbox-deactivate-reactivated"
+                  v-model="deactivateAfterSave"
+                  class="form-check-input"
+                  type="checkbox"
+                />
+                <label
+                  class="form-check-label"
+                  for="checkbox-deactivate-reactivated"
+                >
+                  {{
+                    reactivated.length === 1
+                      ? __('One-time use: keep item inactive')
+                      : __('One-time use: keep items inactive')
+                  }}
+                </label>
               </div>
             </div>
           </div>
-        </div>
-        <div class="col-md-8 d-flex">
-          <div class="card mb-3 w-100">
-            <div class="card-header">
-              <div class="card-title">
-                {{ __('Properties') }}
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="row">
-                <div
-                  v-if="!isTemplate"
-                  class="col-auto d-flex mb-3 mb-sm-0 mb-md-3 mb-lg-0"
-                >
-                  <input
-                    id="checkbox-standard-transaction-reconciled"
-                    v-model="form.reconciled"
-                    class="btn-check"
-                    :disabled="form.schedule"
-                    type="checkbox"
-                    autocomplete="off"
-                    value="1"
-                  />
-                  <label
-                    class="btn btn-outline-success btn-field"
-                    for="checkbox-standard-transaction-reconciled"
-                  >
-                    <span class="fa fa-check"></span>
-                    {{ __('Reconciled') }}
-                  </label>
-                </div>
-                <div
-                  v-if="!isTemplate"
-                  :class="[
-                    action === 'enter'
-                      ? 'col col-sm-2 col-md-4 col-lg-2'
-                      : 'col col-sm-4 col-md col-lg-4',
-                    'mb-3 mb-sm-0 mb-md-3 mb-lg-0',
-                    {
-                      'has-error': form.errors.has('date'),
-                    },
-                  ]"
-                >
-                  <label class="form-label" for="standard-date">
-                    {{ __('Date') }}
-                    <small v-if="form.schedule" class="text-muted fw-normal">
-                      {{ __('Set by the schedule') }}
-                    </small>
-                  </label>
-                  <input
-                    id="standard-date"
-                    v-model="dateInput"
-                    type="date"
-                    max="9999-12-31"
-                    class="form-control"
-                    :disabled="form.schedule"
-                  />
-                </div>
-                <div
-                  v-if="action === 'enter'"
-                  class="col-12 col-sm-2 col-md-4 col-lg-2 mb-3 mb-sm-0 mb-md-3 mb-lg-0"
-                >
-                  <catch-up-schedule-option
-                    id="checkbox-standard-catch-up-schedule"
-                    v-model="form.catch_up_schedule"
-                    :may-close="catchUpMayCloseSchedule"
-                  ></catch-up-schedule-option>
-                </div>
-                <div
-                  class="col-12 col-sm col-md-12 col-lg mb-0"
-                  :class="form.errors.has('comment') ? 'has-error' : ''"
-                >
-                  <label for="standard-comment" class="form-label">
-                    {{ __('Comment') }}
-                  </label>
-                  <input
-                    id="standard-comment"
-                    v-model="form.comment"
-                    class="form-control"
-                    maxlength="255"
-                    type="text"
-                  />
-                </div>
-              </div>
-            </div>
+
+          <div
+            v-if="isDuplicateCheckable"
+            class="d-flex flex-wrap align-items-baseline column-gap-2 mt-3 small"
+          >
+            <span class="fw-bold">{{ __('Duplicate check') }}</span>
+            <span
+              role="status"
+              dusk="duplicate-check-status"
+              :data-status="duplicateCheckStatus"
+            >
+              <template v-if="duplicateCheckStatus === 'checking'">
+                <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+                {{ __('Checking for duplicates…') }}
+              </template>
+              <template v-else-if="duplicateCheckStatus === 'failed'">
+                {{ __('Unavailable') }}
+              </template>
+              <template v-else-if="duplicateCheckStatus === 'incomplete'">
+                {{
+                  __('Waiting for: :fields', {
+                    fields: duplicateCheckMissingFields.join(', '),
+                  })
+                }}
+              </template>
+              <button
+                v-else-if="hasDuplicateMatches"
+                type="button"
+                class="btn btn-link btn-sm p-0 d-inline-flex align-items-center"
+                @click="showDuplicateWarning"
+              >
+                <i
+                  class="fa fa-triangle-exclamation text-warning me-1"
+                  aria-hidden="true"
+                ></i>
+                {{ __('Possible duplicate found') }}
+              </button>
+              <template v-else>
+                <i class="fa fa-check text-success me-1" aria-hidden="true"></i>
+                {{ __('No duplicates found') }}
+              </template>
+            </span>
           </div>
         </div>
       </div>
+
       <div class="row">
         <div class="col-12">
           <transaction-schedule
@@ -232,465 +364,169 @@
           ></transaction-schedule>
         </div>
       </div>
-      <div class="row">
-        <div class="col-md-4">
-          <div class="card mb-3">
-            <div class="card-header">
-              <div class="card-title">
-                {{ __('Details') }}
-              </div>
-            </div>
-            <div class="card-body">
-              <div v-if="selectDataError" class="alert alert-danger mb-3">
-                {{
-                  __(
-                    'Could not load the account, payee, category and tag lists.',
-                  )
-                }}
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-danger ms-2"
-                  @click="retrySelectData"
-                >
-                  {{ __('Retry') }}
-                </button>
-              </div>
-              <div class="row mb-3">
-                <div
-                  class="col-12 mb-3"
-                  :class="
-                    form.errors.has('config.account_from_id') ? 'has-error' : ''
-                  "
-                >
-                  <span class="form-label block-label">
-                    {{ accountFromFieldLabel }}
-                  </span>
-                  <div id="account_from_container" class="input-group">
-                    <select id="account_from" class="form-select"></select>
-                    <button
-                      v-if="form.transaction_type === 'deposit' && !fromModal"
-                      class="btn btn-success"
-                      :title="__('Add new payee')"
-                      type="button"
-                      data-coreui-toggle="modal"
-                      data-coreui-target="#newPayeeModal"
-                    >
-                      <span class="fa fa-fw fa-plus"></span>
-                    </button>
-                  </div>
-                </div>
-                <div
-                  class="col-12"
-                  :class="
-                    form.errors.has('config.account_to_id') ? 'has-error' : ''
-                  "
-                >
-                  <span class="form-label block-label">
-                    {{ accountToFieldLabel }}
-                  </span>
-                  <div id="account_to_container" class="input-group">
-                    <select id="account_to" class="form-select"></select>
-                    <button
-                      v-if="
-                        form.transaction_type === 'withdrawal' && !fromModal
-                      "
-                      class="btn btn-success"
-                      :title="__('Add new payee')"
-                      type="button"
-                      data-coreui-toggle="modal"
-                      data-coreui-target="#newPayeeModal"
-                    >
-                      <span class="fa fa-fw fa-plus"></span>
-                    </button>
-                  </div>
-                </div>
-                <div v-if="reactivated.length > 0" class="col-12 mt-2">
-                  <div class="form-check">
-                    <input
-                      id="checkbox-deactivate-reactivated"
-                      v-model="deactivateAfterSave"
-                      class="form-check-input"
-                      type="checkbox"
-                    />
-                    <label
-                      class="form-check-label"
-                      for="checkbox-deactivate-reactivated"
-                    >
-                      {{
-                        reactivated.length === 1
-                          ? __('One-time use: keep item inactive')
-                          : __('One-time use: keep items inactive')
-                      }}
-                    </label>
-                  </div>
-                </div>
-              </div>
-              <div class="row mb-3">
-                <div
-                  class="col-4"
-                  :class="
-                    form.errors.has('config.amount_from') ? 'has-error' : ''
-                  "
-                >
-                  <label for="transaction_amount_from" class="form-label">
-                    {{ ammountFromFieldLabel }}
-                    <span
-                      v-if="ammountFromCurrencyLabel"
-                      dusk="label-amountFrom-currency"
-                    >
-                      ({{ ammountFromCurrencyLabel }})
-                    </span>
-                  </label>
-                  <MathInput
-                    id="transaction_amount_from"
-                    v-model="form.config.amount_from"
-                    class="form-control"
-                  ></MathInput>
-                </div>
-                <div
-                  v-show="exchangeRatePresent"
-                  class="col-4"
-                  dusk="label-transaction-exchange-rate"
-                >
-                  <span class="block-label">
-                    {{ __('Exchange rate') }}
-                  </span>
-                  {{ exchangeRate }}
-                </div>
-                <div
-                  v-show="exchangeRatePresent"
-                  class="col-4"
-                  :class="
-                    form.errors.has('config.amount_to') ? 'has-error' : ''
-                  "
-                >
-                  <label for="transaction_amount_to" class="form-label">
-                    {{ __('Amount to') }}
-                    <span
-                      v-if="to.account_currency"
-                      dusk="label-amountTo-currency"
-                    >
-                      ({{
-                        getCurrencySymbol(locale, to.account_currency.iso_code)
-                      }})
-                    </span>
-                  </label>
-                  <MathInput
-                    id="transaction_amount_to"
-                    v-model="form.config.amount_to"
-                    class="form-control"
-                  ></MathInput>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            v-if="!transactionTypeIsTransfer"
-            class="card mb-3"
-            dusk="transaction-validation"
-          >
-            <div class="card-header">
-              <div class="card-title">
-                {{ __('Validation') }}
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="d-flex justify-content-between fw-bold">
-                <span>{{ __('Total amount') }}</span>
-                <span>{{ formatAmount(allocation.total) }}</span>
-              </div>
-              <div
-                class="progress my-2"
-                role="progressbar"
-                :aria-label="__('Total allocated')"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                :aria-valuenow="Math.round(allocation.allocatedPercent)"
-                :aria-valuetext="formatAmount(allocatedAmount)"
-              >
-                <div
-                  class="progress-bar bg-success"
-                  :style="{ width: `${allocation.allocatedPercent}%` }"
-                ></div>
-                <div
-                  v-if="allocation.excess > 0"
-                  class="progress-bar progress-bar-striped bg-danger"
-                  :style="{ width: `${allocation.excessPercent}%` }"
-                ></div>
-                <div
-                  v-else-if="payeeCategory.id && allocation.total > 0"
-                  class="progress-bar bg-info"
-                  :style="{ width: `${100 - allocation.allocatedPercent}%` }"
-                ></div>
-              </div>
-              <div class="d-flex justify-content-between small">
-                <span>
-                  <span class="allocation-swatch bg-success"></span>
-                  {{ __('Total allocated') }}
-                </span>
-                <span>{{ formatAmount(allocatedAmount) }}</span>
-              </div>
-              <div role="status" dusk="allocation-remainder">
-                <div
-                  v-if="allocation.excess > 0"
-                  class="d-flex justify-content-between small fw-bold text-danger"
-                >
-                  <span>
-                    <i
-                      class="fa fa-triangle-exclamation me-1"
-                      aria-hidden="true"
-                    ></i>
-                    {{ __('Allocated more than the total') }}
-                  </span>
-                  <span>{{ formatAmount(allocation.excess) }}</span>
-                </div>
-                <div v-else class="d-flex justify-content-between small">
-                  <span v-if="payeeCategory.id">
-                    <span class="allocation-swatch bg-info"></span>
-                    {{ __('Remaining amount to') }}
-                    {{ payeeCategory.text }}
-                  </span>
-                  <span v-else>
-                    <span class="allocation-swatch border"></span>
-                    {{ __('Not allocated') }}
-                  </span>
-                  <span>{{ formatAmount(allocation.remaining) }}</span>
-                </div>
-              </div>
-              <div
-                v-if="isDuplicateCheckable"
-                class="d-flex justify-content-between align-items-baseline gap-3 mt-3"
-              >
-                <span class="fw-bold">{{ __('Duplicate check') }}</span>
-                <span
-                  class="small text-end"
-                  role="status"
-                  dusk="duplicate-check-status"
-                  :data-status="duplicateCheckStatus"
-                >
-                  <template v-if="duplicateCheckStatus === 'checking'">
-                    <i
-                      class="fa fa-spinner fa-spin me-1"
-                      aria-hidden="true"
-                    ></i>
-                    {{ __('Checking for duplicates…') }}
-                  </template>
-                  <template v-else-if="duplicateCheckStatus === 'failed'">
-                    {{ __('Unavailable') }}
-                  </template>
-                  <template v-else-if="duplicateCheckStatus === 'incomplete'">
-                    {{
-                      __('Waiting for: :fields', {
-                        fields: duplicateCheckMissingFields.join(', '),
-                      })
-                    }}
-                  </template>
-                  <button
-                    v-else-if="hasDuplicateMatches"
-                    type="button"
-                    class="btn btn-link btn-sm p-0 d-inline-flex align-items-center"
-                    @click="showDuplicateWarning"
-                  >
-                    <i
-                      class="fa fa-triangle-exclamation text-warning me-1"
-                      aria-hidden="true"
-                    ></i>
-                    {{ __('Possible duplicate found') }}
-                  </button>
-                  <template v-else>
-                    <i
-                      class="fa fa-check text-success me-1"
-                      aria-hidden="true"
-                    ></i>
-                    {{ __('No duplicates found') }}
-                  </template>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-8">
-          <!-- AI recommendations and related documents/transactions -->
-          <div
-            v-if="showAiBanner || hasDuplicateMatches"
-            ref="duplicateWarning"
-            tabindex="-1"
-            class="alert mb-3"
-            :class="
-              hasDuplicateMatches
-                ? 'alert-warning'
-                : 'alert-primary alert-dismissible'
-            "
-            role="alert"
-            :dusk="hasDuplicateMatches ? 'duplicate-warning' : null"
-          >
-            <button
-              v-if="!hasDuplicateMatches"
-              type="button"
-              class="btn-close"
-              :aria-label="__('Close')"
-              @click="aiBannerDismissed = true"
-            ></button>
-            <div v-if="showAiBanner">
-              <h6 class="alert-heading mb-2">
-                ✨ {{ __('AI-assisted transaction') }}
-              </h6>
-              <p class="mb-1 small">
-                {{
-                  __(
-                    'Review the suggested categories below. Items show the extracted description and AI recommendations with confidence scoring.',
-                  )
-                }}
-              </p>
-            </div>
-            <div v-if="hasDuplicateMatches" :class="{ 'mt-3': showAiBanner }">
-              <h6 class="alert-heading">
-                <i class="fa fa-triangle-exclamation me-1"></i>
-                {{
-                  duplicateMatches.transactions.length
-                    ? __('This purchase may already be recorded')
-                    : __('Another document may describe this purchase')
-                }}
-              </h6>
-              <ul
-                v-if="duplicateMatches.transactions.length"
-                class="small mb-2"
-              >
-                <li
-                  v-for="match in duplicateMatches.transactions"
-                  :key="match.id"
-                >
-                  {{ __('Transaction on :date', { date: match.date }) }}
-                  <a :href="match.url" target="_blank" rel="noopener">
-                    #{{ match.id }}
-                  </a>
-                </li>
-              </ul>
-              <div
-                v-for="document in duplicateMatches.documents"
-                :key="document.id"
-                class="form-check small"
-              >
-                <input
-                  :id="'close-ai-document-' + document.id"
-                  class="form-check-input"
-                  type="checkbox"
-                  :checked="form.close_ai_document_id === document.id"
-                  :disabled="!canCloseDocuments"
-                  @change="
-                    toggleCloseDocument(document.id, $event.target.checked)
-                  "
-                />
-                <label
-                  class="form-check-label"
-                  :for="'close-ai-document-' + document.id"
-                >
-                  {{ __('Document:') }}
-                  <a :href="document.url" target="_blank" rel="noopener">
-                    {{ document.title }}
-                  </a>
-                  <span v-if="canCloseDocuments">
-                    — {{ __('close this document when saving') }}
-                  </span>
-                </label>
-              </div>
-            </div>
-          </div>
 
-          <transaction-item-container
-            :transaction-items="form.items"
-            :currency-symbol="ammountFromCurrencyLabel"
-            :payee="payeeId"
-            :transaction-type="form.transaction_type"
-            :amount-from="form.config.amount_from"
-            :amount-precision="amountPrecision"
-            :default-category-id="payeeCategory.id"
-            :remaining-amount="
-              remainingAmountNotAllocated || remainingAmountToPayeeDefault || 0
-            "
-            :enabled="!transactionTypeIsTransfer"
-            :swal-target-selector="swalTargetSelector"
-            @add-transaction-item="addTransactionItem"
-            @remove-transaction-item="removeTransactionItem"
-            @update-transaction-item="updateTransactionItem"
-            @replace-transaction-items="replaceTransactionItems"
-          ></transaction-item-container>
+      <!-- AI recommendations and related documents/transactions -->
+      <div
+        v-if="showAiBanner || hasDuplicateMatches"
+        ref="duplicateWarning"
+        tabindex="-1"
+        class="alert mb-3"
+        :class="
+          hasDuplicateMatches
+            ? 'alert-warning'
+            : 'alert-primary alert-dismissible'
+        "
+        role="alert"
+        :dusk="hasDuplicateMatches ? 'duplicate-warning' : null"
+      >
+        <button
+          v-if="!hasDuplicateMatches"
+          type="button"
+          class="btn-close"
+          :aria-label="__('Close')"
+          @click="aiBannerDismissed = true"
+        ></button>
+        <div v-if="showAiBanner">
+          <h6 class="alert-heading mb-2">
+            ✨ {{ __('AI-assisted transaction') }}
+          </h6>
+          <p class="mb-1 small">
+            {{
+              __(
+                'Review the suggested categories below. Items show the extracted description and AI recommendations with confidence scoring.',
+              )
+            }}
+          </p>
         </div>
-      </div>
-
-      <div class="card mb-3">
-        <div class="card-body">
-          <div class="row justify-content-end">
-            <div
-              v-if="!fromModal && !isTemplate"
-              class="d-none d-lg-block col-lg-12 col-xl-9 mb-3 mb-lg-3 mb-xl-0"
-              dusk="action-after-save-desktop-button-group"
+        <div v-if="hasDuplicateMatches" :class="{ 'mt-3': showAiBanner }">
+          <h6 class="alert-heading">
+            <i class="fa fa-triangle-exclamation me-1"></i>
+            {{
+              duplicateMatches.transactions.length
+                ? __('This purchase may already be recorded')
+                : __('Another document may describe this purchase')
+            }}
+          </h6>
+          <ul v-if="duplicateMatches.transactions.length" class="small mb-2">
+            <li v-for="match in duplicateMatches.transactions" :key="match.id">
+              {{ __('Transaction on :date', { date: match.date }) }}
+              <a :href="match.url" target="_blank" rel="noopener">
+                #{{ match.id }}
+              </a>
+            </li>
+          </ul>
+          <div
+            v-for="document in duplicateMatches.documents"
+            :key="document.id"
+            class="form-check small"
+          >
+            <input
+              :id="'close-ai-document-' + document.id"
+              class="form-check-input"
+              type="checkbox"
+              :checked="form.close_ai_document_id === document.id"
+              :disabled="!canCloseDocuments"
+              @change="toggleCloseDocument(document.id, $event.target.checked)"
+            />
+            <label
+              class="form-check-label"
+              :for="'close-ai-document-' + document.id"
             >
-              <span class="form-label block-label">
-                {{ __('Action after saving') }}
+              {{ __('Document:') }}
+              <a :href="document.url" target="_blank" rel="noopener">
+                {{ document.title }}
+              </a>
+              <span v-if="canCloseDocuments">
+                — {{ __('close this document when saving') }}
               </span>
-              <div
-                class="btn-group"
-                role="group"
-                aria-label="{{ __('Action after saving') }}"
-              >
-                <button
-                  v-for="item in activeCallbackOptions"
-                  :key="item.id"
-                  class="btn btn-outline-primary"
-                  :class="{ active: callback === item.value }"
-                  type="button"
-                  :value="item.value"
-                  @click="callback = $event.currentTarget.getAttribute('value')"
-                >
-                  {{ item.label }}
-                </button>
-              </div>
-            </div>
-            <div
-              v-if="!fromModal && !isTemplate"
-              class="col-12 col-sm-8 d-block d-lg-none mb-3 mb-sm-0"
-            >
-              <label class="form-label" for="callback-selector-mobile-standard">
-                {{ __('Action after saving') }}
-              </label>
-              <select
-                id="callback-selector-mobile-standard"
-                v-model="callback"
-                class="form-select"
-              >
-                <option
-                  v-for="item in activeCallbackOptions"
-                  :key="item.id"
-                  :value="item.value"
-                >
-                  {{ item.label }}
-                </option>
-              </select>
-            </div>
-            <div
-              class="col-12 col-sm-4 col-lg-12 col-xl-3 text-end align-self-end"
-            >
-              <button
-                class="btn btn btn-secondary"
-                type="button"
-                @click="onCancel"
-              >
-                {{ __('Cancel') }}
-              </button>
-              <SubmitButton
-                id="transactionFormStandard-Save"
-                class="btn btn-primary ms-2"
-                :disabled="form.busy"
-                :form="form"
-              >
-                <span v-show="!form.busy" class="fa fa-save me-1"></span>
-                {{ __('Save') }}
-              </SubmitButton>
-            </div>
+            </label>
           </div>
         </div>
       </div>
+      <transaction-item-container
+        v-if="!transactionTypeIsTransfer"
+        :transaction-items="form.items"
+        :currency-symbol="ammountFromCurrencyLabel"
+        :payee="payeeId"
+        :transaction-type="form.transaction_type"
+        :amount-from="form.config.amount_from"
+        :amount-precision="amountPrecision"
+        :default-category-id="payeeCategory.id"
+        :remaining-amount="
+          remainingAmountNotAllocated || remainingAmountToPayeeDefault || 0
+        "
+        :default-category-name="payeeCategory.text"
+        :swal-target-selector="swalTargetSelector"
+        @add-transaction-item="addTransactionItem"
+        @remove-transaction-item="removeTransactionItem"
+        @update-transaction-item="updateTransactionItem"
+        @replace-transaction-items="replaceTransactionItems"
+      ></transaction-item-container>
+
+      <transaction-form-footer
+        v-model:callback="callback"
+        id-prefix="transactionFormStandard"
+        :form="form"
+        :callback-options="activeCallbackOptions"
+        :show-callback="!fromModal && !isTemplate"
+        @cancel="onCancel"
+      >
+        <div v-if="!transactionTypeIsTransfer" dusk="transaction-validation">
+          <div
+            class="progress mb-1"
+            role="progressbar"
+            :aria-label="__('Total allocated')"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="Math.round(allocation.allocatedPercent)"
+            :aria-valuetext="formatAmount(allocatedAmount)"
+          >
+            <div
+              class="progress-bar bg-success"
+              :style="{ width: `${allocation.allocatedPercent}%` }"
+            ></div>
+            <div
+              v-if="allocation.excess > 0"
+              class="progress-bar progress-bar-striped bg-danger"
+              :style="{ width: `${allocation.excessPercent}%` }"
+            ></div>
+            <div
+              v-else-if="payeeCategory.id && allocation.total > 0"
+              class="progress-bar bg-info"
+              :style="{ width: `${100 - allocation.allocatedPercent}%` }"
+            ></div>
+          </div>
+          <div
+            class="d-flex flex-wrap justify-content-between column-gap-3 small"
+          >
+            <span>
+              <span class="allocation-swatch bg-success"></span>
+              {{ __('Total allocated') }}: {{ formatAmount(allocatedAmount) }} /
+              {{ formatAmount(allocation.total) }}
+            </span>
+            <span role="status" dusk="allocation-remainder">
+              <span v-if="allocation.excess > 0" class="fw-bold text-danger">
+                <i
+                  class="fa fa-triangle-exclamation me-1"
+                  aria-hidden="true"
+                ></i>
+                {{ __('Allocated more than the total') }}:
+                {{ formatAmount(allocation.excess) }}
+              </span>
+              <span v-else-if="payeeCategory.id">
+                <span class="allocation-swatch bg-info"></span>
+                {{ __('Remaining amount to') }} {{ payeeCategory.text }}:
+                {{ formatAmount(allocation.remaining) }}
+              </span>
+              <span v-else>
+                <span class="allocation-swatch border"></span>
+                {{ __('Not allocated') }}:
+                {{ formatAmount(allocation.remaining) }}
+              </span>
+            </span>
+          </div>
+        </div>
+      </transaction-form-footer>
     </form>
   </div>
 </template>
@@ -739,11 +575,9 @@
   import Form from 'vform';
   import templateForm from '@/transaction-templates/templateForm';
   import TemplateFields from '@/transaction-templates/components/TemplateFields.vue';
-  import {
-    Button as SubmitButton,
-    AlertErrors,
-  } from 'vform/src/components/bootstrap5';
+  import { AlertErrors } from 'vform/src/components/bootstrap5';
 
+  import TransactionFormFooter from './TransactionFormFooter.vue';
   import TransactionItemContainer from './TransactionItemContainer.vue';
   import TransactionSchedule from './TransactionSchedule.vue';
 
@@ -754,10 +588,10 @@
       CatchUpScheduleOption,
       InfoPopover,
       TemplateFields,
+      TransactionFormFooter,
       TransactionItemContainer,
       TransactionSchedule,
       PayeeForm,
-      SubmitButton,
       AlertErrors,
       MathInput,
     },
@@ -2250,15 +2084,10 @@
     border-radius: 0.15em;
   }
 
-  @media (min-width: 576px) {
-    .block-label {
-      display: block;
-    }
-  }
-
+  /* On phones the three types take a full line */
   @media (max-width: 575.98px) {
-    .block-label {
-      margin-right: 10px;
+    .type-buttons {
+      width: 100%;
     }
   }
 </style>

@@ -300,16 +300,6 @@ body {
     padding-bottom: 1rem;
 }
 
-// A button in a row of labelled inputs: from the top of the label to the bottom of the input
-.btn-field {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    // Label and its margin, then the input with its padding and border
-    min-height: calc(#{$line-height-base * 2em} + #{$form-label-margin-bottom} + #{$input-padding-y * 2} + #{$input-border-width} * 2);
-}
-
 // Adjust the font of the brand name in the header
 .sidebar-brand-full > a {
     font-size: 1.5rem;
