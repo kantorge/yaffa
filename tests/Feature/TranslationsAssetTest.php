@@ -16,7 +16,7 @@ it('builds one content-hashed translations script per language file', function (
     $manifest = builtManifest();
     $languages = collect(File::glob(lang_path('*.json')))->map(fn ($file) => basename($file, '.json'));
 
-    expect($languages)->toContain('en', 'fr', 'hu', 'pl');
+    expect($languages)->toContain('en', 'es', 'fr', 'hu', 'pl');
 
     foreach ($languages as $language) {
         $file = $manifest["translations/{$language}.js"]['file'] ?? null;

@@ -23,7 +23,7 @@ No document content, file names, transaction data or received-mail text is inclu
 
 ## Translations
 
-`lang/{en,fr,hu,pl}/mail.php` → `ai_documents_awaiting_action.*`. Locale comes from `users.language`.
+`lang/{en,es,fr,hu,pl}/mail.php` → `ai_documents_awaiting_action.*`. Locale comes from `users.language`.
 
 ## Frequency and failure behaviour
 

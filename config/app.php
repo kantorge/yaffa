@@ -18,16 +18,20 @@ return [
     */
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
+    // Native names, shown as they are in every UI language
     'available_languages' => [
         'en' => 'English',
-        'fr' => 'French',
-        'hu' => 'Hungarian',
-        'pl' => 'Polish',
+        'es' => 'Español',
+        'fr' => 'Français',
+        'hu' => 'Magyar',
+        'pl' => 'Polski',
     ],
 
     'available_locales' => [
         'en-GB' => 'English (United Kingdom)',
         'en-US' => 'English (United States)',
+        'es-ES' => 'Spanish (Spain)',
+        'es-MX' => 'Spanish (Mexico)',
         'fr-FR' => 'French (France)',
         'hu-HU' => 'Hungarian',
         'pl-PL' => 'Polish',
