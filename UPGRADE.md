@@ -14,6 +14,10 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Telescope: logs are recorded, fewer watchers run outside local development
+
+If Telescope is enabled, it now records log messages of level `error` and above (change it with `TELESCOPE_LOG_LEVEL`). Outside of the `local` environment the batch, cache, client request, command, dump, gate, mail, model, notification, redis and view watchers are off by default, so monitoring a tag no longer shows these entry types. Set the matching `TELESCOPE_*_WATCHER=true` variable to turn one back on. Entries older than 7 days are now pruned even if Telescope is disabled.
+
 ### Categories: one level of nesting is now enforced
 
 YAFFA supports only one level of category nesting, but earlier versions allowed a category with subcategories to be given a parent. This is now refused. No migration or action is needed, and existing data is not changed.
