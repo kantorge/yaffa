@@ -23,6 +23,7 @@
     "investment-price.list": "investment-price/list",
     "report.schedules": "reports/schedules",
     "reports.cashflow": "reports/cashflow",
+    "reports.cash-plan": "reports/cashplan",
     "reports.budgetchart": "reports/budgetchart",
     "reports.transactions": "reports/transactions",
     "reports.investment_timeline": "reports/investment-timeline",

@@ -120,6 +120,11 @@
                 iconClasses="fa-solid fa-list"
                 text="{{ __('Schedules and budgets') }}"
             />
+            <x-nav-link
+                href="{{ route('reports.cash-plan') }}"
+                iconClasses="fa-solid fa-scale-balanced"
+                text="{{ __('Cash plan') }}"
+            />
         </ul>
     </li>
 

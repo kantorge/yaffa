@@ -183,6 +183,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // Account endpoints
     Route::get('/accounts', [AccountApiController::class, 'getList'])
         ->name('accounts.index');
+    Route::post('/accounts', [AccountApiController::class, 'storeAccount'])
+        ->name('accounts.store');
+    Route::get('/accounts/form-options', [AccountApiController::class, 'getFormOptions'])
+        ->name('accounts.form-options');
     Route::get('/accounts/investment', [AccountApiController::class, 'getAccountListForInvestments'])
         ->name('accounts.investment');
     Route::get('/accounts/balance', [AccountApiController::class, 'getAccountBalance'])
@@ -196,9 +200,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/accounts/{accountEntity}', [AccountApiController::class, 'getItem'])
         ->whereNumber('accountEntity')
         ->name('accounts.show');
+    Route::patch('/accounts/{accountEntity}', [AccountApiController::class, 'updateAccount'])
+        ->whereNumber('accountEntity')
+        ->name('accounts.update');
     Route::post('/accounts/{accountEntity}/monthly-summary', [AccountApiController::class, 'recalculateMonthlySummary'])
         ->whereNumber('accountEntity')
         ->name('accounts.monthly-summary');
+    Route::patch('/accounts/{accountEntity}/cash-band', [AccountApiController::class, 'patchCashBand'])
+        ->whereNumber('accountEntity')
+        ->name('accounts.cash-band');
 
     // AccountEntity endpoints
     Route::patch('/account-entities/{accountEntity}', [AccountEntityApiController::class, 'patchActive'])
@@ -379,6 +389,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('reports.budget-suggestions');
     Route::get('/reports/cashflow', [ReportApiController::class, 'getCashflowData'])
         ->name('reports.cashflow');
+    Route::get('/reports/cash-plan', [ReportApiController::class, 'cashPlan'])
+        ->name('reports.cash-plan');
     Route::get(
         '/reports/waterfall/{transactionType}/{dataType}/{year}/{month?}',
         [ReportApiController::class, 'getCategoryWaterfallData']

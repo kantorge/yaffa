@@ -35,8 +35,8 @@ Route::view('/terms', 'pages.sandbox-terms')->name('terms');
 Route::resource('account-groups', AccountGroupController::class)->except(['show', 'destroy']);
 
 Route::resource('account-entity', AccountEntityController::class)
-    // Destroy is expected to be handled only using the AccountEntityApiController
-    ->except(['destroy']);
+    // Writes are handled only by the API controllers; create and edit redirect to the modal of the list
+    ->except(['store', 'update', 'destroy']);
 
 Route::get('/account/history/{account}/{withForecast?}', [AccountEntityController::class, 'history'])
     ->name('account.history');
@@ -127,6 +127,7 @@ Route::get('/transaction-templates/{template}/edit', [TransactionTemplateControl
  * Report related routes
  ******************/
 Route::get('/reports/cashflow', [ReportController::class, 'cashFlow'])->name('reports.cashflow');
+Route::get('/reports/cash-plan', [ReportController::class, 'cashPlan'])->name('reports.cash-plan');
 Route::get('/reports/budgetchart', [ReportController::class, 'budgetChart'])->name('reports.budgetchart');
 Route::get('/reports/schedule', [ReportController::class, 'getSchedules'])->name('report.schedules');
 Route::get('/reports/transactions', [ReportController::class, 'transactionsByCriteria'])

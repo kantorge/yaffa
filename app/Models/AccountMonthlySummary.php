@@ -29,6 +29,7 @@ use RuntimeException;
  * @property int|null $account_entity_id
  * @property string $transaction_type
  * @property string $data_type
+ * @property string|null $flow income, expense, transfer or investment; null for the opening balance and investment_value rows
  * @property-read Money $amount
  * @property-write Money|string|int|float $amount
  * @property \Illuminate\Support\Carbon $updated_at
@@ -47,7 +48,7 @@ use RuntimeException;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AccountMonthlySummary whereUserId($value)
  * @mixin Eloquent
  */
-#[Fillable('date', 'user_id', 'account_entity_id', 'transaction_type', 'data_type', 'amount')]
+#[Fillable('date', 'user_id', 'account_entity_id', 'transaction_type', 'data_type', 'flow', 'amount')]
 class AccountMonthlySummary extends Model
 {
     use CurrencyTrait;
@@ -132,15 +133,26 @@ class AccountMonthlySummary extends Model
      */
     public static function calculateAccountBalanceFact(AccountEntity $accountEntity, Carbon $month): BigDecimal
     {
-        // New variables cloned from the date as start and end of the month
+        return BigDecimal::sum(BigDecimal::zero(), ...array_values(self::calculateAccountBalanceFactByFlow($accountEntity, $month)));
+    }
+
+    /**
+     * The same net change as calculateAccountBalanceFact(), split by flow like the forecast rows:
+     * `income` (money in from standard transactions that are not transfers), `expense` (money out,
+     * negative), `transfer` (transfers in minus out) and `investment` (investment cash flow).
+     * Their sum is the account's recorded net change for the month.
+     *
+     * @return array{income: BigDecimal, expense: BigDecimal, transfer: BigDecimal, investment: BigDecimal}
+     */
+    public static function calculateAccountBalanceFactByFlow(AccountEntity $accountEntity, Carbon $month): array
+    {
         $startOfMonth = $month->clone()->startOfMonth();
         $endOfMonth = $month->clone()->endOfMonth();
 
-        // Get the sum of all the standard transactions for the given month for this account.
-        // Uses rawValue() with a raw SUM() rather than the ->sum() shorthand: the shorthand
-        // routes through Builder::numericAggregate(), which float-casts any decimal-point
-        // result, silently losing precision before it ever reaches BigDecimal.
-        $valueFrom = DB::table('transactions')
+        // Raw SUM() with first() rather than the ->sum() shorthand: the shorthand routes through
+        // Builder::numericAggregate(), which float-casts any decimal-point result, silently
+        // losing precision before it ever reaches BigDecimal.
+        $standard = fn (string $accountColumn, string $amountColumn) => DB::table('transactions')
             ->join(
                 'transaction_details_standard',
                 'transactions.config_id',
@@ -150,23 +162,13 @@ class AccountMonthlySummary extends Model
             ->where('config_type', 'standard')
             ->whereBetween('date', [$startOfMonth, $endOfMonth])
             ->where('schedule', 0)
-            ->where('transaction_details_standard.account_from_id', $accountEntity->id)
-            ->rawValue('SUM(transaction_details_standard.amount_from)') ?? '0';
+            ->where("transaction_details_standard.{$accountColumn}", $accountEntity->id)
+            ->selectRaw("SUM(CASE WHEN transactions.transaction_type = 'transfer' THEN 0 ELSE transaction_details_standard.{$amountColumn} END) AS regular")
+            ->selectRaw("SUM(CASE WHEN transactions.transaction_type = 'transfer' THEN transaction_details_standard.{$amountColumn} ELSE 0 END) AS transfer")
+            ->first();
+        $from = $standard('account_from_id', 'amount_from');
+        $to = $standard('account_to_id', 'amount_to');
 
-        $valueTo = DB::table('transactions')
-            ->join(
-                'transaction_details_standard',
-                'transactions.config_id',
-                '=',
-                'transaction_details_standard.id'
-            )
-            ->where('config_type', 'standard')
-            ->whereBetween('date', [$startOfMonth, $endOfMonth])
-            ->where('schedule', 0)
-            ->where('transaction_details_standard.account_to_id', $accountEntity->id)
-            ->rawValue('SUM(transaction_details_standard.amount_to)') ?? '0';
-
-        // Get the cash flow value for all investment transactions for the given month for this account
         $valueInvestment = DB::table('transactions')
             ->join(
                 'transaction_details_investment',
@@ -180,11 +182,14 @@ class AccountMonthlySummary extends Model
             ->where('transaction_details_investment.account_id', $accountEntity->id)
             ->rawValue('SUM(cashflow_value)') ?? '0';
 
-        // The three raw SQL sums are exact DECIMAL strings from PDO - combine them via
-        // BigDecimal instead of native float arithmetic, the same repeated-summation
-        // drift pattern AMOUNT_COMPARISON_EPSILON was invented to tolerate (FR-1), one
-        // layer further downstream.
-        return BigDecimal::of($valueInvestment)->plus($valueTo)->minus($valueFrom);
+        // The raw SQL sums are exact DECIMAL strings from PDO - combine them via BigDecimal
+        // instead of native float arithmetic.
+        return [
+            'income' => BigDecimal::of($to->regular ?? '0'),
+            'expense' => BigDecimal::of($from->regular ?? '0')->negated(),
+            'transfer' => BigDecimal::of($to->transfer ?? '0')->minus($from->transfer ?? '0'),
+            'investment' => BigDecimal::of($valueInvestment),
+        ];
     }
 
     /**

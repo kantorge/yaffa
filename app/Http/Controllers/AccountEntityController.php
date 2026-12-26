@@ -6,13 +6,11 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use App\Casts\DecimalCast;
 use App\Casts\MoneyCast;
-use App\Http\Requests\AccountEntityRequest;
 use App\Http\Requests\MergePayeesRequest;
 use App\Http\Traits\ScheduleTrait;
 use App\Models\Account;
 use App\Models\AccountEntity;
 use App\Models\AiDocument;
-use App\Models\FileImportProfile;
 use App\Models\Payee;
 use App\Models\Transaction;
 use App\Models\TransactionDetailInvestment;
@@ -22,7 +20,6 @@ use App\Services\AssetOverviewService;
 use App\Services\AiUserSettingsResolver;
 use App\Services\PayeeCategoryStatsService;
 use App\Services\PayeeProfileService;
-use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -58,18 +55,8 @@ class AccountEntityController extends Controller implements HasMiddleware
             'verified',
             new Middleware('can:view,account_entity', only: ['show']),
             new Middleware('can:view,account', only: ['history']),
-            new Middleware('can:create,' . AccountEntity::class, only: ['create', 'store']),
-            new Middleware('can:update,account_entity', only: ['edit', 'update']),
-            // Payees are only written through the API - reject them before AccountEntityRequest validates
-            new Middleware(function (Request $request, Closure $next) {
-                $payeeWrite = $request->route('account_entity') instanceof AccountEntity
-                    ? $request->route('account_entity')->config_type === 'payee'
-                    : $request->input('config_type') === 'payee';
-
-                abort_if($payeeWrite, Response::HTTP_NOT_FOUND);
-
-                return $next($request);
-            }, only: ['store', 'update']),
+            new Middleware('can:create,' . AccountEntity::class, only: ['create']),
+            new Middleware('can:update,account_entity', only: ['edit']),
         ];
     }
 
@@ -284,13 +271,9 @@ class AccountEntityController extends Controller implements HasMiddleware
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * Payees are created in the payee list modal, so their create page redirects there.
-     *
-     * @uses createAccount
+     * Accounts and payees are created in the modal of their list, so the create page redirects there.
      */
-    public function create(Request $request): View|RedirectResponse
+    public function create(Request $request): RedirectResponse
     {
         /**
          * @get("/account-entity/create")
@@ -303,12 +286,12 @@ class AccountEntityController extends Controller implements HasMiddleware
             return to_route('account-entity.index', ['type' => 'payee', 'create' => 1]);
         }
 
-        return $this->createAccount();
+        return $this->createAccount($request);
     }
 
-    private function createAccount(): View|RedirectResponse
+    private function createAccount(Request $request): RedirectResponse
     {
-        $user = Auth::user();
+        $user = $request->user();
 
         // Redirect to account group form, if empty
         if ($user->accountGroups()->count() === 0) {
@@ -334,122 +317,23 @@ class AccountEntityController extends Controller implements HasMiddleware
             return to_route('currencies.create');
         }
 
-        return view('accounts.form', [
-            'allAccountGroups' => $user->accountGroups()->pluck('name', 'id')->all(),
-            'allCurrencies' => $user->currencies()->pluck('name', 'id')->all(),
-            'allFileImportProfiles' => FileImportProfile::query()
-                ->selectableForUser($user)
-                ->orderBy('file_type')
-                ->orderByDesc('type')
-                ->orderBy('name')
-                ->get(),
-        ]);
+        // A message flashed by the page that sent the user here has to survive this second redirect
+        $request->session()->keep(['notification_collection']);
+
+        return to_route('account-entity.index', ['type' => 'account', 'create' => 1]);
     }
 
     /**
-     * Store a newly created account. Payees are only written through the API.
+     * Accounts and payees are edited in the modal of their list, so the edit page redirects there.
      */
-    public function store(AccountEntityRequest $request): RedirectResponse
-    {
-        /**
-         * @post("/account-entity")
-         * @name("account-entity.store")
-         * @middlewares("web", "auth", "verified")
-         */
-        $this->checkTypeParam($request);
-
-        $validated = $request->validated();
-
-        $accountEntity = new AccountEntity($validated);
-        $accountEntity->user_id = $request->user()->id;
-
-        if ($validated['config_type'] === 'account') {
-            $accountConfig = Account::create($validated['config']);
-            $accountEntity->config()->associate($accountConfig);
-
-            $accountEntity->push();
-
-            self::addMessage(
-                __('Account added'),
-                'success',
-                null,
-                null,
-                true
-            );
-
-            return to_route('account-entity.index', ['type' => 'account']);
-        }
-
-        abort(Response::HTTP_NOT_FOUND);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     * Payees are edited in the payee list modal, so their edit page redirects there.
-     */
-    public function edit(AccountEntity $accountEntity): View|RedirectResponse
+    public function edit(AccountEntity $accountEntity): RedirectResponse
     {
         /**
          * @get("/account-entity/{account_entity}/edit")
          * @name("account-entity.edit")
          * @middlewares("web", "auth", "verified")
          */
-        if ($accountEntity->config_type === 'payee') {
-            return to_route('account-entity.index', ['type' => 'payee', 'edit' => $accountEntity->id]);
-        }
-
-        return $this->editAccount($accountEntity);
-    }
-
-    private function editAccount(AccountEntity $accountEntity): View
-    {
-        $accountEntity->load(['config', 'config.accountGroup', 'config.currency']);
-
-        $user = Auth::user();
-
-        return view(
-            'accounts.form',
-            [
-                'account' => $accountEntity,
-                'allAccountGroups' => $user->accountGroups()->pluck('name', 'id')->all(),
-                'allCurrencies' => $user->currencies()->pluck('name', 'id')->all(),
-                'allFileImportProfiles' => FileImportProfile::query()
-                    ->selectableForUser($user)
-                    ->orderBy('file_type')
-                    ->orderByDesc('type')
-                    ->orderBy('name')
-                    ->get(),
-            ]
-        );
-    }
-
-    /**
-     * Update the specified account. Payees are only written through the API.
-     */
-    public function update(AccountEntityRequest $request, AccountEntity $accountEntity): RedirectResponse
-    {
-        /**
-         * @methods("PUT", "PATCH")
-         * @uri("/account-entity/{account_entity}")
-         * @name("account-entity.update")
-         * @middlewares("web", "auth", "verified")
-         */
-        $validated = $request->validated();
-
-        if ($accountEntity->config_type === 'account') {
-            $accountEntity->load(['config']);
-
-            $accountEntity->fill($validated);
-            $accountEntity->config->fill($validated['config']);
-
-            $accountEntity->push();
-
-            self::addSimpleSuccessMessage(__('Account updated'));
-
-            return to_route('account-entity.index', ['type' => 'account']);
-        }
-
-        abort(Response::HTTP_NOT_FOUND);
+        return to_route('account-entity.index', ['type' => $accountEntity->config_type, 'edit' => $accountEntity->id]);
     }
 
     /**

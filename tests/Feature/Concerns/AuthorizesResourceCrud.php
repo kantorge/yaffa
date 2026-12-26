@@ -50,6 +50,14 @@ trait AuthorizesResourceCrud
     }
 
     /**
+     * Whether this resource exposes store and update web routes to test.
+     */
+    protected function resourceAuthSupportsWrite(): bool
+    {
+        return true;
+    }
+
+    /**
      * Create the resource instance owned by the given user, used for the edit/update/destroy checks.
      */
     protected function createResourceForAuthTest(User $user): Model
@@ -63,14 +71,18 @@ trait AuthorizesResourceCrud
 
         $this->get(route("{$this->base_route}.index", $collectionParams))->assertRedirectToRoute('login');
         $this->get(route("{$this->base_route}.create", $collectionParams))->assertRedirectToRoute('login');
-        $this->post(route("{$this->base_route}.store", $collectionParams))->assertRedirectToRoute('login');
+        if ($this->resourceAuthSupportsWrite()) {
+            $this->post(route("{$this->base_route}.store", $collectionParams))->assertRedirectToRoute('login');
+        }
 
         $user = User::factory()->create();
         $resource = $this->createResourceForAuthTest($user);
         $memberParams = $this->resourceAuthMemberRouteParams($resource);
 
         $this->get(route("{$this->base_route}.edit", $memberParams))->assertRedirectToRoute('login');
-        $this->patch(route("{$this->base_route}.update", $memberParams))->assertRedirectToRoute('login');
+        if ($this->resourceAuthSupportsWrite()) {
+            $this->patch(route("{$this->base_route}.update", $memberParams))->assertRedirectToRoute('login');
+        }
 
         if ($this->resourceAuthSupportsDestroy()) {
             $this->delete(route("{$this->base_route}.destroy", $memberParams))->assertRedirectToRoute('login');
@@ -87,8 +99,10 @@ trait AuthorizesResourceCrud
 
         $this->actingAs($user2)->get(route("{$this->base_route}.edit", $memberParams))
             ->assertStatus(Response::HTTP_FORBIDDEN);
-        $this->actingAs($user2)->patch(route("{$this->base_route}.update", $memberParams))
-            ->assertStatus(Response::HTTP_FORBIDDEN);
+        if ($this->resourceAuthSupportsWrite()) {
+            $this->actingAs($user2)->patch(route("{$this->base_route}.update", $memberParams))
+                ->assertStatus(Response::HTTP_FORBIDDEN);
+        }
 
         if ($this->resourceAuthSupportsDestroy()) {
             $this->actingAs($user2)->delete(route("{$this->base_route}.destroy", $memberParams))

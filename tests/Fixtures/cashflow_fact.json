@@ -1,0 +1,31 @@
+{
+    "chartData": [
+        {
+            "month": "2025-12-01",
+            "account_balance": 1000,
+            "account_balance_running_total": 1000,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-01-01",
+            "account_balance": 300,
+            "account_balance_running_total": 1300,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-02-01",
+            "account_balance": -45,
+            "account_balance_running_total": 1255,
+            "investment_value": 0
+        },
+        {
+            "month": "2026-03-01",
+            "account_balance": 300,
+            "account_balance_running_total": 1555,
+            "investment_value": 0
+        }
+    ],
+    "warnings": {
+        "currenciesWithoutRates": []
+    }
+}
