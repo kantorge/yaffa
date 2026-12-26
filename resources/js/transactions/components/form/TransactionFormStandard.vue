@@ -452,6 +452,47 @@
                   </span>
                 </dd>
               </dl>
+              <div
+                v-if="isDuplicateCheckable"
+                class="duplicate-check-status small text-muted"
+                role="status"
+                dusk="duplicate-check-status"
+                :data-status="duplicateCheckStatus"
+              >
+                <template v-if="duplicateCheckStatus === 'checking'">
+                  <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+                  {{ __('Checking for duplicates...') }}
+                </template>
+                <template v-else-if="duplicateCheckStatus === 'failed'">
+                  {{ __('Duplicate check unavailable') }}
+                </template>
+                <template v-else-if="duplicateCheckStatus === 'incomplete'">
+                  {{
+                    __(
+                      'Duplicate check: fill in account, payee, amount and date',
+                    )
+                  }}
+                </template>
+                <button
+                  v-else-if="hasDuplicateMatches"
+                  type="button"
+                  class="btn btn-link btn-sm p-0 d-inline-flex align-items-center"
+                  @click="showDuplicateWarning"
+                >
+                  <i
+                    class="fa fa-triangle-exclamation text-warning me-1"
+                    aria-hidden="true"
+                  ></i>
+                  {{ __('Possible duplicate found') }}
+                </button>
+                <template v-else>
+                  <i
+                    class="fa fa-check text-success me-1"
+                    aria-hidden="true"
+                  ></i>
+                  {{ __('No duplicates found') }}
+                </template>
+              </div>
             </div>
           </div>
         </div>
@@ -459,6 +500,8 @@
           <!-- AI recommendations and related documents/transactions -->
           <div
             v-if="showAiBanner || hasDuplicateMatches"
+            ref="duplicateWarning"
+            tabindex="-1"
             class="alert mb-3"
             :class="
               hasDuplicateMatches
@@ -800,6 +843,8 @@
       // Recorded transactions and open documents matching the purchase being entered
       data.duplicateMatches = { transactions: [], documents: [] };
       data.aiBannerDismissed = false;
+      // incomplete | checking | done | failed
+      data.duplicateCheckStatus = 'incomplete';
       data.duplicateCheckTimer = null;
       data.duplicateCheckRequestId = 0;
 
@@ -870,16 +915,22 @@
     },
 
     computed: {
+      // Templates, schedules and transfers are never checked for duplicates
+      isDuplicateCheckable() {
+        return (
+          !this.isTemplate &&
+          !this.form.schedule &&
+          ['withdrawal', 'deposit'].includes(this.form.transaction_type)
+        );
+      },
+
       // What identifies the purchase for the duplicate check, or null while it is incomplete or not checkable
-      // (templates, schedules, transfers)
       duplicateCheckPayload() {
-        const { transaction_type: type, config, date, schedule } = this.form;
+        const { transaction_type: type, config, date } = this.form;
         const amount = parseFloat(config.amount_from);
 
         if (
-          this.isTemplate ||
-          schedule ||
-          !['withdrawal', 'deposit'].includes(type) ||
+          !this.isDuplicateCheckable ||
           !config.account_from_id ||
           !config.account_to_id ||
           !date ||
@@ -901,8 +952,10 @@
             : config.account_from_id,
           date,
           amount: config.amount_from,
-          exclude_transaction_id:
-            this.action === 'edit' ? this.form.id || null : null,
+          // The edited transaction, or the source of a clone: the user already knows about it
+          exclude_transaction_id: ['edit', 'clone'].includes(this.action)
+            ? this.form.id || null
+            : null,
         };
       },
 
@@ -1272,15 +1325,19 @@
       getCurrencySymbol,
       toFormattedCurrency,
 
-      // Debounced, and only the latest response is used. The check is informational, so a failure is ignored.
+      // Debounced, and only the latest response is used. The check is informational: a failure only shows in the status line.
       scheduleDuplicateCheck(payload) {
         clearTimeout(this.duplicateCheckTimer);
         const requestId = ++this.duplicateCheckRequestId;
 
         if (!payload) {
+          this.duplicateCheckStatus = 'incomplete';
           this.applyDuplicateMatches({ transactions: [], documents: [] });
           return;
         }
+
+        // Set before the debounce, so an earlier result is never shown for the new values
+        this.duplicateCheckStatus = 'checking';
 
         this.duplicateCheckTimer = setTimeout(() => {
           window.axios
@@ -1288,14 +1345,21 @@
             .then((response) => {
               if (requestId === this.duplicateCheckRequestId) {
                 this.applyDuplicateMatches(response.data);
+                this.duplicateCheckStatus = 'done';
               }
             })
             .catch(() => {
               if (requestId === this.duplicateCheckRequestId) {
                 this.applyDuplicateMatches({ transactions: [], documents: [] });
+                this.duplicateCheckStatus = 'failed';
               }
             });
         }, 500);
+      },
+
+      showDuplicateWarning() {
+        this.$refs.duplicateWarning.scrollIntoView({ block: 'center' });
+        this.$refs.duplicateWarning.focus({ preventScroll: true });
       },
 
       applyDuplicateMatches(matches) {
@@ -2130,6 +2194,11 @@
 </script>
 
 <style scoped>
+  /* Room for two lines, so a longer status text does not resize the card */
+  .duplicate-check-status {
+    min-height: 3em;
+  }
+
   @media (min-width: 576px) {
     .block-label {
       display: block;

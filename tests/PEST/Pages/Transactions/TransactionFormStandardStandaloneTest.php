@@ -551,3 +551,56 @@ it('does not select the highlighted item category when the dropdown closes by Ta
     $this->waitUntil($page, "!document.querySelector('#{$secondSelectId}').tomselect.isOpen");
     $this->assertTomSelectValues($page, $secondSelectId, []);
 })->group('critical');
+
+it('shows the state of the duplicate check, and leaves out the source of a clone', function () {
+    $status = fn (string $state) => "document.querySelector('[dusk=\"duplicate-check-status\"]')?.dataset.status === '{$state}'";
+
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard'])));
+    $this->waitUntil($page, $status('incomplete'));
+
+    // Hidden for schedules, which are not checked
+    $page->click('[dusk="checkbox-transaction-schedule"]');
+    $this->waitUntil($page, "!document.querySelector('[dusk=\"duplicate-check-status\"]')");
+    $page->click('[dusk="checkbox-transaction-schedule"]');
+    $this->waitUntil($page, $status('incomplete'));
+
+    // An amount the demo data does not contain (the amount is only taken over when the field loses focus)
+    $this->chooseTomSelectOption($page, 'account_from', 'Cash account EUR', 'Cash account EUR');
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->type('#transaction_amount_from', '98765.43')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, $status('done'));
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'No duplicates found')
+        ->assertMissing('[dusk="duplicate-warning"]');
+
+    // make() + save() instead of create(), to skip the afterCreating callback that adds random items
+    $transaction = Transaction::factory()
+        ->for($this->user)
+        ->for(
+            TransactionDetailStandard::factory()->create([
+                'account_from_id' => AccountEntity::where('user_id', $this->user->id)->where('name', 'Cash account EUR')->sole()->id,
+                'account_to_id' => AccountEntity::where('user_id', $this->user->id)->where('name', 'Auchan')->sole()->id,
+                'amount_from' => 98765.43,
+                'amount_to' => 98765.43,
+            ]),
+            'config'
+        )
+        ->make([
+            'transaction_type' => TransactionTypeEnum::WITHDRAWAL->value,
+            'config_type' => 'standard',
+            'date' => now()->toDateString(),
+            'schedule' => false,
+        ]);
+    $transaction->save();
+
+    // Re-entering the amount runs the check again
+    $page->clear('#transaction_amount_from')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, $status('incomplete'));
+    $page->type('#transaction_amount_from', '98765.43')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, "document.querySelector('[dusk=\"duplicate-warning\"]')");
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'Possible duplicate found');
+
+    $page = standardStandaloneReady(visit(route('transaction.open', ['action' => 'clone', 'transaction' => $transaction->id])));
+    $this->waitUntil($page, $status('done'));
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'No duplicates found')
+        ->assertMissing('[dusk="duplicate-warning"]');
+});
