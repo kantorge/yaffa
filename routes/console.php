@@ -77,8 +77,7 @@ if (config('yaffa.runs_scheduler')) {
         ->where('created_at', '<', now()->subDays(config('yaffa.idempotency_retention_days')))
         ->delete())->daily()->name('prune-idempotency-keys');
 
-    // Keep the Laravel Telescope entries clean, if enabled
-    if (config('telescope.enabled')) {
-        Schedule::command('telescope:prune --hours=168')->daily();
-    }
+    // Keep the Laravel Telescope entries clean. Runs even if Telescope is disabled,
+    // so that entries recorded earlier don't stay in the database forever.
+    Schedule::command('telescope:prune --hours=168')->daily();
 }

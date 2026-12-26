@@ -3,11 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
-use Laravel\Sentinel\Drivers\Driver;
-use Laravel\Sentinel\Sentinel;
 use Laravel\Telescope\EntryType;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
@@ -22,13 +18,6 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     {
         Telescope::night();
 
-        Sentinel::extend('telescope', fn ($app) => new class (fn () => $app) extends Driver {
-            public function authorize(Request $request): bool
-            {
-                return true;
-            }
-        });
-
         $this->hideSensitiveRequestDetails();
 
         Telescope::filter(function (IncomingEntry $entry) {
@@ -36,27 +25,15 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
                 return true;
             }
 
+            // The minimum level of the recorded logs is set on the LogWatcher
             return $entry->isReportableException() ||
+                $entry->type === EntryType::LOG ||
                 $entry->isFailedRequest() ||
                 $entry->type === EntryType::JOB || // Keep all jobs
                 $entry->type === EntryType::EVENT || // Keep all events
                 $entry->isSlowQuery() ||
                 $entry->isScheduledTask() ||
                 $entry->hasMonitoredTag();
-        });
-
-        Telescope::filterBatch(function (Collection $entries) {
-            if ($this->app->environment('local')) {
-                return $entries;
-            }
-
-            return $entries->filter(fn (IncomingEntry $entry) => $entry->isReportableException() ||
-                    $entry->isFailedRequest() ||
-                    $entry->type === EntryType::JOB || // Keep all jobs
-                    $entry->type === EntryType::EVENT || // Keep all events
-                    $entry->isSlowQuery() ||
-                    $entry->isScheduledTask() ||
-                    $entry->hasMonitoredTag());
         });
     }
 
@@ -69,12 +46,32 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             return;
         }
 
-        Telescope::hideRequestParameters(['_token']);
+        // Laravel already hides passwords and the authorization header
+        Telescope::hideRequestParameters([
+            '_token',
+            '_2fa_login',
+            '2fa_code',
+            'api_key',
+            'code',
+            'credentials',
+            'current_password',
+            'service_account_json',
+        ]);
 
         Telescope::hideRequestHeaders([
             'cookie',
+            'set-cookie',
             'x-csrf-token',
             'x-xsrf-token',
+        ]);
+
+        Telescope::hideResponseParameters([
+            'deep_link',
+            'otpauth_uri',
+            'qr_svg',
+            'recovery_codes',
+            'secret',
+            'token',
         ]);
     }
 
