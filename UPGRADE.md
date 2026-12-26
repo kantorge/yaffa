@@ -14,6 +14,16 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Development setup: Mailpit replaces MailHog
+
+This affects only those who use the Laravel Sail development setup. The `mailhog` service in the root `docker-compose.yml` is now `mailpit`, with the same default ports (SMTP: 1025, dashboard: 8025).
+
+- In your `.env`, change `MAIL_HOST=mailhog` to `MAIL_HOST=mailpit`. If you set `MAIL_URL`, it overrides `MAIL_HOST`, so change the host there too (for example `smtp://mailpit:1025`). If you set `FORWARD_MAILHOG_PORT` or `FORWARD_MAILHOG_DASHBOARD_PORT`, rename them to `FORWARD_MAILPIT_PORT` and `FORWARD_MAILPIT_DASHBOARD_PORT`.
+- Run `vendor/bin/sail up -d --remove-orphans`, so that the old container is removed and its ports are free.
+- Restart any running queue worker, then run `vendor/bin/sail artisan app:mail:preview` and check that the sample mails appear in the Mailpit dashboard. The command only runs with `APP_ENV=local`, `MAIL_MAILER=smtp` and `mailpit` as the mail host.
+
+If you enabled the optional MailHog service in your own copy of `docker/docker-compose.yml`, it keeps working. The template now suggests Mailpit instead.
+
 ### Telescope: logs are recorded, fewer watchers run outside local development
 
 If Telescope is enabled, it now records log messages of level `error` and above (change it with `TELESCOPE_LOG_LEVEL`). Outside of the `local` environment the batch, cache, client request, command, dump, gate, mail, model, notification, redis and view watchers are off by default, so monitoring a tag no longer shows these entry types. Set the matching `TELESCOPE_*_WATCHER=true` variable to turn one back on. Entries older than 7 days are now pruned even if Telescope is disabled, as long as the scheduler is running (with `RUNS_SCHEDULER=TRUE`).
@@ -48,6 +58,10 @@ A currency's ISO code must now be exactly three letters (A–Z, saved in upperca
 ### Dates in JSON keep the app timezone
 
 If `APP_TIMEZONE` is not `UTC`, dates in API responses and in the data passed to the pages now keep the app timezone and its UTC offset (`2024-01-01T00:00:00.000000+01:00`) instead of being converted to UTC (`2023-12-31T23:00:00.000000Z`). This fixes dates shown a day early in every timezone ahead of UTC, for example transaction dates and the months of the budget chart. The moment in time is unchanged, so ISO 8601 parsers get the same value. With `APP_TIMEZONE=UTC` (the default) the output is unchanged.
+
+### Docker users: smaller application image
+
+The YAFFA image is now about a third of its previous size. No action is needed, unless you run `mysqldump`, `git` or `composer` inside the `app` container: these are no longer included. To back up the database, run `mysqldump` in the `db` container instead.
 
 ### Docker users: database image moves from MySQL 8.0 to 8.4
 
