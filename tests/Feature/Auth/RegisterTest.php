@@ -215,11 +215,14 @@ class RegisterTest extends TestCase
             ...$overrides,
         ];
 
+        // The table is not empty when the browser suite, which seeds it, runs in the same process
+        $userCount = User::count();
+
         $response = $this
             ->from($this->registerGetRoute())
             ->post($this->registerPostRoute(), $payload);
 
-        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('users', $userCount);
         $response->assertRedirect($this->registerGetRoute());
         $response->assertSessionHasErrors($errorField);
         // The other fields are refilled, the password never is
