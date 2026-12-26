@@ -175,6 +175,31 @@ class CashPlanService
                         }
                     }
                 }
+                // How far each month is below the buffer (< 0) or what is free in it (> 0). Money is only free
+                // if no later month needs it, so the excess is that of the lowest balance from this month on.
+                $lowFromHere = null;
+                $levels = [];
+                foreach (array_reverse($endBalances, true) as $month => $end) {
+                    $lowFromHere = $lowFromHere === null ? $end : BigDecimal::min($lowFromHere, $end);
+                    $levels[$month] = (match (true) {
+                        $end->isLessThan($buffer) => $end->minus($buffer),
+                        !$creditLine && $lowFromHere->isGreaterThan($max) => $lowFromHere->minus($max),
+                        default => BigDecimal::zero(),
+                    })->toScale(2, RoundingMode::HalfUp);
+                }
+                // Only what each month adds to the months before it, so the amounts can be summed: a top-up
+                // or an investment also moves every later month. The excess never falls, and is 0 while a
+                // gap is still ahead, so all top-ups come before the first investment.
+                $toppedUp = BigDecimal::zero();
+                $invested = BigDecimal::zero();
+                $gapOrInvest = [];
+                foreach (array_reverse($levels, true) as $month => $level) {
+                    $gapOrInvest[$month] = $this->round($level->isNegative()
+                        ? BigDecimal::min(BigDecimal::zero(), $level->minus($toppedUp))
+                        : $level->minus($invested));
+                    $toppedUp = BigDecimal::min($toppedUp, $level);
+                    $invested = BigDecimal::max($invested, $level);
+                }
                 $provisional = $band['min'] === null;
                 $verdict = [
                     'type' => match (true) {
@@ -190,6 +215,7 @@ class CashPlanService
                     'below_zero_month' => $belowZero,
                     'buffer' => $this->round($buffer),
                     'provisional' => $provisional,
+                    'gap_or_invest' => $gapOrInvest,
                 ];
 
                 if ($isGap) {

@@ -45,7 +45,7 @@ Amounts are JSON numbers rounded to 2 decimals (hand-built payload, like the bud
                               "net_operating", "net", "balance_end", "net_base", "allocated_base" }],
                  "history": [ /* the 12 months before, same fields as months */ ],
                  "band": { "min", "max", "proposed_min", "proposed_max", "proposal_reason" } | null /* null: not reviewed */,
-                 "verdict": { "type": "gap" | "within_band" | "safe_to_invest" | "within_limit" /* credit line */, "amount", "month", "first_month" /* gap only: first month below the buffer */, "first_amount", "below_zero_month", "buffer", "provisional" } | null }],
+                 "verdict": { "type": "gap" | "within_band" | "safe_to_invest" | "within_limit" /* credit line */, "amount", "month", "first_month" /* gap only: first month below the buffer */, "first_amount", "below_zero_month", "buffer", "provisional", "gap_or_invest": { "<month>": amount } /* one per forecast month, only what it adds: < 0 top up, > 0 can be invested */ } | null }],
   "not_assigned": { "months": [{ "month", "amount" }] },
   "allocation": [{ "category_id", "category_name", "account_id" /* null = not assigned */, "share" }],
   "total": { "months": [{ "month", "net", "balance_end" }], "safe_to_invest", "gap" }
