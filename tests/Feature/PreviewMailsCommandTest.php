@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Mail;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    // A normal MailHog configuration, but the SMTP transport collects the mails in memory
-    config(['mail.default' => 'smtp', 'mail.mailers.smtp' => ['transport' => 'smtp', 'url' => null, 'host' => 'mailhog', 'port' => 1025]]);
+    // A normal Mailpit configuration, but the SMTP transport collects the mails in memory
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp' => ['transport' => 'smtp', 'url' => null, 'host' => 'mailpit', 'port' => 1025]]);
     $transport = $this->transport = new ArrayTransport();
     Mail::extend('smtp', fn () => $transport);
     Mail::purge('smtp');
@@ -34,7 +34,7 @@ it('sends every mail in the requested language and keeps no sample data', functi
     }
 });
 
-it('refuses to run outside a local MailHog setup', function (Closure $change) {
+it('refuses to run outside a local Mailpit setup', function (Closure $change) {
     $change($this->app);
 
     $this->artisan('app:mail:preview')->assertFailed();
@@ -44,11 +44,11 @@ it('refuses to run outside a local MailHog setup', function (Closure $change) {
     'production' => [fn ($app) => $app->detectEnvironment(fn () => 'production')],
     'another mail server' => [fn () => config(['mail.mailers.smtp.host' => 'smtp.example.com'])],
     'a mail URL to another server' => [fn () => config(['mail.mailers.smtp.url' => 'smtp://user:pass@smtp.example.com:587'])],
-    'a mail URL with another transport' => [fn () => config(['mail.mailers.smtp.url' => 'sendmail://mailhog'])],
+    'a mail URL with another transport' => [fn () => config(['mail.mailers.smtp.url' => 'sendmail://mailpit'])],
 ]);
 
-it('accepts a mail URL that points to MailHog', function () {
-    config(['mail.mailers.smtp.url' => 'smtp://mailhog:1025']);
+it('accepts a mail URL that points to Mailpit', function () {
+    config(['mail.mailers.smtp.url' => 'smtp://mailpit:1025']);
 
     $this->artisan('app:mail:preview')->assertSuccessful();
 });
