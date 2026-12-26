@@ -18,8 +18,9 @@ Most 4.x upgrades do not require any special manual steps beyond the usual appli
 
 This affects only those who use the Laravel Sail development setup. The `mailhog` service in the root `docker-compose.yml` is now `mailpit`, with the same default ports (SMTP: 1025, dashboard: 8025).
 
-- In your `.env`, change `MAIL_HOST=mailhog` to `MAIL_HOST=mailpit`. If you set `FORWARD_MAILHOG_PORT` or `FORWARD_MAILHOG_DASHBOARD_PORT`, rename them to `FORWARD_MAILPIT_PORT` and `FORWARD_MAILPIT_DASHBOARD_PORT`.
+- In your `.env`, change `MAIL_HOST=mailhog` to `MAIL_HOST=mailpit`. If you set `MAIL_URL`, it overrides `MAIL_HOST`, so change the host there too (for example `smtp://mailpit:1025`). If you set `FORWARD_MAILHOG_PORT` or `FORWARD_MAILHOG_DASHBOARD_PORT`, rename them to `FORWARD_MAILPIT_PORT` and `FORWARD_MAILPIT_DASHBOARD_PORT`.
 - Run `vendor/bin/sail up -d --remove-orphans`, so that the old container is removed and its ports are free.
+- Restart any running queue worker, then run `vendor/bin/sail artisan app:mail:preview` and check that the sample mails appear in the Mailpit dashboard. The command refuses to run if the mail host is still not `mailpit`.
 
 If you enabled the optional MailHog service in your own copy of `docker/docker-compose.yml`, it keeps working. The template now suggests Mailpit instead.
 
