@@ -342,6 +342,14 @@ a {
         > .nav-group-items {
             margin-top: 0;
             background-color: var(--yaffa-nav-recessed-bg);
+            // The list stays visible to the left of and below the active tab, which would otherwise hide
+            // where the group ends when it is the last item
+            padding-inline-start: 0.5rem;
+
+            // A margin, not padding on the list: CoreUI animates the height of the list down to 0
+            > :last-child {
+                margin-bottom: 0.5rem;
+            }
         }
     }
 }
