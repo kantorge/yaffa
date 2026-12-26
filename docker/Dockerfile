@@ -52,8 +52,11 @@ COPY --from=build /etc/apache2 /etc/apache2
 COPY --from=build /usr/lib/apache2/modules/libphp.so /usr/lib/apache2/modules/libphp.so
 COPY --from=build /usr/local /usr/local
 
-RUN ! find /usr/local/bin/php /usr/local/lib/php/extensions /usr/lib/apache2/modules/libphp.so \
-    -type f \( -name '*.so' -o -name php \) -exec ldd {} + | grep 'not found'
+# Assigning the output first makes a missing path or a failing ldd fail the build too, which a
+# plain pipe into grep would hide.
+RUN libs="$(find /usr/local/bin/php /usr/local/lib/php/extensions /usr/lib/apache2/modules/libphp.so \
+    -type f \( -name '*.so' -o -name php \) -exec ldd {} +)" \
+    && ! echo "$libs" | grep 'not found'
 
 # Stream Apache logs to container stdout/stderr for centralized collection.
 COPY ./docker/apache-logging.conf /etc/apache2/conf-available/docker-logging.conf
