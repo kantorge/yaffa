@@ -366,7 +366,7 @@ let dtSchedule = $(selectorScheduleTable).DataTable({
     }
 
     // Mute category cell with 'not set' value
-    if (data.categories.length === 0) {
+    if (data.config_type === 'standard' && data.categories.length === 0) {
       $('td', row).eq(2).addClass('not-set');
     }
   },

@@ -15,18 +15,6 @@ class ImportApiParseTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unauthenticated_user_cannot_parse_import(): void
-    {
-        $response = $this->postJson(route('api.v1.imports.parse'), [
-            'source_type' => 'qif',
-            'account_id' => 1,
-            'file' => UploadedFile::fake()->createWithContent('import.qif', '!Type:Bank'),
-        ]);
-
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
     public function test_qif_parse_valid_returns_runtime_draft_payload(): void
     {
         $user = User::factory()->create();

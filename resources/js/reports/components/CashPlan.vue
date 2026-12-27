@@ -185,8 +185,36 @@
       </div>
 
       <div class="card mb-3">
-        <div class="card-header">
-          <div class="card-title">{{ __('Accounts') }}</div>
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+          <div class="card-title me-auto">{{ __('Accounts') }}</div>
+          <div
+            v-if="plan.accounts.length"
+            class="d-flex flex-wrap gap-1"
+            role="group"
+            :aria-label="__('Filter by verdict')"
+            data-testid="verdict-filter"
+          >
+            <template v-for="option in verdictOptions" :key="option.key">
+              <input
+                :id="`cashPlanVerdict-${option.key}`"
+                type="checkbox"
+                class="btn-check"
+                autocomplete="off"
+                :checked="verdictFilter.includes(option.key)"
+                :disabled="!option.count && !verdictFilter.includes(option.key)"
+                @change="onVerdictToggle(option.key, $event)"
+              />
+              <label
+                class="btn btn-sm btn-outline-secondary"
+                :for="`cashPlanVerdict-${option.key}`"
+              >
+                {{ option.label }}
+                <span class="badge ms-1" :class="option.class">{{
+                  option.count
+                }}</span>
+              </label>
+            </template>
+          </div>
         </div>
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0">
@@ -210,7 +238,12 @@
               </tr>
             </thead>
             <tbody>
-              <template v-for="account in plan.accounts" :key="account.id">
+              <tr v-if="plan.accounts.length && !visibleAccounts.length">
+                <td colspan="5" class="text-center text-muted py-3">
+                  {{ __('No accounts found') }}
+                </td>
+              </tr>
+              <template v-for="account in visibleAccounts" :key="account.id">
                 <tr>
                   <td class="text-center">
                     <button
@@ -341,100 +374,18 @@
                     </div>
                   </td>
                   <td>
-                    <span
-                      v-if="!account.plan.included"
-                      class="badge text-bg-light border"
-                      :title="
-                        __(
-                          'Not reviewed: this account has no band and no verdict, and is left out of the totals. It still counts in the forecast and in the split of budgets without an account.',
-                        )
-                      "
-                    >
-                      {{ __('Not reviewed') }}
-                    </span>
-                    <template v-else-if="account.verdict">
-                      <div class="d-flex flex-wrap gap-1 mb-1">
-                        <span
-                          v-if="
-                            account.verdict.type === 'gap' &&
-                            account.plan.credit_line
-                          "
-                          class="badge text-bg-danger"
-                          :title="
-                            __(
-                              'The balance is expected to go below the credit limit.',
-                            )
-                          "
-                        >
-                          {{ __('Over limit') }}
-                        </span>
-                        <span
-                          v-else-if="account.verdict.type === 'gap'"
-                          class="badge"
-                          :class="
-                            account.verdict.below_zero_month
-                              ? 'text-bg-danger'
-                              : 'text-bg-warning'
-                          "
-                          :title="
-                            account.verdict.below_zero_month
-                              ? __('The balance is expected to go below zero.')
-                              : __(
-                                  'The balance stays above zero but is expected to fall below the buffer.',
-                                )
-                          "
-                        >
-                          {{
-                            account.verdict.below_zero_month
-                              ? __('Gap')
-                              : __('Below buffer')
-                          }}
-                        </span>
-                        <span
-                          v-else-if="account.verdict.type === 'within_limit'"
-                          class="badge text-bg-light border"
-                          :title="
-                            __(
-                              'The balance is expected to stay within the credit limit.',
-                            )
-                          "
-                        >
-                          {{ __('Within limit') }}
-                        </span>
-                        <span
-                          v-else-if="account.verdict.type === 'within_band'"
-                          class="badge text-bg-light border"
-                          :title="
-                            __(
-                              'The lowest forecast balance is within the band: no top-up needed, nothing to invest.',
-                            )
-                          "
-                        >
-                          {{ __('Within band') }}
-                        </span>
-                        <span
-                          v-else
-                          class="badge text-bg-success"
-                          :title="
-                            __(
-                              'The forecast stays above the band. The amount is what can leave the account without falling below the maximum.',
-                            )
-                          "
-                        >
-                          {{ __('Safe to invest') }}
-                        </span>
-                        <span
-                          v-if="account.verdict.provisional"
-                          class="badge text-bg-secondary"
-                          :title="
-                            __(
-                              'Provisional: nothing is saved yet, so the verdict uses the proposal.',
-                            )
-                          "
-                        >
-                          {{ __('Provisional') }}
-                        </span>
-                      </div>
+                    <div class="d-flex flex-wrap gap-1 mb-1">
+                      <span
+                        v-for="badge in verdictBadges(account)"
+                        :key="badge.key"
+                        class="badge"
+                        :class="badge.class"
+                        :title="badge.title"
+                      >
+                        {{ badge.label }}
+                      </span>
+                    </div>
+                    <template v-if="account.verdict">
                       <!-- Within the limit, the usage bar already says it all -->
                       <div
                         v-if="account.verdict.type !== 'within_limit'"
@@ -585,21 +536,32 @@
                             <th class="text-end">{{ __('Investment') }}</th>
                             <th class="text-end">
                               {{ __('Allocated') }}
-                              <i
-                                class="fa-solid fa-circle-info"
-                                :title="allocatedNote"
-                              ></i>
+                              <info-popover
+                                :subject="__('Allocated')"
+                                :content="allocatedNote"
+                              ></info-popover>
                             </th>
                             <th class="text-end">{{ __('Transfers') }}</th>
                             <th class="text-end">{{ __('Net') }}</th>
                             <th class="text-end">
                               {{ __('Recorded') }}
-                              <i
-                                class="fa-solid fa-circle-info"
-                                :title="recordedNote"
-                              ></i>
+                              <info-popover
+                                :subject="__('Recorded')"
+                                :content="recordedNote"
+                              ></info-popover>
                             </th>
                             <th class="text-end">{{ __('Balance') }}</th>
+                            <th class="text-end">
+                              {{ __('Top up / Invest') }}
+                              <info-popover
+                                :subject="__('Top up / Invest')"
+                                :content="
+                                  account.plan.credit_line
+                                    ? overLimitNote
+                                    : gapInvestNote
+                                "
+                              ></info-popover>
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -635,6 +597,21 @@
                               :class="{ 'text-danger': m.balance_end < 0 }"
                             >
                               {{ money(m.balance_end, account.currency) }}
+                            </td>
+                            <!-- Missing for past months and without a verdict, 0 when the month adds nothing -->
+                            <td
+                              class="text-end"
+                              :class="{
+                                'text-danger': m.gap_or_invest < 0,
+                                'text-success': m.gap_or_invest > 0,
+                              }"
+                              data-testid="gap-invest"
+                            >
+                              {{
+                                m.gap_or_invest
+                                  ? money(m.gap_or_invest, account.currency)
+                                  : '–'
+                              }}
                             </td>
                           </tr>
                         </tbody>
@@ -748,6 +725,7 @@
   import { showSuccessToast } from '@/shared/lib/toast';
   import { loadPrefs, savePrefs } from '@/reports/budgetSuggestions';
   import AccountForm from '@/account/components/AccountForm.vue';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import { pollUntilReady } from '@/shared/lib/busyPoll';
   import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
@@ -757,11 +735,18 @@
   } from '@/shared/lib/ui/amchartsColorTheme';
 
   // The chart lives outside Vue's reactivity
+  import {
+    VERDICT_LABELS,
+    matchesVerdictFilter,
+    toggleVerdictFilter,
+    verdictLabels,
+  } from '@/reports/verdictLabels';
+
   let chart = null;
   let am = null;
 
   export default {
-    components: { AccountForm },
+    components: { AccountForm, InfoPopover },
 
     data() {
       return {
@@ -771,6 +756,7 @@
         error: null,
         plan: null,
         expanded: {},
+        verdictFilter: ['reviewed'],
         drafts: {},
         saving: false,
         bandError: null,
@@ -796,6 +782,12 @@
         creditLineNote: __(
           'Proposed credit limit: the deepest debt in most months.',
         ),
+        gapInvestNote: __(
+          'Negative: the top-up needed in that month to stay at or above the buffer. Positive: the amount that becomes free to invest in that month, without a later month needing it. Each month shows only what is new, assuming you already followed the months before it.',
+        ),
+        overLimitNote: __(
+          'The top-up needed in that month to stay within the credit limit. Each month shows only what is new, assuming you already followed the months before it.',
+        ),
         allocatedNote: __(
           'Not in the cash flow report for this account: it is a share of budgets without an account.',
         ),
@@ -803,6 +795,90 @@
     },
 
     computed: {
+      // How each verdict label looks, on the badges and in the filter
+      verdictStyles() {
+        const neutral = 'text-bg-light border';
+        return {
+          gap: {
+            label: __('Gap'),
+            class: 'text-bg-danger',
+            title: __('The balance is expected to go below zero.'),
+          },
+          over_limit: {
+            label: __('Over limit'),
+            class: 'text-bg-danger',
+            title: __('The balance is expected to go below the credit limit.'),
+          },
+          below_buffer: {
+            label: __('Below buffer'),
+            class: 'text-bg-warning',
+            title: __(
+              'The balance stays above zero but is expected to fall below the buffer.',
+            ),
+          },
+          within_band: {
+            label: __('Within band'),
+            class: neutral,
+            title: __(
+              'The lowest forecast balance is within the band: no top-up needed, nothing to invest.',
+            ),
+          },
+          within_limit: {
+            label: __('Within limit'),
+            class: neutral,
+            title: __(
+              'The balance is expected to stay within the credit limit.',
+            ),
+          },
+          safe_to_invest: {
+            label: __('Safe to invest'),
+            class: 'text-bg-success',
+            title: __(
+              'The forecast stays above the band. The amount is what can leave the account without falling below the maximum.',
+            ),
+          },
+          provisional: {
+            label: __('Provisional'),
+            class: 'text-bg-secondary',
+            title: __(
+              'Provisional: nothing is saved yet, so the verdict uses the proposal.',
+            ),
+          },
+          not_reviewed: {
+            label: __('Not reviewed'),
+            class: neutral,
+            title: __(
+              'Not reviewed: this account has no band and no verdict, and is left out of the totals. It still counts in the forecast and in the split of budgets without an account.',
+            ),
+          },
+        };
+      },
+
+      verdictOptions() {
+        const count = (key) =>
+          this.plan.accounts.filter((a) => matchesVerdictFilter(a, [key]))
+            .length;
+        return [
+          {
+            key: 'reviewed',
+            label: __('All reviewed'),
+            class: 'text-bg-light border',
+            count: count('reviewed'),
+          },
+          ...VERDICT_LABELS.map((key) => ({
+            key,
+            ...this.verdictStyles[key],
+            count: count(key),
+          })),
+        ];
+      },
+
+      visibleAccounts() {
+        return this.plan.accounts.filter((a) =>
+          matchesVerdictFilter(a, this.verdictFilter),
+        );
+      },
+
       rangeBars() {
         return Object.fromEntries(
           this.plan.accounts
@@ -960,6 +1036,19 @@
         );
       },
 
+      onVerdictToggle(key, event) {
+        this.verdictFilter = toggleVerdictFilter(this.verdictFilter, key);
+        // The default can't be switched off on its own; put the checkbox back
+        event.target.checked = this.verdictFilter.includes(key);
+      },
+
+      verdictBadges(account) {
+        return verdictLabels(account).map((key) => ({
+          key,
+          ...this.verdictStyles[key],
+        }));
+      },
+
       onBiasChange() {
         savePrefs({ ...loadPrefs(), bias: this.bias });
         this.load();
@@ -974,7 +1063,11 @@
       monthRows(account) {
         return [
           ...account.history.map((m) => ({ ...m, past: true })),
-          ...account.months.map((m, i) => ({ ...m, current: i === 0 })),
+          ...account.months.map((m, i) => ({
+            ...m,
+            current: i === 0,
+            gap_or_invest: account.verdict?.gap_or_invest?.[m.month],
+          })),
         ];
       },
 

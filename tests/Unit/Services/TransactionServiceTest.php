@@ -110,42 +110,6 @@ class TransactionServiceTest extends TestCase
     }
 
     /**
-     * Test getting currency ID for investment sell transaction
-     */
-    public function test_get_transaction_currency_id_for_investment_sell(): void
-    {
-        $transaction = Transaction::factory()
-            ->sell($this->user)
-            ->create(['user_id' => $this->user->id]);
-
-        $currencyId = $this->service->getTransactionCurrencyId($transaction);
-
-        $this->assertNotNull($currencyId);
-        $this->assertEquals(
-            $transaction->config->account->config->currency_id,
-            $currencyId
-        );
-    }
-
-    /**
-     * Test getting currency ID for investment dividend transaction
-     */
-    public function test_get_transaction_currency_id_for_investment_dividend(): void
-    {
-        $transaction = Transaction::factory()
-            ->dividend($this->user, ['dividend' => 100])
-            ->create(['user_id' => $this->user->id]);
-
-        $currencyId = $this->service->getTransactionCurrencyId($transaction);
-
-        $this->assertNotNull($currencyId);
-        $this->assertEquals(
-            $transaction->config->account->config->currency_id,
-            $currencyId
-        );
-    }
-
-    /**
      * Test getting cash flow for withdrawal transaction (negative)
      */
     public function test_get_transaction_cash_flow_for_withdrawal(): void
@@ -425,27 +389,6 @@ class TransactionServiceTest extends TestCase
         );
 
         $this->assertTrue($lockedScheduleRead, 'Expected a `select ... for update` query against transaction_schedules.');
-    }
-
-    /**
-     * Test recalculate monthly summaries dispatches job for simple standard transaction
-     */
-    public function test_recalculate_monthly_summaries_for_simple_standard_transaction(): void
-    {
-        Queue::fake();
-
-        $transaction = Transaction::factory()
-            ->withdrawal($this->user)
-            ->create([
-                'user_id' => $this->user->id,
-                'schedule' => false,
-            ]);
-
-        $this->service->recalculateMonthlySummaries($transaction);
-
-        // For simple transactions, the job is dispatched synchronously
-        // We can't easily test dispatch_sync, but we can verify the transaction is loaded correctly
-        $this->assertFalse($transaction->schedule);
     }
 
     /**

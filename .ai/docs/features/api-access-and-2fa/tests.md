@@ -10,8 +10,8 @@
 | Token creation — no `expires_at` given | `variables.md`, SPECIFICATION.md §Token Lifecycle | Clamped to the end of the day `now()+api_token_max_lifetime_days` falls on | `ApiTokenServiceTest.php:40-55` | unit | existing |
 | Token creation — `expires_at` beyond max, service layer | SPECIFICATION.md §Token Lifecycle | Clamped, not rejected, at the service layer (Form Request already blocks this at the HTTP layer — this pins the service's own defense-in-depth clamp) | `ApiTokenServiceTest.php:26-38` | unit | existing |
 | Token creation — empty abilities, service layer | `permissions.md` §Ability Scope Model | `InvalidArgumentException` | `ApiTokenServiceTest.php:16-24` | unit | existing |
-| Token revocation — owner | `flows.md` §2 | Row deleted, 204 | `ApiTokenApiControllerTest.php:99-108`, `ApiTokenServiceTest.php:73-82` | integration + unit | existing |
-| Token revocation — non-owner | `flows.md` §2, `permissions.md` | 404 (not 403), row untouched | `ApiTokenApiControllerTest.php:110-120`, `ApiTokenServiceTest.php:84-94` | integration + unit | existing |
+| Token revocation — owner | `flows.md` §2 | Row deleted, 204 | `ApiTokenApiControllerTest.php:99-108` | integration | existing |
+| Token revocation — non-owner | `flows.md` §2, `permissions.md` | 404 (not 403), row untouched | `ApiTokenApiControllerTest.php:110-120` | integration | existing |
 | Token listing — user isolation | `permissions.md` §Scope Derivation | Only the caller's own tokens returned | `ApiTokenServiceTest.php:57-71` | unit | existing |
 | Token listing — plaintext never re-shown | `flows.md` §1 step 6 | `token` field absent from list response | `ApiTokenApiControllerTest.php:40` | integration | existing |
 | **Bearer token cannot manage tokens** | `architecture.md` Trust Boundaries, `permissions.md` §Auth-Mode Matrix | A full-abilities (`['*']`) bearer token gets 403 on `GET /tokens` | `ApiTokenApiControllerTest.php:122-130` | integration | existing |
@@ -19,7 +19,7 @@
 | 2FA status default | `flows.md` §3 | `enabled: false` for a fresh user | `TwoFactorEnrollmentTest.php:15-24` | integration | existing |
 | 2FA enroll → confirm → enabled + one-time codes | `flows.md` §3 | Full happy path, codes present in response | `TwoFactorEnrollmentTest.php:26-50` | integration | existing |
 | 2FA confirm with wrong code (first-time enrollment) | `flows.md` §3 step 4 | 422, `enabled` stays `false` | `TwoFactorEnrollmentTest.php:52-66` | integration | existing |
-| 2FA status unauthenticated | `flows.md` §3 | Denied | `TwoFactorEnrollmentTest.php:68-73` | integration | existing |
+| 2FA status unauthenticated | `flows.md` §3 | Denied | `tests/Feature/API/V1/ApiRouteAuthTest.php` (every `api/v1` route) | integration | existing |
 | 2FA disable — wrong password | `flows.md` §4 | 422, 2FA stays enabled | `TwoFactorDisableTest.php:22-34` | integration | existing |
 | 2FA disable — correct password | `flows.md` §4 | 200, 2FA disabled | `TwoFactorDisableTest.php:36-49` | integration | existing |
 | Recovery-code regeneration — wrong password | `flows.md` §4 | 422 | `TwoFactorDisableTest.php:51-62` | integration | existing |

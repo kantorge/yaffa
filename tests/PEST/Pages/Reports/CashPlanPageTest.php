@@ -75,7 +75,11 @@ it('edits an account in place, and hides the band of an account that is not revi
     $page->uncheck('#accountFormModal-cash_plan_included')
         ->click('#accountFormModal button[type=submit]');
 
-    $this->waitUntil($page, planRow() . ".querySelector('.cp-range') === null", 20000);
+    // Hidden by default once it is not reviewed, until the filter asks for it
+    $this->waitUntil($page, PLAN_READY . ' && ' . planRow() . ' === undefined', 20000);
+    $page->script("() => document.querySelector('#cashPlanVerdict-not_reviewed').click()");
+    $this->waitUntil($page, planRow() . ' !== undefined');
+    $page->assertScript(planRow() . ".querySelector('.cp-range') === null", true);
     $page->assertScript(planRow() . ".children[2].textContent.trim()", 'Not reviewed')
         ->assertScript(planRow() . ".children[2].querySelector('span').classList.contains('text-muted')", true)
         ->assertScript('window.__noReload', true)
@@ -131,8 +135,40 @@ it('shows a credit line as used credit, not as a band', function (int $limit, st
         ->assertScript(planRow() . ".querySelector('.cp-range') === null", true)
         ->assertScript(planRow() . ".children[2].textContent.includes('Peak debt')", true)
         ->assertScript(planRow() . ".children[3].textContent.includes('{$badge}')", true)
-        ->assertNoJavaScriptErrors();
+        ->script('() => ' . planRow() . ".querySelector('button').click()");
+
+    // The months: only the part over the limit, in the last column
+    $cell = "document.querySelector('.border-top [data-testid=gap-invest]')";
+    $this->waitUntil($page, "{$cell} !== null");
+    $page->assertScript("{$cell}.classList.contains('text-danger')", $badge === 'Over limit')
+        ->assertScript("{$cell}.textContent.trim() === '–'", $badge === 'Within limit')
+        ->assertScript("{$cell} === {$cell}.parentElement.lastElementChild", true)
+        // Its explanation is a real button, so the keyboard reaches it
+        ->script("() => { const help = {$cell}.closest('table').querySelector('th:last-child button'); help.focus(); help.click(); }");
+    $this->waitUntil($page, "document.querySelector('.popover')?.textContent.includes('credit limit')");
+    $page->assertNoJavaScriptErrors();
 })->with([
     'within the limit' => [2000, '90%', 'bg-primary', 'Within limit'],
     'over the limit' => [1000, '100%', 'bg-danger', 'Over limit'],
 ])->group('extended');
+
+it('filters the accounts by verdict label', function () {
+    // Without history or a band: safe to invest or within band, but always provisional
+    $page = visit(route('reports.cash-plan'));
+    $this->waitUntil($page, PLAN_READY);
+    $page->assertScript("document.querySelector('#cashPlanVerdict-reviewed').checked", true)
+        ->assertScript("document.querySelector('#cashPlanVerdict-not_reviewed').checked", false)
+        ->script("() => document.querySelector('#cashPlanVerdict-provisional').click()");
+
+    $rows = "[...document.querySelectorAll('#cashPlanApp .table-responsive tbody tr')].filter((row) => row.querySelector('button[aria-label=\"Edit account\"]'))";
+    $this->waitUntil($page, "!document.querySelector('#cashPlanVerdict-reviewed').checked");
+    $page->assertScript(planRow() . ' !== undefined', true)
+        ->assertScript("{$rows}.every((row) => row.children[3].textContent.includes('Provisional'))", true)
+        ->script("() => document.querySelector('#cashPlanVerdict-provisional').click()");
+
+    // Nothing selected falls back to the default
+    $this->waitUntil($page, "document.querySelector('#cashPlanVerdict-reviewed').checked");
+    $page->script("() => document.querySelector('#cashPlanVerdict-reviewed').click()");
+    $page->assertScript("document.querySelector('#cashPlanVerdict-reviewed').checked", true)
+        ->assertNoJavaScriptErrors();
+})->group('extended');

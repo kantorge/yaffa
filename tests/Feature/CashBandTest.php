@@ -130,6 +130,43 @@ it('checks the verdict against a stored band', function () {
         ->and($plan['verdict']['amount'])->toBeGreaterThanOrEqual(1.0);
 });
 
+it('gives each forecast month only what it adds to the top-ups or investments of the months before it', function () {
+    [$user, $account] = bandFixture(12);
+    // The balance is 2200 at the start of March; then 1200 out in April and 500 in in May
+    $payee = AccountEntity::factory()->asPayee($user)->create();
+    foreach ([[$account->id, $payee->id, 1200, '2026-04-10'], [$payee->id, $account->id, 500, '2026-05-10']] as [$from, $to, $amount, $date]) {
+        $transaction = Transaction::factory()->for($user)->withdrawal($user)->create(['date' => $date, 'schedule' => false]);
+        $transaction->config->update(['account_from_id' => $from, 'account_to_id' => $to, 'amount_from' => $amount, 'amount_to' => $amount]);
+    }
+    (new CalculateAccountMonthlySummary($user, 'account_balance-fact', $account))->handle(app(InvestmentService::class), app(BudgetService::class));
+
+    $run = function (int $min, int $max) use ($account) {
+        $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => $min, 'max' => $max, ...bandContext($account)])->assertOk();
+
+        return $this->getJson(route('api.v1.reports.cash-plan'))->assertOk()->json('accounts.0');
+    };
+
+    // Month-end balances: 2200, 1000, 1500. March can't invest what April needs
+    $plan = $run(100, 800);
+    expect(array_column(array_slice($plan['months'], 0, 3), 'balance_end'))->toEqual([2200, 1000, 1500])
+        ->and(array_slice(array_values($plan['verdict']['gap_or_invest']), 0, 3))->toEqual([200, 0, 500])
+        // Nothing is offered twice: the rest of the horizon adds nothing
+        ->and(array_sum($plan['verdict']['gap_or_invest']))->toEqual(700)
+        ->and($plan['verdict'])->toMatchArray(['type' => 'safe_to_invest', 'amount' => 200]);
+
+    // Below the buffer in April only, above the maximum again from May
+    $plan = $run(1100, 1400);
+    expect(array_slice(array_values($plan['verdict']['gap_or_invest']), 0, 3))->toEqual([0, -100, 100])
+        ->and(array_keys($plan['verdict']['gap_or_invest']))->toBe(array_column($plan['months'], 'month'))
+        ->and($plan['verdict'])->toMatchArray(['type' => 'gap', 'amount' => 100]);
+
+    // Below the buffer all along: April needs only the part March's top-up doesn't cover, May nothing
+    $plan = $run(2300, 3000);
+    expect(array_slice(array_values($plan['verdict']['gap_or_invest']), 0, 3))->toEqual([-100, -1200, 0])
+        ->and($plan['verdict'])->toMatchArray(['type' => 'gap', 'first_amount' => 100, 'amount' => 1300])
+        ->and(array_sum($plan['verdict']['gap_or_invest']))->toEqual(-1300);
+});
+
 it('proposes a more conservative band, optionally rounded up, and rejects an unknown estimate', function () {
     bandFixture(12);
 
@@ -355,7 +392,8 @@ it('gives a credit line a within-limit or over-limit verdict, and counts only a 
     $result = $plan();
     expect($result['accounts'][0]['verdict'])->toMatchArray([
         'type' => 'gap', 'amount' => 300.0, 'buffer' => -1200.0, 'first_month' => '2026-03-01', 'provisional' => false,
-    ])->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 300]);
+    ])->and($result['accounts'][0]['verdict']['gap_or_invest']['2026-03-01'])->toEqual(-300)
+        ->and($result['total'])->toMatchArray(['safe_to_invest' => 0, 'gap' => 300]);
 
     // Against the proposed limit (1000) it is 500 over, but a proposal counts nothing
     $this->patchJson(route('api.v1.accounts.cash-band', $account), ['min' => null, 'max' => null, ...bandContext($account)])->assertOk();

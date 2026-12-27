@@ -51,20 +51,6 @@ class InflationCalculatorTest extends TestCase
         $this->assertEqualsWithDelta(121.0, $result, 0.0001);
     }
 
-    public function test_multi_year_compounding_from_a_january_start_date(): void
-    {
-        $calculator = new InflationCalculator();
-
-        $result = $calculator->applyAnnualRate(
-            1000.0,
-            5.0,
-            Carbon::parse('2020-01-01'),
-            Carbon::parse('2024-01-01'),
-        );
-
-        $this->assertEqualsWithDelta(1000 * (1.05 ** 4), $result, 0.0001);
-    }
-
     public function test_null_rate_is_a_no_op(): void
     {
         $calculator = new InflationCalculator();

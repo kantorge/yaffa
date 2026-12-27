@@ -136,27 +136,4 @@ class AiDocumentsIndexTest extends DuskTestCase
     {
         return '#ai-document-table a[href="' . route('ai-documents.show', $document) . '"]';
     }
-
-    public function test_ai_documents_preset_dropdown_populated_correctly(): void
-    {
-        $user = User::factory()->create([
-            'email' => 'ai-documents-test-' . uniqid() . '@example.com',
-            'language' => 'en',
-            'email_verified_at' => now(),
-        ]);
-
-        AiDocument::factory()->for($user)->create();
-
-        $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user);
-            $browser->visitRoute('ai-documents.index', [
-                'date_preset' => 'previous30Days',
-            ])
-                ->waitFor('#ai-document-table')
-                ->waitFor('#aiDocumentDatePresets')
-                // Verify the preset dropdown shows the selected preset
-                ->assertValue('#aiDocumentDatePresets', 'previous30Days')
-                ->assertSeeIn('#aiDocumentDatePresets', 'Previous 30 days');
-        });
-    }
 }

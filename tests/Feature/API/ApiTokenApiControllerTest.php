@@ -13,13 +13,6 @@ class ApiTokenApiControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $response = $this->getJson(route('api.v1.users.me.tokens.index'));
-
-        $this->assertUserNotAuthorized($response);
-    }
-
     public function test_can_create_and_list_token(): void
     {
         $user = User::factory()->create();

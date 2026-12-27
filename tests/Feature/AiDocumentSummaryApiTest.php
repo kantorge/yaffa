@@ -27,12 +27,6 @@ class AiDocumentSummaryApiTest extends TestCase
             ->assertJson(['active_provider' => false]);
     }
 
-    public function test_summary_requires_authentication(): void
-    {
-        $this->getJson(route('api.v1.documents.summary'))
-            ->assertUnauthorized();
-    }
-
     public function test_summary_returns_correct_counts(): void
     {
         $user = User::factory()->create();

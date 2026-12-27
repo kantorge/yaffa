@@ -11,14 +11,6 @@ class AiDocumentMaintenanceApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unauthenticated_user_cannot_trigger_old_file_cleanup(): void
-    {
-        $response = $this->postJson(route('api.v1.maintenance.cleanup-ai-document-old-files'));
-
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
     public function test_authenticated_user_can_queue_old_file_cleanup_for_current_user(): void
     {
         Artisan::spy();

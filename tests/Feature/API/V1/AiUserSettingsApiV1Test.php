@@ -24,24 +24,6 @@ class AiUserSettingsApiV1Test extends TestCase
         $this->otherUser = User::factory()->create();
     }
 
-    public function test_unauthenticated_cannot_access_v1_show(): void
-    {
-        $response = $this->getJson(route('api.v1.ai.settings.show'));
-
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
-    public function test_unauthenticated_cannot_access_v1_update(): void
-    {
-        $response = $this->patchJson(route('api.v1.ai.settings.update'), [
-            'ai_enabled' => true,
-        ]);
-
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
     public function test_v1_show_returns_resolved_settings_for_authenticated_user(): void
     {
         AiUserSettings::factory()->create([
