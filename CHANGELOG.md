@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.11.0](https://github.com/kantorge/yaffa/compare/v4.10.0...v4.11.0) (2026-12-27)
+
+
+### ✨ Features
+
+* filter the cash plan by verdict and show monthly top-ups and investments ([#655](https://github.com/kantorge/yaffa/issues/655)) ([10acb67](https://github.com/kantorge/yaffa/commit/10acb675e6e5cc3577224e9047ce35696257a730))
+* show the investment name in the payee column ([#653](https://github.com/kantorge/yaffa/issues/653)) ([181fe6e](https://github.com/kantorge/yaffa/commit/181fe6e117366ff9c48b23be16d921a7b59d21e0))
+
+
+### 🐛 Bug Fixes
+
+* investment preselection from the investment view ([d7de408](https://github.com/kantorge/yaffa/commit/d7de40862a03e2e1fdbda0c37ba9e1e3eaf347a9))
+
+
+### 🧪 Tests
+
+* prune redundant tests and fix assertions that could not fail ([#654](https://github.com/kantorge/yaffa/issues/654)) ([1a50fa9](https://github.com/kantorge/yaffa/commit/1a50fa9fe8d2690cd5b0370a02d12acb9206fa41))
+
 ## [4.10.0](https://github.com/kantorge/yaffa/compare/v4.9.0...v4.10.0) (2026-12-26)
 
 
