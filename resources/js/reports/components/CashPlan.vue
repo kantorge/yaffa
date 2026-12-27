@@ -536,31 +536,31 @@
                             <th class="text-end">{{ __('Investment') }}</th>
                             <th class="text-end">
                               {{ __('Allocated') }}
-                              <i
-                                class="fa-solid fa-circle-info"
-                                :title="allocatedNote"
-                              ></i>
+                              <info-popover
+                                :subject="__('Allocated')"
+                                :content="allocatedNote"
+                              ></info-popover>
                             </th>
                             <th class="text-end">{{ __('Transfers') }}</th>
                             <th class="text-end">{{ __('Net') }}</th>
                             <th class="text-end">
                               {{ __('Recorded') }}
-                              <i
-                                class="fa-solid fa-circle-info"
-                                :title="recordedNote"
-                              ></i>
+                              <info-popover
+                                :subject="__('Recorded')"
+                                :content="recordedNote"
+                              ></info-popover>
                             </th>
                             <th class="text-end">{{ __('Balance') }}</th>
                             <th class="text-end">
                               {{ __('Top up / Invest') }}
-                              <i
-                                class="fa-solid fa-circle-info"
-                                :title="
+                              <info-popover
+                                :subject="__('Top up / Invest')"
+                                :content="
                                   account.plan.credit_line
                                     ? overLimitNote
                                     : gapInvestNote
                                 "
-                              ></i>
+                              ></info-popover>
                             </th>
                           </tr>
                         </thead>
@@ -725,6 +725,7 @@
   import { showSuccessToast } from '@/shared/lib/toast';
   import { loadPrefs, savePrefs } from '@/reports/budgetSuggestions';
   import AccountForm from '@/account/components/AccountForm.vue';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import { pollUntilReady } from '@/shared/lib/busyPoll';
   import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
@@ -745,7 +746,7 @@
   let am = null;
 
   export default {
-    components: { AccountForm },
+    components: { AccountForm, InfoPopover },
 
     data() {
       return {
@@ -1065,7 +1066,7 @@
           ...account.months.map((m, i) => ({
             ...m,
             current: i === 0,
-            gap_or_invest: account.verdict?.gap_or_invest[m.month],
+            gap_or_invest: account.verdict?.gap_or_invest?.[m.month],
           })),
         ];
       },

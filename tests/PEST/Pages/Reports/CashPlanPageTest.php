@@ -143,7 +143,10 @@ it('shows a credit line as used credit, not as a band', function (int $limit, st
     $page->assertScript("{$cell}.classList.contains('text-danger')", $badge === 'Over limit')
         ->assertScript("{$cell}.textContent.trim() === '–'", $badge === 'Within limit')
         ->assertScript("{$cell} === {$cell}.parentElement.lastElementChild", true)
-        ->assertNoJavaScriptErrors();
+        // Its explanation is a real button, so the keyboard reaches it
+        ->script("() => { const help = {$cell}.closest('table').querySelector('th:last-child button'); help.focus(); help.click(); }");
+    $this->waitUntil($page, "document.querySelector('.popover')?.textContent.includes('credit limit')");
+    $page->assertNoJavaScriptErrors();
 })->with([
     'within the limit' => [2000, '90%', 'bg-primary', 'Within limit'],
     'over the limit' => [1000, '100%', 'bg-danger', 'Over limit'],

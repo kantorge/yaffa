@@ -189,7 +189,8 @@ class CashPlanService
                 }
                 // Only what each month adds to the months before it, so the amounts can be summed: a top-up
                 // or an investment also moves every later month. The excess never falls, and is 0 while a
-                // gap is still ahead, so all top-ups come before the first investment.
+                // gap is still ahead, so all top-ups come before the first investment. On purpose, a top-up
+                // is not offered back once the account recovers: the suggestion errs on the safe side.
                 $toppedUp = BigDecimal::zero();
                 $invested = BigDecimal::zero();
                 $gapOrInvest = [];
