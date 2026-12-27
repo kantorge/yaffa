@@ -999,6 +999,7 @@
     "Password changed successfully.": "Hasło zmienione pomyślnie.",
     "Paste the full JSON key for the service account. This will be encrypted before storage.": "Wklej pełny klucz JSON dla konta usługi. Zostanie on zaszyfrowany przed zapisaniem.",
     "Payee": "Odbiorca",
+    "Payee / Investment": "Odbiorca / Inwestycja",
     "payee": "odbiorca",
     "Payee added": "Odbiorca dodany",
     "Payee added. Filters were reset and the new row is highlighted.": "Dodano odbiorcę płatności. Filtry zostały zresetowane, a nowy wiersz został podświetlony.",
