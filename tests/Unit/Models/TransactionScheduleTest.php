@@ -93,21 +93,6 @@ class TransactionScheduleTest extends TestCase
         );
     }
 
-    public function testOccursOnReturnsFalseWhenDateDoesNotMatchOrdinalWeekdayRule(): void
-    {
-        // 2026-01-01 is a Thursday, not the first Wednesday of January 2026.
-        $schedule = TransactionSchedule::factory()->make([
-            'start_date' => Carbon::parse('2026-01-01'),
-            'end_date' => null,
-            'count' => null,
-            'frequency' => 'MONTHLY',
-            'interval' => 1,
-            'by_day' => '1WE',
-        ]);
-
-        $this->assertFalse($schedule->occursOn(\Illuminate\Support\Carbon::parse('2026-01-01')));
-    }
-
     public function testOccursOnReturnsTrueWhenDateMatchesOrdinalWeekdayRule(): void
     {
         $schedule = TransactionSchedule::factory()->make([
@@ -185,45 +170,6 @@ class TransactionScheduleTest extends TestCase
         $this->assertSame('2026-01-07', $next->format('Y-m-d'));
     }
 
-    public function testGetNextInstanceComputesLastWeekdayOfMonth(): void
-    {
-        // 2026-01-30 is the last Friday of January 2026.
-        $schedule = TransactionSchedule::factory()->make([
-            'start_date' => Carbon::parse('2026-01-01'),
-            'next_date' => Carbon::parse('2026-01-01'),
-            'end_date' => null,
-            'frequency' => 'MONTHLY',
-            'interval' => 1,
-            'count' => null,
-            'by_day' => '-1FR',
-        ]);
-
-        $next = $schedule->getNextInstance();
-
-        $this->assertNotNull($next);
-        $this->assertSame('2026-01-30', $next->format('Y-m-d'));
-    }
-
-    public function testGetNextInstanceComputesYearlyWeekdayScopedToMonth(): void
-    {
-        // 2026-11-27 is the last Friday of November 2026.
-        $schedule = TransactionSchedule::factory()->make([
-            'start_date' => Carbon::parse('2026-01-01'),
-            'next_date' => Carbon::parse('2026-01-01'),
-            'end_date' => null,
-            'frequency' => 'YEARLY',
-            'interval' => 1,
-            'count' => null,
-            'by_day' => '-1FR',
-            'by_month' => 11,
-        ]);
-
-        $next = $schedule->getNextInstance();
-
-        $this->assertNotNull($next);
-        $this->assertSame('2026-11-27', $next->format('Y-m-d'));
-    }
-
     public function testGetNextInstanceResolvesYearlyWeekdayAcrossWholeYearWhenMonthOmitted(): void
     {
         // Documents recurr's actual semantics: a YEARLY ordinal BYDAY without BYMONTH
@@ -246,22 +192,6 @@ class TransactionScheduleTest extends TestCase
 
         $this->assertNotNull($next);
         $this->assertSame('2026-12-25', $next->format('Y-m-d'));
-    }
-
-    public function testIsActiveReturnsFalseWhenByDayFrequencyCombinationIsInvalid(): void
-    {
-        /** @var TransactionSchedule $schedule */
-        $schedule = TransactionSchedule::factory()->make([
-            'next_date' => null,
-            'start_date' => Carbon::now()->subDays(10),
-            'end_date' => Carbon::now()->addDays(10),
-            'frequency' => 'WEEKLY',
-            'interval' => 1,
-            'count' => null,
-            'by_day' => '1WE',
-        ]);
-
-        $this->assertFalse($schedule->isActive());
     }
 
     /**

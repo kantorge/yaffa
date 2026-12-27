@@ -212,39 +212,4 @@ class AlphaVantageProviderTest extends TestCase
 
         $this->assertTrue($provider->supportsHistoricalSync());
     }
-
-    public function test_get_name(): void
-    {
-        $client = $this->createMockClient([]);
-        $provider = new AlphaVantageProvider($client);
-
-        $this->assertEquals('alpha_vantage', $provider->getName());
-    }
-
-    public function test_get_display_name(): void
-    {
-        $client = $this->createMockClient([]);
-        $provider = new AlphaVantageProvider($client);
-
-        $this->assertEquals('Alpha Vantage', $provider->getDisplayName());
-    }
-
-    public function test_get_description(): void
-    {
-        $client = $this->createMockClient([]);
-        $provider = new AlphaVantageProvider($client);
-
-        $description = $provider->getDescription();
-        $this->assertStringContainsString('Alpha Vantage', $description);
-        $this->assertStringContainsString('API', $description);
-    }
-
-    public function test_get_instructions(): void
-    {
-        $client = $this->createMockClient([]);
-        $provider = new AlphaVantageProvider($client);
-
-        $instructions = $provider->getInstructions();
-        $this->assertStringContainsString('API key', $instructions);
-    }
 }

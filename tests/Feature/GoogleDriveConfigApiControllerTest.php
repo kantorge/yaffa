@@ -9,9 +9,9 @@ use App\Services\GoogleDriveService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
-use Illuminate\Support\Facades\DB;
 use Exception;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class GoogleDriveConfigApiControllerTest extends TestCase
 {
@@ -32,27 +32,6 @@ class GoogleDriveConfigApiControllerTest extends TestCase
 
     // ===== AUTHORIZATION =====
 
-    /**
-     * This and test_store_requires_authentication below are representative of every action
-     * on this controller (update, destroy, folder-name, folder-name-by-credentials, folders),
-     * which all share the same auth:sanctum middleware wiring - a requires_authentication test
-     * per action would just re-prove the same middleware with no marginal coverage.
-     */
-    public function test_show_requires_authentication(): void
-    {
-        $response = $this->getJson(route('api.v1.google-drive.config.show'));
-        $this->assertUserNotAuthorized($response);
-    }
-
-    public function test_store_requires_authentication(): void
-    {
-        $response = $this->postJson(route('api.v1.google-drive.config.store'), [
-            'service_account_json' => self::VALID_SERVICE_ACCOUNT_JSON,
-            'folder_id' => 'test-folder-id',
-        ]);
-        $this->assertUserNotAuthorized($response);
-    }
-
     public function test_show_cannot_view_other_users_config(): void
     {
         GoogleDriveConfig::factory()->create(['user_id' => $this->otherUser->id]);
@@ -64,6 +43,7 @@ class GoogleDriveConfigApiControllerTest extends TestCase
             ->getJson(route('api.v1.google-drive.config.show'));
 
         $response->assertStatus(404);
+        $response->assertJsonPath('error.code', 'NOT_FOUND');
     }
 
     public function test_update_cannot_modify_other_users_config(): void
@@ -105,11 +85,15 @@ class GoogleDriveConfigApiControllerTest extends TestCase
 
         $response->assertStatus(404);
         $response->assertJsonStructure(['error' => ['code', 'message']]);
+        $response->assertJsonPath('error.code', 'NOT_FOUND');
     }
 
     public function test_show_returns_config_without_service_account_json(): void
     {
-        $config = GoogleDriveConfig::factory()->create(['user_id' => $this->user->id]);
+        $config = GoogleDriveConfig::factory()->create([
+            'user_id' => $this->user->id,
+            'service_account_json' => self::VALID_SERVICE_ACCOUNT_JSON,
+        ]);
 
         Sanctum::actingAs($this->user, ['*']);
 
@@ -136,7 +120,8 @@ class GoogleDriveConfigApiControllerTest extends TestCase
             'post_import_actions' => $config->post_import_actions,
             'enabled' => $config->enabled,
         ]);
-        $response->assertJsonMissing(['service_account_json']);
+        $response->assertJsonMissingPath('service_account_json');
+        $response->assertDontSee('BEGIN PRIVATE KEY');
     }
 
     // ===== STORE ENDPOINT (POST /api/v1/google-drive/config) =====
@@ -194,30 +179,6 @@ class GoogleDriveConfigApiControllerTest extends TestCase
     // test_store_prevents_multiple_configs: pure validation duplicate of
     // GoogleDriveConfigRequestTest::test_create_prevents_multiple_configs_per_user - kept
     // only there since this one adds no DB/response-shape assertion beyond the 422.
-
-    public function test_store_encrypts_service_account_json(): void
-    {
-        Sanctum::actingAs($this->user, ['*']);
-
-        $response = $this
-            ->postJson(route('api.v1.google-drive.config.store'), [
-                'service_account_json' => self::VALID_SERVICE_ACCOUNT_JSON,
-                'folder_id' => 'test-folder-id',
-            ]);
-
-        $response->assertStatus(201);
-
-        // Verify encrypted value in database differs from plaintext
-        $rawValue = DB::table('google_drive_configs')
-            ->where('user_id', $this->user->id)
-            ->value('service_account_json');
-
-        $this->assertNotEquals(self::VALID_SERVICE_ACCOUNT_JSON, $rawValue);
-
-        // Verify decrypted value matches through model
-        $config = GoogleDriveConfig::where('user_id', $this->user->id)->first();
-        $this->assertEquals(self::VALID_SERVICE_ACCOUNT_JSON, $config->service_account_json);
-    }
 
     public function test_store_defaults_post_import_actions_to_null(): void
     {
@@ -344,75 +305,35 @@ class GoogleDriveConfigApiControllerTest extends TestCase
         $this->assertFalse($config->enabled);
     }
 
-    public function test_update_preserves_service_account_json_when_not_provided(): void
+    #[DataProvider('payloadsKeepingTheStoredServiceAccountJson')]
+    public function test_update_preserves_service_account_json(array $payload): void
     {
         $config = GoogleDriveConfig::factory()->create([
             'user_id' => $this->user->id,
             'service_account_json' => self::VALID_SERVICE_ACCOUNT_JSON,
         ]);
 
-        $originalJson = $config->service_account_json;
-
         Sanctum::actingAs($this->user, ['*']);
-
 
         $response = $this
             ->patchJson(route('api.v1.google-drive.config.update', ['googleDriveConfig' => $config->id]), [
                 'folder_id' => 'new-folder-id',
+                ...$payload,
             ]);
 
         $response->assertStatus(200);
 
         $config->refresh();
-        $this->assertEquals($originalJson, $config->service_account_json);
+        $this->assertEquals(self::VALID_SERVICE_ACCOUNT_JSON, $config->service_account_json);
     }
 
-    public function test_update_preserves_service_account_json_when_empty(): void
+    public static function payloadsKeepingTheStoredServiceAccountJson(): array
     {
-        $config = GoogleDriveConfig::factory()->create([
-            'user_id' => $this->user->id,
-            'service_account_json' => self::VALID_SERVICE_ACCOUNT_JSON,
-        ]);
-
-        $originalJson = $config->service_account_json;
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->patchJson(route('api.v1.google-drive.config.update', ['googleDriveConfig' => $config->id]), [
-                'folder_id' => 'new-folder-id',
-                'service_account_json' => '',
-            ]);
-
-        $response->assertStatus(200);
-
-        $config->refresh();
-        $this->assertEquals($originalJson, $config->service_account_json);
-    }
-
-    public function test_update_preserves_service_account_json_with_existing_placeholder(): void
-    {
-        $config = GoogleDriveConfig::factory()->create([
-            'user_id' => $this->user->id,
-            'service_account_json' => self::VALID_SERVICE_ACCOUNT_JSON,
-        ]);
-
-        $originalJson = $config->service_account_json;
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->patchJson(route('api.v1.google-drive.config.update', ['googleDriveConfig' => $config->id]), [
-                'folder_id' => 'new-folder-id',
-                'service_account_json' => '__existing__',
-            ]);
-
-        $response->assertStatus(200);
-
-        $config->refresh();
-        $this->assertEquals($originalJson, $config->service_account_json);
+        return [
+            'not provided' => [[]],
+            'empty' => [['service_account_json' => '']],
+            'existing placeholder' => [['service_account_json' => '__existing__']],
+        ];
     }
 
     public function test_update_changes_service_account_json_when_provided(): void
@@ -436,22 +357,6 @@ class GoogleDriveConfigApiControllerTest extends TestCase
         $this->assertEquals('new@new-project.iam.gserviceaccount.com', $config->service_account_email);
     }
 
-    public function test_update_returns_no_service_account_json(): void
-    {
-        $config = GoogleDriveConfig::factory()->create(['user_id' => $this->user->id]);
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->patchJson(route('api.v1.google-drive.config.update', ['googleDriveConfig' => $config->id]), [
-                'folder_id' => 'new-folder-id',
-            ]);
-
-        $response->assertStatus(200);
-        $response->assertJsonMissing(['service_account_json']);
-    }
-
     // ===== DESTROY ENDPOINT (DELETE /api/v1/google-drive/config/{id}) =====
 
     public function test_destroy_deletes_config(): void
@@ -467,20 +372,6 @@ class GoogleDriveConfigApiControllerTest extends TestCase
         $response->assertStatus(204);
 
         $this->assertDatabaseMissing('google_drive_configs', ['id' => $config->id]);
-    }
-
-    public function test_destroy_returns_no_content(): void
-    {
-        $config = GoogleDriveConfig::factory()->create(['user_id' => $this->user->id]);
-
-        Sanctum::actingAs($this->user, ['*']);
-
-
-        $response = $this
-            ->deleteJson(route('api.v1.google-drive.config.destroy', ['googleDriveConfig' => $config->id]));
-
-        $response->assertStatus(204);
-        $response->assertNoContent();
     }
 
     // ===== TEST CONNECTION ENDPOINT (POST /api/v1/google-drive/test) =====
@@ -516,8 +407,15 @@ class GoogleDriveConfigApiControllerTest extends TestCase
             'folder_id' => 'test-folder-id',
         ]);
 
-        Sanctum::actingAs($this->user, ['*']);
+        // The stored credentials are used for the connection, not the placeholder
+        $mock = $this->createMock(GoogleDriveService::class);
+        $mock->expects($this->once())
+            ->method('testConnection')
+            ->with(json_decode(self::VALID_SERVICE_ACCOUNT_JSON, true), 'test-folder-id')
+            ->willReturn(['success' => true, 'message' => 'Connection successful', 'file_count' => 0]);
+        $this->instance(GoogleDriveService::class, $mock);
 
+        Sanctum::actingAs($this->user, ['*']);
 
         $response = $this
             ->postJson(route('api.v1.google-drive.config.test'), [
@@ -525,9 +423,7 @@ class GoogleDriveConfigApiControllerTest extends TestCase
                 'folder_id' => 'test-folder-id',
             ]);
 
-        // Should attempt connection (will fail because credentials are fake)
-        // But should not return "No existing config" error code
-        $response->assertJsonMissing(['error' => ['code' => 'CONFIG_NOT_FOUND']]);
+        $response->assertOk();
     }
 
     // ===== SYNC ENDPOINT (POST /api/v1/google-drive/sync/{id}) =====

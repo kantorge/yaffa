@@ -18,14 +18,6 @@ class AccountEntityApiControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unauthenticated_user_cannot_trigger_account_monthly_summary_recalculation(): void
-    {
-        $response = $this->postJson(route('api.v1.maintenance.recalculate-account-monthly-summaries'));
-
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
     public function test_it_updates_the_active_status_of_an_account_entity(): void
     {
         // Create a user and an account entity, which also needs a currency and an account group

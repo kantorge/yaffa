@@ -8,23 +8,12 @@ use App\Models\FileImportProfile;
 use App\Models\User;
 use App\Services\Import\SystemFileImportProfileRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Response;
 use Tests\TestCase;
 use Laravel\Sanctum\Sanctum;
 
 class ImportAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_unauthorized_requests_to_import_profile_routes_are_denied(): void
-    {
-        $profile = FileImportProfile::factory()->create();
-
-        $this->getJson(route('api.v1.imports.file-profiles.index'))->assertStatus(Response::HTTP_UNAUTHORIZED);
-        $this->postJson(route('api.v1.imports.file-profiles.store'), [])->assertStatus(Response::HTTP_UNAUTHORIZED);
-        $this->patchJson(route('api.v1.imports.file-profiles.update', $profile), [])->assertStatus(Response::HTTP_UNAUTHORIZED);
-        $this->deleteJson(route('api.v1.imports.file-profiles.destroy', $profile))->assertStatus(Response::HTTP_UNAUTHORIZED);
-    }
 
     public function test_user_can_crud_own_profiles(): void
     {

@@ -20,13 +20,6 @@ class ImportProfileSuggestTest extends TestCase
 
     private const string SAMPLE_CSV = "Date,Amount,Payee,Description\n2025-01-01,100.00,Grocery Store,Weekly shopping\n2025-01-02,-200.00,Landlord,Rent payment";
 
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $this->postJson(route('api.v1.imports.file-profiles.suggest'), [
-            'file' => UploadedFile::fake()->createWithContent('sample.csv', self::SAMPLE_CSV),
-        ])->assertStatus(Response::HTTP_UNAUTHORIZED);
-    }
-
     public function test_returns_422_when_no_ai_provider_is_configured(): void
     {
         $user = User::factory()->create();

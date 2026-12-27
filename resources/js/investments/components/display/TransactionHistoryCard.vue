@@ -74,6 +74,7 @@
         }
         return this.route('transaction.create', {
           type: 'investment',
+          investment: this.investment.id,
           callback: 'back',
         });
       },

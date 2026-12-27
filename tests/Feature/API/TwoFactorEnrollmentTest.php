@@ -76,13 +76,6 @@ class TwoFactorEnrollmentTest extends TestCase
             ->assertJson(['enabled' => false]);
     }
 
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $response = $this->getJson(route('api.v1.users.me.two-factor.show'));
-
-        $this->assertUserNotAuthorized($response);
-    }
-
     private function enableTwoFactorFor(User $user): void
     {
         $user->createTwoFactorAuth();

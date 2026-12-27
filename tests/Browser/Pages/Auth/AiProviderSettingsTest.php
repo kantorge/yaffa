@@ -134,51 +134,6 @@ class AiProviderSettingsTest extends DuskTestCase
         });
     }
 
-    public function test_can_create_ai_provider_config(): void
-    {
-        $user = $this->createTestUser();
-
-        $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user);
-            $this->visitSettings($browser);
-            $this->openAddProviderForm($browser);
-            $this->selectProviderAndModel($browser, 'openai', 'gpt-5.6-luna');
-
-            $browser
-                ->type('#api_key', 'sk-test-1234567890abcdefghij')
-                ->click('@button-save-ai-config')
-                ->waitForTextIn('div.toast-container div.toast.bg-success.show', 'AI provider configuration created', 30)
-                // Verify that the form shows the saved config (except API key)
-                ->waitFor('#provider', 10)
-                ->assertSelected('#provider', 'openai')
-                ->assertSelected('#model', 'gpt-5.6-luna')
-                // API key field should be empty after save, with hint shown
-                ->assertInputValue('#api_key', '')
-                ->assertPresent('@api-key-hint');
-        });
-    }
-
-    public function test_update_without_changing_api_key(): void
-    {
-        $user = $this->createTestUser();
-
-        AiProviderConfig::factory()->create([
-            'user_id' => $user->id,
-            'provider' => 'openai',
-            'model' => 'gpt-5.6-luna',
-        ]);
-
-        $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user);
-            $this->visitSettings($browser)
-                ->waitFor('#provider', 10);
-
-            $browser->select('#model', 'gpt-5.6-terra')
-                ->click('@button-save-ai-config')
-                ->waitForTextIn('div.toast-container div.toast.bg-success.show', 'AI provider configuration updated', 30);
-        });
-    }
-
     public function test_update_with_new_api_key(): void
     {
         // Create or recreate existing config for the user (in case test order changes)
@@ -209,22 +164,6 @@ class AiProviderSettingsTest extends DuskTestCase
         $this->assertEquals('sk-new-key-1234567890abcdefghij', $config->api_key);
     }
 
-    public function test_connection_button_is_enabled_when_form_filled(): void
-    {
-        $user = $this->createTestUser();
-        $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user);
-            $this->visitSettings($browser);
-            $this->openAddProviderForm($browser);
-            $this->selectProviderAndModel($browser, 'openai', 'gpt-5.6-luna');
-
-            $browser
-                ->type('#api_key', 'sk-test-1234567890abcdefghij')
-                ->assertPresent('@button-test-connection')
-                ->assertEnabled('@button-test-connection');
-        });
-    }
-
     public function test_connection_shows_error_for_invalid_key(): void
     {
         $user = $this->createTestUser();
@@ -239,54 +178,6 @@ class AiProviderSettingsTest extends DuskTestCase
                 ->click('@button-test-connection')
                 ->waitFor('.alert.alert-danger', 10)
                 ->assertPresent('.alert.alert-danger');
-        });
-    }
-
-    public function test_connection_with_existing_config(): void
-    {
-        $user = $this->createTestUser();
-
-        AiProviderConfig::factory()->create([
-            'user_id' => $user->id,
-            'provider' => 'openai',
-            'model' => 'gpt-5.6-luna',
-        ]);
-
-        $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user);
-            $this->visitSettings($browser);
-            $browser->waitFor('@button-test-connection', 10)
-                ->click('@button-test-connection')
-                ->waitFor('.alert', 10)
-                // Will fail with invalid key but test should run
-                ->assertPresent('.alert');
-        });
-    }
-
-    public function test_can_delete_ai_provider_config_and_form_resets(): void
-    {
-        $user = $this->createTestUser();
-
-        AiProviderConfig::factory()->create(['user_id' => $user->id]);
-
-        $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user);
-            $this->visitSettings($browser);
-            $browser->waitFor('@button-delete-ai-config', 10)
-                ->assertVisible('@button-delete-ai-config')
-                ->click('@button-delete-ai-config')
-                // Accept confirmation dialog using SweetAlert2
-                ->waitFor('.swal2-container', 10)
-                ->click('.swal2-confirm')
-                // Verify success message appears
-                ->waitFor('.toast-container div.toast.bg-success.show', 10)
-                ->assertSee('AI provider configuration deleted')
-                // Refresh page to verify persistent state
-                ->refresh()
-                // Verify form resets to initial state
-                ->waitFor(self::VUE_COMPONENT_SELECTOR, 10)
-                ->assertSee('No AI provider configured yet.')
-                ->assertSee('Add AI Provider');
         });
     }
 
@@ -327,6 +218,11 @@ class AiProviderSettingsTest extends DuskTestCase
                 ->click('@button-save-ai-config')
                 ->waitFor('.toast-container div.toast.bg-success.show', 10)
                 ->assertSee('AI provider configuration created')
+                // The form shows the saved config, except the API key
+                ->assertSelected('#provider', 'openai')
+                ->assertSelected('#model', 'gpt-5.6-luna')
+                ->assertInputValue('#api_key', '')
+                ->assertPresent('@api-key-hint')
                 ->waitUntilMissing('.toast-container div.toast.bg-success.show', 10);
 
             // Update

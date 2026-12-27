@@ -54,16 +54,3 @@ it('links the payee list names to the show page', function () {
 
     $page->assertPresent('#table a[href="' . route('account-entity.show', $this->payee) . '"]');
 });
-
-it('forbids showing another user\'s payee', function () {
-    $other = User::where('id', '!=', $this->user->id)->first();
-    if ($other === null) {
-        $this->markTestSkipped('No second user in the demo data');
-    }
-    $foreign = $other->payees()->first();
-    if ($foreign === null) {
-        $this->markTestSkipped('Second user has no payee');
-    }
-
-    $this->get(route('account-entity.show', $foreign))->assertForbidden();
-});

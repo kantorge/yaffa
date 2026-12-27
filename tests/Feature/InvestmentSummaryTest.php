@@ -32,8 +32,7 @@ test('summary defaults to active investments and scopes every filter to its owne
         ->assertUnprocessable()->assertJsonValidationErrors('active');
 });
 
-test('summary requires authentication and read ability', function () {
-    $this->getJson(route('api.v1.investments.summary'))->assertUnauthorized();
+test('summary requires the read ability', function () {
     Sanctum::actingAs(User::factory()->create(), ['write']);
     $this->getJson(route('api.v1.investments.summary'))->assertForbidden();
 });

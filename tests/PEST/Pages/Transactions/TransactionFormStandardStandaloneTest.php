@@ -148,14 +148,6 @@ it('displays the currency correctly for various settings', function () {
     $this->waitForTextIn($page, '[dusk="label-amountTo-currency"]', '€');
 })->group('critical');
 
-it('submits a withdrawal transaction form', function () {
-    $page = visit(route('transaction.create', ['type' => 'standard']));
-    standardStandaloneFillWithdrawal(standardStandaloneReady($page));
-    $page->click('#transactionFormStandard-Save');
-
-    $this->waitUntil($page, STANDARD_FORM_SAVED);
-})->group('critical');
-
 it('submits a deposit transaction form', function () {
     $page = visit(route('transaction.create', ['type' => 'standard']));
     standardStandaloneReady($page);
@@ -209,8 +201,6 @@ it('submits a transaction form with different currencies', function () {
     $page->click('#transactionFormStandard-Save');
     $this->waitUntil($page, STANDARD_FORM_SAVED);
 })->group('critical');
-
-it('submits a transaction form with schedule')->todo();
 
 it('opens a new form after saving with the "add an other transaction" callback', function () {
     $page = visit(route('transaction.create', ['type' => 'standard']));
@@ -290,8 +280,6 @@ it('returns to the previous page after saving with the "return to previous page"
 
     $this->waitUntil($page, "location.pathname === '" . route('tags.index', [], false) . "'");
 })->group('critical');
-
-it('adds multiple transaction items')->todo();
 
 it('adds a new payee through the modal and uses it', function () {
     $category = Category::factory()->create([

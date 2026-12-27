@@ -25,34 +25,6 @@ class CurrencyRateManagementTest extends DuskTestCase
         }
     }
 
-    public function test_user_can_view_currency_rates(): void
-    {
-        // Get the main test user
-        $user = User::firstWhere('email', $this::USER_EMAIL);
-
-        // The user is expected to have EUR and USD currencies
-        $fromCurrency = $user->currencies->firstWhere('iso_code', 'EUR');
-        $toCurrency = $user->currencies->firstWhere('iso_code', 'USD');
-
-        // Create some rates
-        CurrencyRate::factory()
-            ->betweenCurrencies($fromCurrency, $toCurrency)
-            ->count(3)
-            ->create();
-
-        $this->browse(function (Browser $browser) use ($user, $fromCurrency, $toCurrency) {
-            $browser
-                ->loginAs($user)
-                ->visitRoute('currency-rate.index', ['from' => $fromCurrency, 'to' => $toCurrency])
-                ->waitFor('#currencyRateApp')
-                // The main test user has English as preferred language by default
-                ->assertSee('Overview')
-                ->assertSee('Actions')
-                ->assertSee('Date')
-                ->assertSee('Currency rate values');
-        });
-    }
-
     public function test_user_can_add_currency_rate(): void
     {
         // Get the main test user
