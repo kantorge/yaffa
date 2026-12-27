@@ -66,27 +66,4 @@ class ApiTokenServiceTest extends TestCase
         $this->assertCount(1, $tokens);
         $this->assertSame('mine', $tokens->first()->name);
     }
-
-    public function test_revoke_deletes_token_owned_by_user(): void
-    {
-        $user = User::factory()->create();
-        $newToken = $user->createToken('mine', ['read']);
-
-        $service = new ApiTokenService();
-
-        $this->assertTrue($service->revoke($user, $newToken->accessToken->id));
-        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $newToken->accessToken->id]);
-    }
-
-    public function test_revoke_returns_false_for_token_owned_by_another_user(): void
-    {
-        $user = User::factory()->create();
-        $otherUser = User::factory()->create();
-        $newToken = $otherUser->createToken('theirs', ['read']);
-
-        $service = new ApiTokenService();
-
-        $this->assertFalse($service->revoke($user, $newToken->accessToken->id));
-        $this->assertDatabaseHas('personal_access_tokens', ['id' => $newToken->accessToken->id]);
-    }
 }

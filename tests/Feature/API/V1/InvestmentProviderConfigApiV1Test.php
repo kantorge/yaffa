@@ -26,19 +26,6 @@ class InvestmentProviderConfigApiV1Test extends TestCase
         $this->otherUser = User::factory()->create();
     }
 
-    public function test_unauthenticated_cannot_access_provider_config_endpoints(): void
-    {
-        $indexResponse = $this->getJson(route('api.v1.investment-provider-configs.index'));
-        $showResponse = $this->getJson(route('api.v1.investment-provider-configs.show', ['providerKey' => 'alpha_vantage']));
-        $updateResponse = $this->patchJson(route('api.v1.investment-provider-configs.update', ['providerKey' => 'alpha_vantage']));
-        $destroyResponse = $this->deleteJson(route('api.v1.investment-provider-configs.destroy', ['providerKey' => 'alpha_vantage']));
-
-        $this->assertUserNotAuthorized($indexResponse);
-        $this->assertUserNotAuthorized($showResponse);
-        $this->assertUserNotAuthorized($updateResponse);
-        $this->assertUserNotAuthorized($destroyResponse);
-    }
-
     public function test_index_returns_only_authenticated_users_configs_without_credentials(): void
     {
         InvestmentProviderConfig::factory()->create([

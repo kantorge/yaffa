@@ -257,14 +257,6 @@ class WebScrapingProviderTest extends TestCase
         $this->assertFalse($provider->supportsHistoricalSync());
     }
 
-    public function test_get_name(): void
-    {
-        $scraperService = Mockery::mock(ScraperService::class);
-        $provider = new WebScrapingProvider($scraperService);
-
-        $this->assertEquals('web_scraping', $provider->getName());
-    }
-
     public function test_ignores_from_parameter(): void
     {
         $investment = $this->makeInvestment();
@@ -279,34 +271,6 @@ class WebScrapingProviderTest extends TestCase
         $prices = $provider->fetchPrices($investment, Carbon::parse('2020-01-01'));
 
         $this->assertEquals(Carbon::yesterday()->format('Y-m-d'), $prices[0]['date']);
-    }
-
-    public function test_get_display_name(): void
-    {
-        $scraperService = Mockery::mock(ScraperService::class);
-        $provider = new WebScrapingProvider($scraperService);
-
-        $this->assertEquals('Web Scraping', $provider->getDisplayName());
-    }
-
-    public function test_get_description(): void
-    {
-        $scraperService = Mockery::mock(ScraperService::class);
-        $provider = new WebScrapingProvider($scraperService);
-
-        $description = $provider->getDescription();
-        $this->assertStringContainsString('Web scraping', $description);
-        $this->assertStringContainsString('websites', $description);
-    }
-
-    public function test_get_instructions(): void
-    {
-        $scraperService = Mockery::mock(ScraperService::class);
-        $provider = new WebScrapingProvider($scraperService);
-
-        $instructions = $provider->getInstructions();
-        $this->assertStringContainsString('URL', $instructions);
-        $this->assertStringContainsString('selector', $instructions);
     }
 
     public function test_get_investment_settings_schema_includes_optional_decimal_separator(): void

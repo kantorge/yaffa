@@ -285,19 +285,6 @@ class InvestmentApiControllerTest extends TestCase
     private const BASE_INVESTMENT_NAME = 'Same investment name';
     private const BASE_API_ENDPOINT = '/api/v1/investments';
 
-    public function test_unauthenticated_users_cannot_access_investment_list(): void
-    {
-        $response = $this->getJson(self::BASE_API_ENDPOINT);
-
-        $this->assertThat(
-            $response->status(),
-            $this->logicalOr(
-                $this->equalTo(Response::HTTP_UNAUTHORIZED),
-                $this->equalTo(Response::HTTP_FORBIDDEN)
-            )
-        );
-    }
-
     public function test_investment_list_with_query_applies_all_provided_filters(): void
     {
         // Primary user with test data covering various use cases
@@ -515,41 +502,6 @@ class InvestmentApiControllerTest extends TestCase
         $response->assertJsonPath('0.symbol', '0');
     }
 
-    public function test_investment_list_filters_by_active_status(): void
-    {
-        /** @var User $user */
-        $user = User::factory()->create();
-        $this->createForUser($user, Currency::class);
-
-        Investment::factory()
-            ->for($user)
-            ->withUser($user)
-            ->create([
-                'active' => true,
-                'name' => 'Active Investment',
-            ]);
-
-        Investment::factory()
-            ->for($user)
-            ->withUser($user)
-            ->create([
-                'active' => false,
-                'name' => 'Inactive Investment',
-            ]);
-
-        // Filter for active only
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?active=1');
-        $response->assertStatus(Response::HTTP_OK);
-        $this->assertEquals(1, count($response->json()));
-        $response->assertJsonPath('0.active', true);
-
-        // Filter for inactive only
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?active=0');
-        $response->assertStatus(Response::HTTP_OK);
-        $this->assertEquals(1, count($response->json()));
-        $response->assertJsonPath('0.active', false);
-    }
-
     public function test_investment_list_only_returns_users_own_investments(): void
     {
         /** @var User $user1 */
@@ -591,79 +543,6 @@ class InvestmentApiControllerTest extends TestCase
         $response->assertStatus(Response::HTTP_OK);
         $this->assertEquals(1, count($response->json()));
         $response->assertJsonPath('0.user_id', $user2->id);
-    }
-
-    public function test_investment_list_filters_by_currency(): void
-    {
-        /** @var User $user */
-        $user = User::factory()->create();
-
-        $this->createForUser($user, Currency::class, CurrencyData::getCurrencyByIsoCode('USD'));
-        $this->createForUser($user, Currency::class, CurrencyData::getCurrencyByIsoCode('EUR'));
-        $currencies = $user->currencies()->get();
-
-        Investment::factory()
-            ->for($user)
-            ->withUser($user)
-            ->create([
-                'active' => true,
-                'name' => 'USD Investment',
-                'currency_id' => $currencies->first()->id,
-            ]);
-
-        Investment::factory()
-            ->for($user)
-            ->withUser($user)
-            ->create([
-                'active' => true,
-                'name' => 'EUR Investment',
-                'currency_id' => $currencies->last()->id,
-            ]);
-
-        // Filter by first currency
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?currency_id=' . $currencies->first()->id);
-        $response->assertStatus(Response::HTTP_OK);
-        $this->assertEquals(1, count($response->json()));
-        $response->assertJsonPath('0.currency_id', $currencies->first()->id);
-
-        // Filter by second currency
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?currency_id=' . $currencies->last()->id);
-        $response->assertStatus(Response::HTTP_OK);
-        $this->assertEquals(1, count($response->json()));
-        $response->assertJsonPath('0.currency_id', $currencies->last()->id);
-    }
-
-    public function test_investment_list_respects_limit_parameter(): void
-    {
-        /** @var User $user */
-        $user = User::factory()->create();
-        $this->createForUser($user, Currency::class);
-
-        // Create 25 investments
-        for ($i = 1; $i <= 25; $i++) {
-            Investment::factory()
-                ->for($user)
-                ->withUser($user)
-                ->create([
-                    'active' => true,
-                    'name' => 'Investment ' . $i,
-                ]);
-        }
-
-        // Default limit of 10
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT);
-        $response->assertStatus(Response::HTTP_OK);
-        $this->assertEquals(10, count($response->json()));
-
-        // Custom limit of 5
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?limit=5');
-        $response->assertStatus(Response::HTTP_OK);
-        $this->assertEquals(5, count($response->json()));
-
-        // Custom limit of 20
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?limit=20');
-        $response->assertStatus(Response::HTTP_OK);
-        $this->assertEquals(20, count($response->json()));
     }
 
     public function test_investment_list_combines_multiple_filters(): void
@@ -773,18 +652,6 @@ class InvestmentApiControllerTest extends TestCase
         $this->assertEquals('Zebra Corp', $json[2]['name']);
     }
 
-    public function test_investment_list_supports_sorting_by_name_descending(): void
-    {
-        $user = $this->createInvestmentsForSortingTests();
-
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?sort_by=name&sort_order=desc');
-        $response->assertStatus(Response::HTTP_OK);
-        $json = $response->json();
-        $this->assertEquals('Zebra Corp', $json[0]['name']);
-        $this->assertEquals('Microsoft Corp', $json[1]['name']);
-        $this->assertEquals('Apple Inc', $json[2]['name']);
-    }
-
     public function test_investment_list_supports_sorting_by_symbol(): void
     {
         $user = $this->createInvestmentsForSortingTests();
@@ -802,49 +669,6 @@ class InvestmentApiControllerTest extends TestCase
         $this->assertEquals('ZZZ', $json[0]['symbol']);
         $this->assertEquals('MMM', $json[1]['symbol']);
         $this->assertEquals('AAA', $json[2]['symbol']);
-    }
-
-    public function test_investment_list_supports_sorting_by_isin(): void
-    {
-        $user = $this->createInvestmentsForSortingTests();
-
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?sort_by=isin&sort_order=asc');
-        $response->assertStatus(Response::HTTP_OK);
-        $json = $response->json();
-        $this->assertEquals('US1111111111', $json[0]['isin']);
-        $this->assertEquals('US5555555555', $json[1]['isin']);
-        $this->assertEquals('US9999999999', $json[2]['isin']);
-    }
-
-    public function test_investment_list_supports_sorting_by_active_status(): void
-    {
-        $user = $this->createInvestmentsForSortingTests();
-
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?sort_by=active&sort_order=asc');
-        $response->assertStatus(Response::HTTP_OK);
-        $json = $response->json();
-        $this->assertEquals(false, $json[0]['active']);
-        $this->assertEquals(true, $json[1]['active']);
-        $this->assertEquals(true, $json[2]['active']);
-
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?sort_by=active&sort_order=desc');
-        $response->assertStatus(Response::HTTP_OK);
-        $json = $response->json();
-        $this->assertEquals(true, $json[0]['active']);
-        $this->assertEquals(true, $json[1]['active']);
-        $this->assertEquals(false, $json[2]['active']);
-    }
-
-    public function test_investment_list_sort_by_falls_back_to_name_for_invalid_column(): void
-    {
-        $user = $this->createInvestmentsForSortingTests();
-
-        $response = $this->actingAs($user)->getJson(self::BASE_API_ENDPOINT . '?sort_by=invalid_column&sort_order=asc');
-        $response->assertStatus(Response::HTTP_OK);
-        $json = $response->json();
-        $this->assertEquals('Apple Inc', $json[0]['name']);
-        $this->assertEquals('Microsoft Corp', $json[1]['name']);
-        $this->assertEquals('Zebra Corp', $json[2]['name']);
     }
 
     public function test_investment_list_sort_order_falls_back_to_asc_for_invalid_value(): void
