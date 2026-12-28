@@ -738,7 +738,11 @@ $(selectorHistoryTable).on('click', 'i.reconcile', function () {
 
 // Reconciled flag search buttons
 $('input[name=reconciled]').on('change', function () {
-  $(selectorHistoryTable).DataTable().column(1).search(this.value).draw();
+  $(selectorHistoryTable)
+    .DataTable()
+    .column(1)
+    .search(this.value && `^${this.value}$`, true, false)
+    .draw();
 });
 
 // Function to reload table data

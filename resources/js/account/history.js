@@ -532,7 +532,11 @@ scheduleTable.contextualActions({
 });
 
 $('input[name=reconciled]').on('change', function () {
-  $(selectorHistoryTable).DataTable().column(1).search(this.value).draw();
+  $(selectorHistoryTable)
+    .DataTable()
+    .column(1)
+    .search(this.value && `^${this.value}$`, true, false)
+    .draw();
 });
 
 $(selectorHistoryTable).on('click', 'i.reconcile', function () {
