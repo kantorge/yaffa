@@ -230,7 +230,7 @@ window.table = $(dataTableSelector).DataTable({
           '<a href="' +
           route('categories.merge.form', { categorySource: data }) +
           '" class="btn btn-xs btn-primary" title="' +
-          __('Merge into an other category') +
+          __('Merge into another category') +
           '"><i class="fa fa-random"></i></a> '
         );
       },

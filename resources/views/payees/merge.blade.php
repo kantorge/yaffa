@@ -37,7 +37,7 @@
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label class="form-label" for="payee_target">
-                                {{ __('Where to merge payee') }}
+                                {{ __('Merge into') }}
                             </label>
                             <select
                                 class="form-select"

@@ -933,7 +933,7 @@ installRouteGlobal(suggestionsApp);
 const suggestionsPanel = suggestionsApp.mount('#budgetSuggestionsApp');
 
 function confirmAndDelete(routeName, routeParams, id) {
-  confirmDelete(__('Are you sure to want to delete this item?'), {
+  confirmDelete(__('Are you sure you want to delete this item?'), {
     confirmButtonText: __('Delete'),
   }).then((result) => {
     if (!result.isConfirmed) {

@@ -42,7 +42,7 @@
               <strong>{{ __('Important:') }}</strong>
               {{
                 __(
-                  'Once saved, this document cannot be modified and will be automatically processed. Please review your documents and custom instructions before submitting.',
+                  'Once saved, this document cannot be modified. It is processed automatically if AI processing is enabled. Please review your documents and custom instructions before submitting.',
                 )
               }}
               <button

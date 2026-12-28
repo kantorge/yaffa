@@ -513,7 +513,7 @@ table.contextualActions({
         // Get confirmation from the user using SweetAlert
         Swal.fire({
           animation: false,
-          text: __('Are you sure to want to delete this item?'),
+          text: __('Are you sure you want to delete this item?'),
           icon: 'warning',
           showCancelButton: true,
           cancelButtonText: __('Cancel'),

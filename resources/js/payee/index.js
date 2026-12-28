@@ -333,7 +333,7 @@ const vueApp = createApp({
 
       ajaxIsBusy = true;
 
-      confirmDelete(__('Are you sure to want to delete this item?')).then(
+      confirmDelete(__('Are you sure you want to delete this item?')).then(
         (result) => {
           if (!result.isConfirmed) {
             ajaxIsBusy = false;
@@ -693,7 +693,7 @@ window.table.contextualActions({
     },
     {
       type: 'option',
-      title: __('Merge into an other payee'),
+      title: __('Merge into another payee'),
       contextMenuClasses: ['text-primary'],
       iconClass: 'fa fa-random',
       action: function (selectedRows) {

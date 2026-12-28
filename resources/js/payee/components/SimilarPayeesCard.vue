@@ -15,7 +15,7 @@
         <a
           class="btn btn-sm btn-outline-primary"
           :href="route('payees.merge.form', { payeeSource: similar.id })"
-          :title="__('Merge into an other payee')"
+          :title="__('Merge into another payee')"
         >
           <i class="fa fa-random"></i>
         </a>

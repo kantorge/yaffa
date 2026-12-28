@@ -838,7 +838,7 @@ export function initializeDeleteAssetButtonListener(
 
       button.addClass('busy');
 
-      confirmDelete(__('Are you sure to want to delete this item?')).then(
+      confirmDelete(__('Are you sure you want to delete this item?')).then(
         (result) => {
           if (!result.isConfirmed) {
             button.removeClass('busy');

@@ -117,7 +117,7 @@ $(function () {
       return;
     }
 
-    confirmAction(__('Are you sure to abandon this form?'), {
+    confirmAction(__('Discard your changes?'), {
       icon: 'warning',
     }).then((result) => {
       if (result.isConfirmed) {

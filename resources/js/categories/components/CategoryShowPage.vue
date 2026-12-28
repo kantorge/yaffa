@@ -171,7 +171,7 @@
           },
           {
             id: 'categoryMergeButton',
-            label: __('Merge into an other category'),
+            label: __('Merge into another category'),
             url: this.route('categories.merge.form', {
               categorySource: this.category.id,
             }),

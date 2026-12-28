@@ -44,7 +44,7 @@ return [
     "ai_documents_awaiting_action" => [
         "button_review_documents" => "Review Unprocessed Documents",
         "intro" => "You have :count AI document(s) older than :days days that have not been processed yet.",
-        "next_action_text" => "Old documents are removed automatically once they are finalized, but unprocessed ones are always kept. Review each of them, or delete the ones you no longer need. You will get this reminder daily until then.",
+        "next_action_text" => "Old documents are removed automatically once they are finalized, automatically recorded, dismissed or marked as duplicates. All others are always kept. Review each of them, or delete the ones you no longer need. You will get this reminder daily until then.",
         "subject" => "Old AI documents are waiting for you"
     ],
     "common" => [

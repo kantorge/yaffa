@@ -44,7 +44,7 @@ return [
     "ai_documents_awaiting_action" => [
         "button_review_documents" => "Examiner les documents non traités",
         "intro" => "Vous avez :count document(s) IA datant de plus de :days jours qui n'ont pas encore été traités.",
-        "next_action_text" => "Les anciens documents sont supprimés automatiquement une fois finalisés, mais les documents non traités sont toujours conservés. Examinez-les ou supprimez ceux dont vous n'avez plus besoin. Vous recevrez ce rappel chaque jour jusque-là.",
+        "next_action_text" => "Les anciens documents sont supprimés automatiquement une fois finalisés, enregistrés automatiquement, écartés ou marqués comme doublons. Tous les autres sont toujours conservés. Examinez-les ou supprimez ceux dont vous n'avez plus besoin. Vous recevrez ce rappel chaque jour jusque-là.",
         "subject" => "D'anciens documents IA vous attendent"
     ],
     "common" => [

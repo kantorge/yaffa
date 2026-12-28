@@ -65,11 +65,11 @@
             <li
               class="list-group-item d-flex justify-content-between align-items-center"
             >
-              {{ __('Merge into an other payee') }}
+              {{ __('Merge into another payee') }}
               <a
                 class="btn btn-sm btn-primary"
                 :href="mergeUrl"
-                :title="__('Merge into an other payee')"
+                :title="__('Merge into another payee')"
               >
                 <i class="fa fa-random"></i>
               </a>
@@ -301,7 +301,7 @@
         };
       },
       deletePayee() {
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;

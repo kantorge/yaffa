@@ -165,7 +165,7 @@
             <field-label
               for="document_retention_days"
               class="col-form-label col-sm-4"
-              :text="__('Delete finalized documents after (days)')"
+              :text="__('Delete closed documents after (days)')"
               :help="
                 __(
                   'Finalized, automatically recorded, duplicate and dismissed documents older than this are deleted daily, together with their stored files and received emails. Their transactions are kept. For older documents in any other status you get a daily reminder email instead.',

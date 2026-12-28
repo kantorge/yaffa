@@ -139,7 +139,7 @@ class CurrencyRateManagementTest extends DuskTestCase
                 ->click($deleteSelector)
                 // Wait for SweetAlert2 confirmation
                 ->waitFor('.swal2-popup', 5)
-                ->assertSee('Are you sure to want to delete this item?')
+                ->assertSee('Are you sure you want to delete this item?')
                 // Confirm deletion
                 ->click('.swal2-confirm')
                 // Wait for success toast

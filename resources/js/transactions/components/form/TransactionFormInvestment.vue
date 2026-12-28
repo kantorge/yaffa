@@ -1469,9 +1469,7 @@
         }
 
         confirmAction(
-          __(
-            'Are you sure, you want to change the transaction type? Some data might get lost.',
-          ),
+          __('Change the transaction type? Some data may be lost.'),
           { icon: 'warning', target: this.swalTargetSelector },
         ).then((result) => {
           if (result.isConfirmed) {

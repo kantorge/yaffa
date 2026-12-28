@@ -190,7 +190,7 @@
       },
       confirmDeleteItem(item) {
         confirmDelete(
-          this.__('Are you sure to want to delete this item?'),
+          this.__('Are you sure you want to delete this item?'),
         ).then((result) => {
           if (result.isConfirmed) {
             this.deleteItem(item);

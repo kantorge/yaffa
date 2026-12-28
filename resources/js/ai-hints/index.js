@@ -187,7 +187,7 @@ const buildTable = (rows) => {
       tableElement.on('click', '.button-delete-hint', function () {
         const id = Number($(this).data('id'));
 
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;

@@ -84,7 +84,7 @@ return [
     "list" => "Le champ :attribute doit être une liste.",
     "lowercase" => "Le champ :attribute doit être en minuscules.",
     "lt" => [
-        "array" => "L'attribut :attribute doit avoir moins d'éléments :value.",
+        "array" => "L'attribut :attribute doit avoir moins de :value éléments.",
         "file" => "L'attribut :attribute doit être inférieur à :value kilobytes.",
         "numeric" => "L'attribut :attribute doit être inférieur à la valeur :value.",
         "string" => "L'attribut :attribute doit contenir moins de caractères que la valeur :value."
@@ -152,7 +152,7 @@ return [
         "array" => "L'attribut :attribute doit contenir des éléments :size.",
         "file" => "L'attribut :attribute doit être :size kilobytes.",
         "numeric" => "L'attribut :attribute doit être :size.",
-        "string" => "L'attribut :attribute doit avoir une taille de caractères."
+        "string" => "L'attribut :attribute doit contenir :size caractères."
     ],
     "starts_with" => "L'attribut :attribute doit commencer par l'une des valeurs suivantes : :values.",
     "string" => "L'attribut :attribute doit être une chaîne de caractères.",

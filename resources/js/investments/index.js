@@ -167,7 +167,7 @@ let table = $('#investmentSummary').DataTable({
         const button = this;
 
         // Confirm the action with the user
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;
@@ -551,7 +551,7 @@ window.onboardingTourSteps = [
     popover: {
       title: __('Search investments'),
       description: __(
-        'Use this search box to quickly find investments by any table filed, like name, symbol, or ISIN number.',
+        'Use this search box to quickly find investments by any table field, like name, symbol, or ISIN number.',
       ),
     },
   },
