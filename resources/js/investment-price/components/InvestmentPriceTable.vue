@@ -11,9 +11,9 @@
     :currency="investment.currency"
     delete-route="api.v1.investment-prices.destroy"
     delete-route-param="investmentPrice"
-    :deleting-message="__('Deleting price...')"
+    :deleting-message="__('Deleting price…')"
     :deleted-message="__('Investment price deleted')"
-    :delete-failed-message="__('Failed to delete price')"
+    :delete-failed-message="__('Could not delete the price')"
     @edit-item="$emit('edit-price', $event)"
     @delete-item="$emit('delete-price', $event)"
   />

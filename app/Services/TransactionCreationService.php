@@ -178,7 +178,7 @@ class TransactionCreationService
 
             if ($validated['catch_up_schedule'] ?? false) {
                 if (!$sourceTransaction->transactionSchedule->catchUpToDate()) {
-                    throw new RuntimeException(__('Unable to catch up the schedule to the current date.'));
+                    throw new RuntimeException(__('Could not catch up the schedule to the current date.'));
                 }
             } else {
                 $sourceTransaction->transactionSchedule->skipNextInstance();

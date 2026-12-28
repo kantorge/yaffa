@@ -61,14 +61,14 @@ const vueApp = createApp({
           row.data(normalizedLearning).draw(false);
         }
 
-        toastHelpers.showSuccessToast(__('Category learning entry updated'));
+        toastHelpers.showSuccessToast(__('Learned category updated'));
 
         return;
       }
 
       window.categoryLearnings.push(normalizedLearning);
       window.table.row.add(normalizedLearning).draw(false);
-      toastHelpers.showSuccessToast(__('Category learning entry added'));
+      toastHelpers.showSuccessToast(__('Learned category added'));
     },
     showNewModal() {
       this.$refs.learningFormNew.show();
@@ -85,7 +85,7 @@ window.onboardingTourSteps = [
   {
     element: '#table',
     popover: {
-      title: __('Category learning'),
+      title: __('Learned categories'),
       description: __(
         'Each row stores how a transaction description was learned for a category. This helps future AI suggestions stay consistent.',
       ),
@@ -94,9 +94,9 @@ window.onboardingTourSteps = [
   {
     element: '#cardActions',
     popover: {
-      title: __('Category learning actions'),
+      title: __('Learned category actions'),
       description: __(
-        'Create a new category learning entry or merge two entries when they represent the same meaning.',
+        'Add a learned category, or merge two that mean the same thing.',
       ),
     },
   },
@@ -114,16 +114,16 @@ window.onboardingTourSteps = [
     popover: {
       title: __('Active filter'),
       description: __(
-        'Inactive category learning entries stay available for review and can be reactivated later.',
+        'Inactive learned categories stay available for review and can be reactivated later.',
       ),
     },
   },
   {
     element: '#table_filter_search_text',
     popover: {
-      title: __('Search category learning'),
+      title: __('Search learned categories'),
       description: __(
-        'Search across description, category, and usage to locate specific category learning entries.',
+        'Search by description, category, or usage to find a learned category.',
       ),
     },
   },
@@ -158,7 +158,7 @@ const createMergeSelect = (element, otherElement) =>
           (!other || String(item.category_id) === String(other.category_id)),
       );
     },
-    placeholder: __('Select category learning entry'),
+    placeholder: __('Select learned category'),
   });
 
 const mergeSourceElement = document.getElementById('merge_source_learning');
@@ -249,7 +249,7 @@ const buildTable = (rows) => {
         searchable: false,
         render: function (_data, _type, row) {
           return `<button class="btn btn-xs btn-primary button-edit-learning" data-id="${row.id}" title="${escapeHtml(__('Edit'))}"><i class="fa fa-edit"></i></button>
-              <button class="btn btn-xs btn-info button-merge-learning-row" data-id="${row.id}" title="${escapeHtml(__('Merge category learning entries'))}"><i class="fa fa-random"></i></button>
+              <button class="btn btn-xs btn-info button-merge-learning-row" data-id="${row.id}" title="${escapeHtml(__('Merge learned categories'))}"><i class="fa fa-random"></i></button>
                   <button class="btn btn-xs btn-danger button-delete-learning" data-id="${row.id}" title="${escapeHtml(__('Delete'))}"><i class="fa fa-trash"></i></button>`;
         },
       },
@@ -302,8 +302,8 @@ const buildTable = (rows) => {
           ? 'api.v1.category-learning.deactivate'
           : 'api.v1.category-learning.activate';
         const errorMessage = learning.active
-          ? __('Error while deactivating category learning entry')
-          : __('Error while activating category learning entry');
+          ? __('Could not deactivate the learned category')
+          : __('Could not activate the learned category');
 
         icon.removeClass().addClass('fa fa-spinner fa-spin');
 
@@ -319,7 +319,7 @@ const buildTable = (rows) => {
       tableElement.on('click', '.button-delete-learning', function () {
         const id = Number($(this).data('id'));
 
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;
@@ -339,13 +339,11 @@ const buildTable = (rows) => {
                   .row((_, data) => Number(data.id) === id)
                   .remove()
                   .draw(false);
-                toastHelpers.showSuccessToast(
-                  __('Category learning entry deleted'),
-                );
+                toastHelpers.showSuccessToast(__('Learned category deleted'));
               })
               .catch(() =>
                 toastHelpers.showErrorToast(
-                  __('Error while deleting category learning entry'),
+                  __('Could not delete the learned category'),
                 ),
               );
           },
@@ -397,9 +395,7 @@ window.axios
     buildTable(rows);
   })
   .catch(() => {
-    toastHelpers.showErrorToast(
-      __('Error while loading category learning entries'),
-    );
+    toastHelpers.showErrorToast(__('Could not load the learned categories'));
     buildTable([]);
   });
 
@@ -409,14 +405,14 @@ $('#button-submit-merge-learning').on('click', function () {
 
   if (!sourceId || !targetId) {
     toastHelpers.showErrorToast(
-      __('Please select both source and target category learning entries'),
+      __('Please select both a source and a target learned category'),
     );
     return;
   }
 
   if (sourceId === targetId) {
     toastHelpers.showErrorToast(
-      __('Please select different category learning entries'),
+      __('Please select different learned categories'),
     );
     return;
   }
@@ -446,12 +442,12 @@ $('#button-submit-merge-learning').on('click', function () {
       window.table.row.add(merged).draw(false);
 
       mergeModal.hide();
-      toastHelpers.showSuccessToast(__('Category learning entries merged'));
+      toastHelpers.showSuccessToast(__('Learned categories merged'));
     })
     .catch((error) => {
       const message =
         error.response?.data?.message ||
-        __('Error while merging category learning entries');
+        __('Could not merge the learned categories');
       toastHelpers.showErrorToast(message);
     });
 });

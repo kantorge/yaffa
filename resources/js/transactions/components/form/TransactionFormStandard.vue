@@ -473,7 +473,7 @@
                       class="fa fa-spinner fa-spin me-1"
                       aria-hidden="true"
                     ></i>
-                    {{ __('Checking for duplicates...') }}
+                    {{ __('Checking for duplicates…') }}
                   </template>
                   <template v-else-if="duplicateCheckStatus === 'failed'">
                     {{ __('Unavailable') }}
@@ -533,7 +533,7 @@
             ></button>
             <div v-if="showAiBanner">
               <h6 class="alert-heading mb-2">
-                ✨ {{ __('AI-Assisted Transaction') }}
+                ✨ {{ __('AI-assisted transaction') }}
               </h6>
               <p class="mb-1 small">
                 {{
@@ -552,13 +552,6 @@
                     : __('Another document may describe this purchase')
                 }}
               </h6>
-              <p class="small mb-2">
-                {{
-                  __(
-                    'Repeated purchases are normal, so you can still save this transaction.',
-                  )
-                }}
-              </p>
               <ul
                 v-if="duplicateMatches.transactions.length"
                 class="small mb-2"
@@ -1664,9 +1657,7 @@
         // Confirm transaction type change with user
         const target = event.currentTarget;
         confirmAction(
-          __(
-            'Are you sure, you want to change the transaction type? Some data might get lost.',
-          ),
+          __('Change the transaction type? Some data may be lost.'),
           { icon: 'warning', target: this.swalTargetSelector },
         ).then((result) => {
           if (result.isConfirmed) {

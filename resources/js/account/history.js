@@ -85,7 +85,7 @@ let historyTable = $(selectorHistoryTable).DataTable({
             (row.config_type === 'standard' || row.config_type === 'investment')
             ? row.reconciled
               ? __('Reconciled')
-              : __('Uncleared')
+              : __('Unreconciled')
             : __('Unavailable');
         }
         return !row.schedule &&
@@ -532,7 +532,11 @@ scheduleTable.contextualActions({
 });
 
 $('input[name=reconciled]').on('change', function () {
-  $(selectorHistoryTable).DataTable().column(1).search(this.value).draw();
+  $(selectorHistoryTable)
+    .DataTable()
+    .column(1)
+    .search(this.value && `^${this.value}$`, true, false)
+    .draw();
 });
 
 $(selectorHistoryTable).on('click', 'i.reconcile', function () {

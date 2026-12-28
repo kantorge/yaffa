@@ -17,15 +17,15 @@
                 <div class="d-inline-block">
                     <div class="btn-group">
                         <label class="btn btn-primary" title="{{ __('Show reconciled only') }}">
-                            <input type="radio" name="reconciled" value="Reconciled" class="btn-check">
+                            <input type="radio" name="reconciled" value="{{ __('Reconciled') }}" class="btn-check">
                             <span class="fa fa-fw fa-check"></span>
                         </label>
                         <label class="btn btn-primary active" title="{{ __('Show all transactions') }}">
                             <input type="radio" name="reconciled" value="" class="btn-check" checked="checked">
                             <span class="fa fa-fw fa-circle"></span>
                         </label>
-                        <label class="btn btn-primary" title="{{ __('Show uncleared only') }}">
-                            <input type="radio" name="reconciled" value="Uncleared" class="btn-check">
+                        <label class="btn btn-primary" title="{{ __('Show unreconciled only') }}">
+                            <input type="radio" name="reconciled" value="{{ __('Unreconciled') }}" class="btn-check">
                             <span class="fa fa-fw fa-close"></span>
                         </label>
                     </div>

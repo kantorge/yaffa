@@ -200,7 +200,7 @@ class AlphaVantageProvider implements InvestmentPriceProvider
 
     public function getDescription(): string
     {
-        return __('Alpha Vantage is a leading provider of free APIs for historical and real-time data on stocks, forex (FX), and digital/crypto currencies.');
+        return __('Alpha Vantage provides free stock, forex and crypto price data.');
     }
 
     public function getInstructions(): string
@@ -231,7 +231,7 @@ class AlphaVantageProvider implements InvestmentPriceProvider
             'properties' => [
                 'api_key' => [
                     'type' => 'string',
-                    'label' => __('API Key'),
+                    'label' => __('API key'),
                     'minLength' => 8,
                     'maxLength' => 191,
                 ],

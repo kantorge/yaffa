@@ -3,8 +3,8 @@
     :id="id"
     ref="formModal"
     :action="action"
-    :new-title="__('Add new category learning entry')"
-    :edit-title="__('Edit category learning entry')"
+    :new-title="__('Add new learned category')"
+    :edit-title="__('Edit learned category')"
     :form="form"
     @submit="onSubmit"
   >
@@ -64,7 +64,7 @@
     <div v-show="similarLearnings.length > 0" class="row mb-3">
       <hr />
       <span class="form-label col-sm-3">{{
-        __('Similar category learning entries')
+        __('Similar learned categories')
       }}</span>
       <div class="col-sm-9">
         <ul id="similar-learning-list" class="list-unstyled">
@@ -328,7 +328,7 @@
         } else {
           if (this.formUrl === null) {
             this.form.errors.set({
-              general: __('Failed to determine API endpoint'),
+              general: __('Could not determine the API endpoint'),
             });
 
             return;

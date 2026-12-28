@@ -31,7 +31,7 @@
           role="status"
           aria-hidden="true"
         ></span>
-        {{ __('Checking for duplicates...') }}
+        {{ __('Checking for duplicates…') }}
       </div>
       <div v-else class="d-flex flex-column gap-3">
         <DuplicateCandidatesPanel

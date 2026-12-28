@@ -107,7 +107,7 @@ class CategoryLearningManagementService
     {
         if ($source->category_id !== $target->category_id) {
             throw ValidationException::withMessages([
-                'target_id' => __('You can only merge category learning entries that belong to the same category.'),
+                'target_id' => __('Only learned categories that point to the same category can be merged.'),
             ]);
         }
 

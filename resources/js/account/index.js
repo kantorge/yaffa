@@ -153,7 +153,7 @@ window.table = $(dataTableSelector).DataTable({
         error: function (_data) {
           toastHelpers.showToast(
             __('Error'),
-            __('Error while changing account active state.'),
+            __('Could not change the active state of the account.'),
             'bg-danger',
             {
               headerSmall: transactionLink(
@@ -236,7 +236,7 @@ table.contextualActions({
         const account = row[0];
 
         // Get confirmation from the user
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;
@@ -263,9 +263,7 @@ table.contextualActions({
                 toastHelpers.showSuccessToast(__('Account deleted'));
               })
               .catch((_) => {
-                toastHelpers.showErrorToast(
-                  __('Error while trying to delete account'),
-                );
+                toastHelpers.showErrorToast(__('Could not delete the account'));
               });
           },
         );

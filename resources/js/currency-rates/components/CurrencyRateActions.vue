@@ -99,7 +99,7 @@
         this.isLoadingMissing = true;
 
         toastHelpers.showLoaderToast(
-          this.__('Loading missing rates...'),
+          this.__('Loading missing rates…'),
           'toast-loading-missing-rates',
         );
 
@@ -120,7 +120,7 @@
         } catch (error) {
           toastHelpers.showErrorToast(
             error.response?.data?.message ||
-              this.__('Failed to load missing rates'),
+              this.__('Could not load the missing rates'),
           );
         } finally {
           this.isLoadingMissing = false;

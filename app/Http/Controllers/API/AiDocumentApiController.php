@@ -208,10 +208,11 @@ class AiDocumentApiController extends Controller
     /**
      * Cleanup old AI documents
      *
-     * Queues the retention cleanup for the authenticated user. It deletes finalized AI documents older
-     * than the user's retention period (`document_retention_days`), together with their stored files and
-     * received emails, and emails a reminder about older documents that are not finalized. The
-     * transactions created from the documents are kept. Does nothing if no retention period is set.
+     * Queues the retention cleanup for the authenticated user. It deletes finalized, automatically
+     * recorded, duplicate and dismissed AI documents older than the user's retention period
+     * (`document_retention_days`), together with their stored files and received emails, and emails a
+     * reminder about older documents in any other status. The transactions created from the documents
+     * are kept. Does nothing if no retention period is set.
      */
     public function cleanupOldFiles(Request $request): JsonResponse
     {

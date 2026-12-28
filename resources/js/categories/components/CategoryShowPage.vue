@@ -171,7 +171,7 @@
           },
           {
             id: 'categoryMergeButton',
-            label: __('Merge into an other category'),
+            label: __('Merge into another category'),
             url: this.route('categories.merge.form', {
               categorySource: this.category.id,
             }),
@@ -222,7 +222,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Error getting transactions: :error', { error }),
+              __('Could not load the transactions: :error', { error }),
             );
           })
           .finally(() => {
@@ -249,9 +249,7 @@
             this.overview = response.data;
           })
           .catch(() => {
-            toastHelpers.showErrorToast(
-              __('Error while refreshing the overview'),
-            );
+            toastHelpers.showErrorToast(__('Could not refresh the overview'));
           });
       },
       // No in-page drill-down here: hand over to Find transactions

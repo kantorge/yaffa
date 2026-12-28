@@ -9,7 +9,7 @@ function openStandalone(draft, templateId) {
     document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
   if (!csrfToken) {
-    toastHelpers.showErrorToast(__('Unable to open the transaction form.'));
+    toastHelpers.showErrorToast(__('Could not open the transaction form.'));
     return;
   }
 
@@ -73,6 +73,6 @@ export function useTemplate(templateId, { preferModal = true } = {}) {
       );
     })
     .catch(() => {
-      toastHelpers.showErrorToast(__('Unable to load the template.'));
+      toastHelpers.showErrorToast(__('Could not load the template.'));
     });
 }

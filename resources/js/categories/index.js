@@ -230,7 +230,7 @@ window.table = $(dataTableSelector).DataTable({
           '<a href="' +
           route('categories.merge.form', { categorySource: data }) +
           '" class="btn btn-xs btn-primary" title="' +
-          __('Merge into an other category') +
+          __('Merge into another category') +
           '"><i class="fa fa-random"></i></a> '
         );
       },
@@ -299,7 +299,7 @@ window.table = $(dataTableSelector).DataTable({
         },
         error: function (_data) {
           toastHelpers.showErrorToast(
-            __('Error while changing category active state.'),
+            __('Could not change the active state of the category.'),
           );
         },
         complete: function (_data) {

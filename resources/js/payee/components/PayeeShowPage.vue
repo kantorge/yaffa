@@ -65,11 +65,11 @@
             <li
               class="list-group-item d-flex justify-content-between align-items-center"
             >
-              {{ __('Merge into an other payee') }}
+              {{ __('Merge into another payee') }}
               <a
                 class="btn btn-sm btn-primary"
                 :href="mergeUrl"
-                :title="__('Merge into an other payee')"
+                :title="__('Merge into another payee')"
               >
                 <i class="fa fa-random"></i>
               </a>
@@ -249,7 +249,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Error getting transactions: :error', { error }),
+              __('Could not load the transactions: :error', { error }),
             );
           })
           .finally(() => {
@@ -276,9 +276,7 @@
             this.overview = response.data;
           })
           .catch(() => {
-            toastHelpers.showErrorToast(
-              __('Error while refreshing the overview'),
-            );
+            toastHelpers.showErrorToast(__('Could not refresh the overview'));
           });
       },
       // No in-page drill-down here: hand over to Find transactions
@@ -301,7 +299,7 @@
         };
       },
       deletePayee() {
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;
@@ -320,7 +318,7 @@
                 // E.g. "Payee is in use": the overview doesn't count schedules
                 toastHelpers.showErrorToast(
                   error.response?.data?.error ||
-                    __('Error while trying to delete payee'),
+                    __('Could not delete the payee'),
                 );
               });
           },

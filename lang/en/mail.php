@@ -42,9 +42,9 @@ return [
         "what_to_do" => "What to do"
     ],
     "ai_documents_awaiting_action" => [
-        "button_review_documents" => "Review Unprocessed Documents",
+        "button_review_documents" => "Review unprocessed documents",
         "intro" => "You have :count AI document(s) older than :days days that have not been processed yet.",
-        "next_action_text" => "Old documents are removed automatically once they are finalized, but unprocessed ones are always kept. Review each of them, or delete the ones you no longer need. You will get this reminder daily until then.",
+        "next_action_text" => "Old documents are removed automatically once they are finalized, automatically recorded, dismissed or marked as duplicates. All others are always kept. Review each of them, or delete the ones you no longer need. You will get this reminder daily until then.",
         "subject" => "Old AI documents are waiting for you"
     ],
     "common" => [
@@ -66,11 +66,11 @@ return [
         "intro" => "The import from your Google Drive folder \":folder\" failed.",
         "intro_unnamed_folder" => "The import from [your Google Drive folder](:url) failed.",
         "restart_manual" => "You started this sync by hand. If it still fails after the automatic retries, start it again from your Google Drive settings: the scheduled import may skip older files that this sync would have picked up.",
-        "subject" => "Google Drive Import Failed",
+        "subject" => "Google Drive import failed",
         "will_retry" => "It will be retried automatically on the next scheduled run. Failures in a row so far: :count."
     ],
     "google_drive_import_success" => [
-        "button_open_documents" => "Open AI Documents",
+        "button_open_documents" => "Open AI documents",
         "disposition_warning" => "The follow-up action you set (delete, move or rename) failed for :count imported file(s).",
         "disposition_warning_detail" => "The files were imported successfully, but they are unchanged in your import folder. You may want to tidy them up there yourself.",
         "failed_downloads" => "Download failures: :count",
@@ -83,7 +83,7 @@ return [
         "skipped_existing" => "Skipped (already imported): :count",
         "skipped_too_large" => "Skipped (too large): :count",
         "skipped_unsupported" => "Skipped (unsupported type): :count",
-        "subject" => "Google Drive Import Completed"
+        "subject" => "Google Drive import completed"
     ],
     "labels" => [
         "document_kind" => "Document",

@@ -2,10 +2,10 @@
   <div class="card border-info border-top-3 mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
       <div class="card-title">
-        {{ __('AI Processing Environment') }}
+        {{ __('AI processing environment') }}
       </div>
       <info-popover
-        :subject="__('AI Processing Environment')"
+        :subject="__('AI processing environment')"
         :content="
           __(
             'These settings are provided by the system administrator, and displayed for informational purposes only.',
@@ -16,7 +16,7 @@
     <div class="card-body">
       <div class="row g-3">
         <div class="col-12 col-lg-6">
-          <h4 class="mb-2">{{ __('Store Incoming Emails') }}</h4>
+          <h4 class="mb-2">{{ __('Store incoming emails') }}</h4>
           <div class="mb-1">
             <strong>{{ __('Enabled') }}: </strong>
             <span

@@ -82,7 +82,7 @@
         <span
           v-else-if="match_type === 'exact'"
           class="badge bg-success"
-          :title="__('Exact match from learning')"
+          :title="__('Exact match from learned categories')"
         >
           <i class="fa fa-check me-1"></i>{{ __('Exact') }}
         </span>
@@ -299,7 +299,7 @@
 
       learnRecommendationTooltip() {
         if (!this.categoryIdData) {
-          return __('Select category first to store learning');
+          return __('Select a category first, so it can be learned');
         }
 
         if (this.learnRecommendation) {

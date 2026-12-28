@@ -44,7 +44,7 @@ return [
     "ai_documents_awaiting_action" => [
         "button_review_documents" => "Revisar documentos sin procesar",
         "intro" => "Tienes :count documento(s) de IA con más de :days días que aún no se han procesado.",
-        "next_action_text" => "Los documentos antiguos se eliminan automáticamente una vez finalizados, pero los que están sin procesar siempre se conservan. Revisa cada uno de ellos o elimina los que ya no necesites. Recibirás este recordatorio a diario hasta entonces.",
+        "next_action_text" => "Los documentos antiguos se eliminan automáticamente una vez finalizados, registrados automáticamente, descartados o marcados como duplicados. Todos los demás se conservan siempre. Revisa cada uno de ellos o elimina los que ya no necesites. Recibirás este recordatorio a diario hasta entonces.",
         "subject" => "Tienes documentos de IA antiguos pendientes"
     ],
     "common" => [

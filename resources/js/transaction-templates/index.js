@@ -85,7 +85,7 @@ axios
   .get(window.route('api.v1.transaction-templates.index'))
   .then((response) => table.rows.add(response.data).draw())
   .catch(() =>
-    toastHelpers.showErrorToast(__('Unable to load the templates.')),
+    toastHelpers.showErrorToast(__('Could not load the templates.')),
   );
 
 $(dataTableSelector).on('click', '.data-use:not(.busy)', function () {
@@ -112,7 +112,7 @@ $(dataTableSelector).on(
       )
       .then((response) => row.data(response.data.template))
       .catch(() =>
-        toastHelpers.showErrorToast(__('Unable to update the template.')),
+        toastHelpers.showErrorToast(__('Could not update the template.')),
       )
       .finally(() => row.invalidate().draw(false));
   },
@@ -141,9 +141,7 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
           toastHelpers.showSuccessToast(__('Template deleted'));
         })
         .catch(() =>
-          toastHelpers.showErrorToast(
-            __('Error while trying to delete template'),
-          ),
+          toastHelpers.showErrorToast(__('Could not delete the template')),
         )
         .finally(() => button.removeClass('busy'));
     },

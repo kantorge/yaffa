@@ -318,7 +318,7 @@ class AccountApiController extends Controller
     public function updateAccount(AccountEntityRequest $request, AccountEntity $accountEntity, BudgetService $budgetService): JsonResponse
     {
         if (! $accountEntity->config instanceof Account) {
-            return response()->json(['message' => __('This account entity is not an account.')], Response::HTTP_BAD_REQUEST);
+            return response()->json(['message' => __('This is not an account.')], Response::HTTP_BAD_REQUEST);
         }
 
         // AccountEntityRequest also accepts payees, and then validates the config as a payee's
@@ -358,7 +358,7 @@ class AccountApiController extends Controller
     public function getInvestmentHoldings(AccountEntity $accountEntity, InvestmentService $investmentService): JsonResponse
     {
         if ($accountEntity->config_type !== 'account') {
-            return response()->json(['message' => __('This account entity is not an account.')], Response::HTTP_BAD_REQUEST);
+            return response()->json(['message' => __('This is not an account.')], Response::HTTP_BAD_REQUEST);
         }
 
         /** @var Account $account */
@@ -559,7 +559,7 @@ class AccountApiController extends Controller
             return response()
                 ->json(
                     [
-                        'message' => __('This account entity is not an account.'),
+                        'message' => __('This is not an account.'),
                     ],
                     Response::HTTP_BAD_REQUEST
                 );
@@ -595,7 +595,7 @@ class AccountApiController extends Controller
     public function patchCashBand(CashBandRequest $request, AccountEntity $accountEntity): JsonResponse
     {
         if ($accountEntity->config_type !== 'account') {
-            return response()->json(['message' => __('This account entity is not an account.')], Response::HTTP_BAD_REQUEST);
+            return response()->json(['message' => __('This is not an account.')], Response::HTTP_BAD_REQUEST);
         }
 
         // Locked, so the account's currency and mode can't change between the check and the write

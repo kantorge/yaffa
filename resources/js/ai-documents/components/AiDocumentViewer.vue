@@ -216,7 +216,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -244,7 +244,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -274,7 +274,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -304,7 +304,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -826,7 +826,7 @@
       })
       .catch((error) => {
         transactionError.value = __(
-          'Error while loading the transaction: :errorMessage',
+          'Could not load the transaction: :errorMessage',
           { errorMessage: error.response?.data?.message || error.message },
         );
       })
@@ -862,7 +862,7 @@
       })
       .catch((error) => {
         toastHelpers.showErrorToast(
-          __('Error while reviewing document: :errorMessage', {
+          __('Could not review the document: :errorMessage', {
             errorMessage: error.response?.data?.message || error.message,
           }),
         );
@@ -1125,7 +1125,7 @@
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while reprocessing document: :errorMessage', {
+            __('Could not reprocess the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -1159,7 +1159,7 @@
       })
       .catch((error) => {
         toastHelpers.showErrorToast(
-          __('Error while dismissing document: :errorMessage', {
+          __('Could not dismiss the document: :errorMessage', {
             errorMessage: error.response?.data?.error || error.message,
           }),
         );
@@ -1196,7 +1196,7 @@
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while deleting document: :errorMessage', {
+            __('Could not delete the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -1355,7 +1355,7 @@
       .catch((error) => {
         toastHelpers.showErrorToast(
           error.response?.data?.errors?.alias?.[0] ||
-            __('Unable to add the alias.'),
+            __('Could not add the alias.'),
         );
       });
   };

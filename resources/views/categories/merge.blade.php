@@ -38,7 +38,7 @@
                     <div class="col-md-6">
                         <div class="form-group">
                             <label for="category_target" class="form-label">
-                                {{ __('Where to merge category') }}
+                                {{ __('Merge into') }}
                             </label>
                             <select
                                 class="form-select"

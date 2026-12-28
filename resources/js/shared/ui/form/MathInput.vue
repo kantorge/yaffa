@@ -68,7 +68,7 @@
 
           // Display a toast message
           toastHelpers.showErrorToast(
-            __('Error while evaluating the input as a mathematical expression'),
+            __('Could not evaluate the input as a mathematical expression'),
           );
         }
 

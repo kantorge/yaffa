@@ -11,7 +11,7 @@
     <form action="{{ route('search') }}" method="get">
         <div class="input-group">
             <input type="text" name="q" value="{{ $searchTerm }}" class="form-control"
-                   placeholder="{{ __('Search...') }}" autocomplete="off">
+                   placeholder="{{ __('Search…') }}" autocomplete="off">
             <button type="submit" id="search-btn" class="btn btn-info btn-flat"><i class="fa fa-search"></i></button>
         </div>
     </form>

@@ -432,7 +432,7 @@ let reloadData = function () {
           ? __(
               'Loading the budget chart timed out. Please try again with fewer categories, or try again later.',
             )
-          : __('Failed to load the budget chart: :error', {
+          : __('Could not load the budget chart: :error', {
               error: jqXHR.statusText || textStatus,
             });
 
@@ -933,7 +933,7 @@ installRouteGlobal(suggestionsApp);
 const suggestionsPanel = suggestionsApp.mount('#budgetSuggestionsApp');
 
 function confirmAndDelete(routeName, routeParams, id) {
-  confirmDelete(__('Are you sure to want to delete this item?'), {
+  confirmDelete(__('Are you sure you want to delete this item?'), {
     confirmButtonText: __('Delete'),
   }).then((result) => {
     if (!result.isConfirmed) {
@@ -948,7 +948,7 @@ function confirmAndDelete(routeName, routeParams, id) {
       })
       .catch(function (error) {
         toastHelpers.showErrorToast(
-          __('Error deleting (#:id): :error', {
+          __('Could not delete (#:id): :error', {
             id,
             error: error.response?.data?.message || error.message,
           }),

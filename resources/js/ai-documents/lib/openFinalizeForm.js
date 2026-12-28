@@ -33,7 +33,7 @@ const submitToStandaloneForm = (draft, aiDocumentId) => {
       ?.getAttribute('content');
 
   if (!csrfToken) {
-    toastHelpers.showErrorToast(__('Unable to open finalize view.'));
+    toastHelpers.showErrorToast(__('Could not open the finalize view.'));
     return;
   }
 

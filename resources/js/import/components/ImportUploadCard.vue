@@ -38,7 +38,7 @@
           <option :value="null">
             {{
               loadingProfiles
-                ? __('Loading profiles...')
+                ? __('Loading profiles…')
                 : __('— Select a profile —')
             }}
           </option>
@@ -117,7 +117,7 @@
           role="status"
           aria-hidden="true"
         ></i>
-        {{ loading ? __('Parsing...') : __('Upload and parse') }}
+        {{ loading ? __('Parsing…') : __('Upload and parse') }}
       </button>
     </div>
 

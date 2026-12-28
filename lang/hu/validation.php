@@ -1,14 +1,14 @@
 <?php
 
 return [
-    "accepted" => "A(z) :attribútumot el kell fogadni.",
+    "accepted" => "A(z) :attribute mezőt el kell fogadni.",
     "accepted_if" => "Az :attribute mezőt el kell fogadni, ha az :other értéke :value.",
     "active_url" => "A(z) :attribute nem érvényes URL-cím.",
     "after" => "A(z) :attribute értékének a :date utáni dátumnak kell lennie.",
     "after_or_equal" => "A(z) :attribute dátumának a :date paraméternél későbbinek vagy azzal egyenlőnek kell lennie.",
-    "alpha" => "Az :attribútum csak betűket tartalmazhat.",
+    "alpha" => "Az :attribute csak betűket tartalmazhat.",
     "alpha_dash" => "Az :attribute csak betűket, számokat, kötőjeleket és aláhúzásjeleket tartalmazhat.",
-    "alpha_num" => "Az :attribútum csak betűket és számokat tartalmazhat.",
+    "alpha_num" => "Az :attribute csak betűket és számokat tartalmazhat.",
     "any_of" => "A(z) :attribute mező érvénytelen.",
     "array" => "A :attribute-nak tömbnek kell lennie.",
     "ascii" => "Az :attribute mező csak egybájtos alfanumerikus karaktereket és szimbólumokat tartalmazhat.",

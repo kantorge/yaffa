@@ -35,7 +35,7 @@
           <i class="fa fa-spinner fa-spin"></i> {{ __('Loading') + '...' }}
         </div>
         <div v-else-if="error" class="alert alert-danger mb-0">
-          {{ __('Unable to load the candidates.') }}
+          {{ __('Could not load the candidates.') }}
         </div>
         <p v-else-if="rows.length === 0" class="mb-0">
           {{ __('No payees in this group.') }}

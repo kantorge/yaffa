@@ -90,7 +90,7 @@
       modalTitle() {
         const titles = new Map([
           ['create', __('Add new transaction')],
-          ['edit', __('Modify existing transaction')],
+          ['edit', __('Edit existing transaction')],
           ['clone', __('Clone existing transaction')],
           ['enter', __('Enter scheduled transaction instance')],
           ['replace', __('Clone scheduled transaction and close base item')],

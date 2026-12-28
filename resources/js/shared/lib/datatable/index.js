@@ -650,7 +650,7 @@ export function deleteTransactionRow(selector, id) {
     .catch(function (error) {
       // Emit a custom event to global scope about the result
       toastHelpers.showErrorToast(
-        __('Error deleting transaction (#:transactionId): :error', {
+        __('Could not delete the transaction (#:transactionId): :error', {
           transactionId: id,
           error: error,
         }),
@@ -726,7 +726,7 @@ export function triggerTransactionQuickView(id) {
     })
     .catch((error) => {
       toastHelpers.showErrorToast(
-        __('Error getting transactions: :error', { error: error }),
+        __('Could not load the transactions: :error', { error: error }),
       );
     });
 }
@@ -838,7 +838,7 @@ export function initializeDeleteAssetButtonListener(
 
       button.addClass('busy');
 
-      confirmDelete(__('Are you sure to want to delete this item?')).then(
+      confirmDelete(__('Are you sure you want to delete this item?')).then(
         (result) => {
           if (!result.isConfirmed) {
             button.removeClass('busy');
@@ -853,8 +853,7 @@ export function initializeDeleteAssetButtonListener(
             })
             .catch(function (error) {
               toastHelpers.showErrorToast(
-                error.response?.data?.error ||
-                  __('Error while trying to delete item'),
+                error.response?.data?.error || __('Could not delete the item'),
               );
             })
             .finally(function () {
@@ -1002,7 +1001,7 @@ export function categoryTree(
               callback.call(this, categories);
             })
             .catch(() => {
-              toastHelpers.showErrorToast(__('Failed to load categories'));
+              toastHelpers.showErrorToast(__('Could not load the categories'));
               callback.call(this, []);
             });
         },

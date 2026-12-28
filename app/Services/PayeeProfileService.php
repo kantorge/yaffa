@@ -265,10 +265,10 @@ class PayeeProfileService
                 $multi = (float) $profile->multi_item_share;
 
                 if (! $config->itemization_expected && $multi >= self::MULTI_ITEM_SHARE_FOR_MISMATCH) {
-                    $groups['itemization_mismatch'][] = $row + ['reason' => __(':percent% of the transactions have several items, but this payee is set to summary sufficient.', ['percent' => round($multi * 100)])];
+                    $groups['itemization_mismatch'][] = $row + ['reason' => __(':percent% of the transactions have several items, but this payee is set to "Total is enough".', ['percent' => round($multi * 100)])];
                     $grouped = true;
                 } elseif ($config->itemization_expected && $multi <= self::SINGLE_ITEM_SHARE_FOR_MISMATCH) {
-                    $groups['itemization_mismatch'][] = $row + ['reason' => __('Almost every transaction has a single item, but this payee is set to itemization expected.')];
+                    $groups['itemization_mismatch'][] = $row + ['reason' => __('Almost every transaction has a single item, but this payee is set to "Itemized receipt needed".')];
                     $grouped = true;
                 }
 

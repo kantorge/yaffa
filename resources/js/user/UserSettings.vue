@@ -93,7 +93,7 @@
             for="end_date"
             class="col-form-label col-sm-6"
             :text="__('End date for YAFFA')"
-            :help="__('How long would you like YAFFA to calculate forecasts.')"
+            :help="__('How far ahead YAFFA calculates forecasts.')"
           ></field-label>
           <div class="col-sm-6">
             <input

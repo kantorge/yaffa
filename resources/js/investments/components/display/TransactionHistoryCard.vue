@@ -7,7 +7,7 @@
         type="search"
         class="form-control form-control-sm w-auto flex-grow-1 flex-md-grow-0"
         autocomplete="off"
-        :placeholder="__('Search...')"
+        :placeholder="__('Search…')"
         :aria-label="__('Search')"
       />
       <a

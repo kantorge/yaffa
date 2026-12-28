@@ -47,7 +47,7 @@ const table = $(dataTableSelector).DataTable({
     },
     {
       data: 'iso_code',
-      title: __('ISO Code'),
+      title: __('ISO code'),
     },
     {
       data: 'auto_update',
@@ -176,7 +176,7 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
   const button = $(this);
   const id = Number(button.data('id'));
 
-  confirmDelete(__('Are you sure to want to delete this item?')).then(
+  confirmDelete(__('Are you sure you want to delete this item?')).then(
     (result) => {
       if (!result.isConfirmed) {
         return;
@@ -202,8 +202,7 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
         })
         .catch(function (error) {
           toastHelpers.showErrorToast(
-            error.response?.data?.error ||
-              __('Error while trying to delete currency'),
+            error.response?.data?.error || __('Could not delete the currency'),
           );
         })
         .finally(function () {

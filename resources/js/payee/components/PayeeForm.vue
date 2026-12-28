@@ -128,13 +128,13 @@
             v-model="form.config.itemization_expected"
             class="form-select"
           >
-            <option :value="false">{{ __('Summary is sufficient') }}</option>
-            <option :value="true">{{ __('Itemization expected') }}</option>
+            <option :value="false">{{ __('Total is enough') }}</option>
+            <option :value="true">{{ __('Itemized receipt needed') }}</option>
           </select>
           <div class="form-text">
             {{
               __(
-                'Choose itemization expected for payees where you record the individual items of a receipt, such as a grocery store.',
+                'Choose "Itemized receipt needed" for payees where you record the individual items of a receipt, such as a grocery store.',
               )
             }}
           </div>
@@ -376,7 +376,7 @@
 
             console.error('Error loading payee:', error);
             this.resetForm();
-            showErrorToast(__('Failed to load payee data'));
+            showErrorToast(__('Could not load the payee data'));
           });
       },
 
@@ -446,7 +446,7 @@
         return fetch(route('api.v1.payees.show', { accountEntity: payeeId }))
           .then((response) => {
             if (!response.ok) {
-              throw new Error('Failed to load payee data');
+              throw new Error('Could not load the payee data');
             }
             return response.json();
           })
@@ -630,7 +630,7 @@
         } else {
           if (this.formUrl === null) {
             this.form.errors.set({
-              general: __('Failed to determine API endpoint'),
+              general: __('Could not determine the API endpoint'),
             });
 
             return;

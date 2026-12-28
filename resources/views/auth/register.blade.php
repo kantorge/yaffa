@@ -235,7 +235,7 @@
                             </button>
                         </form>
                         <p class="text-medium-emphasis mt-3">
-                            {{ __('Do you have an account?') }}
+                            {{ __('Already have an account?') }}
                             <a href="{{ route('login') }}">{{ __('Click here to sign in') }}</a>
                         </p>
                     </div>

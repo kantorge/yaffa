@@ -9,7 +9,7 @@
                     <div class="card-body p-4">
                         @include('template.components.language-selector')
 
-                        <h2>{{ __('Reset Password') }}</h2>
+                        <h2>{{ __('Reset password') }}</h2>
 
                         @session('status')
                         <div class="alert alert-success" role="alert">
@@ -26,7 +26,7 @@
                             @include('auth.components.email', ['autofocus' => true])
 
                             <button type="submit" class="btn btn-primary">
-                                {{ __('Send Password Reset Link') }}
+                                {{ __('Send password reset link') }}
                             </button>
                         </form>
                     </div>

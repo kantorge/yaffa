@@ -45,7 +45,9 @@
       <select id="target-account" class="form-select"></select>
       <div v-if="loadError" class="alert alert-danger mt-2 mb-0" role="alert">
         {{
-          __('Unable to load accounts. Please refresh the page and try again.')
+          __(
+            'Could not load the accounts. Please refresh the page and try again.',
+          )
         }}
         <button
           type="button"
@@ -136,7 +138,7 @@
       },
       async loadAccounts() {
         this.loadError = false;
-        lockSelect(this.accountSelect, __('Loading accounts...'));
+        lockSelect(this.accountSelect, __('Loading accounts…'));
         try {
           this.selectData = await loadSelectData();
           unlockSelect(this.accountSelect, __('Select account'));

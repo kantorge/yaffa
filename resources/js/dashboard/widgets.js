@@ -33,9 +33,7 @@ export const WIDGETS = {
     usualHeight: 440,
     props: () => ({
       cardTitle: __('Welcome to YAFFA!'),
-      cardBody: __(
-        'We recommend completing the following steps to have a great experience with YAFFA.',
-      ),
+      cardBody: __('Complete these steps to get started with YAFFA.'),
       completedMessage: __(
         'Congratulations! Keep using YAFFA. You can dismiss this widget.',
       ),

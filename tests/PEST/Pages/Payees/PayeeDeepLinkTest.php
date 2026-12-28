@@ -84,7 +84,7 @@ it('does not reopen a deep-linked modal after it is closed and the page is reloa
 
 it('shows an error and no half-filled modal for an unknown ?edit id', function () {
     $page = visit(route('account-entity.index', ['type' => 'payee', 'edit' => 999999]));
-    $this->waitUntil($page, "document.body.innerText.includes('Failed to load payee data')");
+    $this->waitUntil($page, "document.body.innerText.includes('Could not load the payee data')");
 
     $page->assertQueryStringMissing('edit')
         ->assertScript(modalIsOpen('editPayeeModal'), false);

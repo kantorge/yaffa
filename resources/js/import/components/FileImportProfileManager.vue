@@ -175,7 +175,7 @@
             <label class="form-label small">
               {{ __('Column mapping (JSON)') }}
               <span class="text-muted fw-normal">{{
-                __('— source header: canonical field')
+                __('— source header: YAFFA field')
               }}</span>
             </label>
             <textarea
@@ -191,7 +191,7 @@
             <div class="form-text">
               {{
                 __(
-                  'Map each source column header to a canonical field: date, amount, payee, comment, reference, category, ignore.',
+                  'Map each source column header to a YAFFA field: date, amount, payee, comment, reference, category, ignore.',
                 )
               }}
             </div>
@@ -214,7 +214,7 @@
               class="border rounded p-3 bg-body-secondary mt-2"
             >
               <div class="fw-semibold small mb-2">
-                {{ __('AI Profile Re-suggestion') }}
+                {{ __('AI profile re-suggestion') }}
               </div>
               <div class="alert alert-info small mb-2 py-2">
                 <i class="fa fa-info-circle me-1"></i>

@@ -396,7 +396,7 @@ table.contextualActions({
           .catch(function (error) {
             // Emit a custom event to global scope about the result
             toastHelpers.showErrorToast(
-              __('Error skipping transaction (#:transactionId): :error', {
+              __('Could not skip the transaction (#:transactionId): :error', {
                 transactionId: id,
                 error: error,
               }),
@@ -513,7 +513,7 @@ table.contextualActions({
         // Get confirmation from the user using SweetAlert
         Swal.fire({
           animation: false,
-          text: __('Are you sure to want to delete this item?'),
+          text: __('Are you sure you want to delete this item?'),
           icon: 'warning',
           showCancelButton: true,
           cancelButtonText: __('Cancel'),
@@ -556,7 +556,7 @@ table.contextualActions({
             .catch(function (error) {
               // Emit a custom event to global scope about the result
               toastHelpers.showErrorToast(
-                __('Error deleting (#:id): :error', {
+                __('Could not delete (#:id): :error', {
                   id: id,
                   error: error,
                 }),

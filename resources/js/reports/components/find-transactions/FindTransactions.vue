@@ -697,7 +697,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Error getting transactions: :error', {
+              __('Could not load the transactions: :error', {
                 error: error,
               }),
             );

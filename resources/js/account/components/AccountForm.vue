@@ -413,7 +413,7 @@
         } catch (error) {
           if (requestId === this.requestId) {
             console.error('Error loading account:', error);
-            showErrorToast(__('Failed to load account data'));
+            showErrorToast(__('Could not load the account data'));
           }
         }
       },
