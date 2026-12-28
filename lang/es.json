@@ -1825,7 +1825,6 @@
     "Two documents with the same amount and payee, whose times are within this many minutes, are treated as the same purchase.": "Dos documentos con el mismo importe y beneficiario cuyas horas estén dentro de este margen de minutos se tratan como la misma compra.",
     "This purchase may already be recorded": "Es posible que esta compra ya esté registrada",
     "Another document may describe this purchase": "Es posible que otro documento describa esta compra",
-    "Repeated purchases are normal, so you can still save this transaction.": "Las compras repetidas son normales, así que puedes guardar esta transacción de todos modos.",
     "Transaction on :date": "Transacción del :date",
     "Document:": "Documento:",
     "close this document when saving": "cerrar este documento al guardar",

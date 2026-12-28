@@ -552,13 +552,6 @@
                     : __('Another document may describe this purchase')
                 }}
               </h6>
-              <p class="small mb-2">
-                {{
-                  __(
-                    'Repeated purchases are normal, so you can still save this transaction.',
-                  )
-                }}
-              </p>
               <ul
                 v-if="duplicateMatches.transactions.length"
                 class="small mb-2"

@@ -1825,7 +1825,6 @@
     "Same Event Window (minutes)": "Okno tego samego zdarzenia (minuty)",
     "Two documents with the same amount and payee, whose times are within this many minutes, are treated as the same purchase.": "Dokumenty o tej samej kwocie i odbiorcy, których czasy różnią się o nie więcej niż tyle minut, są traktowane jako ten sam zakup.",
     "This purchase may already be recorded": "Ten zakup może być już zapisany",
-    "Repeated purchases are normal, so you can still save this transaction.": "Powtarzające się zakupy są normalne, więc nadal możesz zapisać tę transakcję.",
     "Transaction on :date": "Transakcja z dnia :date",
     "Document:": "Dokument:",
     "close this document when saving": "zamknij ten dokument przy zapisie",

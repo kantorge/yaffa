@@ -1824,7 +1824,6 @@
     "Same Event Window (minutes)": "Fenêtre du même événement (minutes)",
     "Two documents with the same amount and payee, whose times are within this many minutes, are treated as the same purchase.": "Deux documents de même montant et de même bénéficiaire, dont les heures sont séparées d'au plus ce nombre de minutes, sont considérés comme le même achat.",
     "This purchase may already be recorded": "Cet achat est peut-être déjà enregistré",
-    "Repeated purchases are normal, so you can still save this transaction.": "Les achats répétés sont normaux, vous pouvez donc quand même enregistrer cette transaction.",
     "Transaction on :date": "Transaction du :date",
     "Document:": "Document :",
     "close this document when saving": "clore ce document à l'enregistrement",
