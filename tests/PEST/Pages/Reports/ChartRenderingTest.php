@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\InvestmentPrice;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 
@@ -20,7 +21,12 @@ it('draws the chart', function (Closure $url) {
     $this->waitUntil($page, AMCHARTS_DRAWN, 20000);
     $page->assertNoJavaScriptErrors();
 })->with([
-    'dashboard' => [fn () => route('home')],
+    'dashboard' => [function (User $user) {
+        // The dashboard chart shows the current month, where the random demo data can have no transactions
+        Transaction::factory()->withdrawal($user)->create(['date' => now()->toDateString()]);
+
+        return route('home');
+    }],
     'cashflow' => [fn () => route('reports.cashflow')],
     'cash plan' => [fn () => route('reports.cash-plan')],
     'budget chart' => [fn () => route('reports.budgetchart')],
