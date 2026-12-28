@@ -9,7 +9,7 @@
                     <div class="card-body p-4">
                         @include('template.components.language-selector')
 
-                        <h2>{{ __('Reset Password') }}</h2>
+                        <h2>{{ __('Reset password') }}</h2>
 
                         <form method="POST" action="{{ route('password.update') }}">
                             @csrf
@@ -23,7 +23,7 @@
                             @include('auth.components.password_confirmation')
 
                             <button type="submit" class="btn btn-primary">
-                                {{ __('Reset Password') }}
+                                {{ __('Reset password') }}
                             </button>
                         </form>
                     </div>

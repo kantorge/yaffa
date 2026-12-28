@@ -29,7 +29,7 @@
         <div class="card-header">
             <div class="card-title">
                 @isset($currency->id)
-                    {{ __('Modify currency') }}
+                    {{ __('Edit currency') }}
                 @else
                     {{ __('Add currency') }}
                 @endisset
@@ -53,7 +53,7 @@
 
             <div class="row mb-3">
                 <label for="iso_code" class="col-form-label col-sm-3">
-                    {{ __('ISO Code') }}
+                    {{ __('ISO code') }}
                 </label>
                 <div class="col-sm-9">
                     <input

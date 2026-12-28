@@ -263,7 +263,7 @@
               ),
             'transaction-deleted',
             __('Transaction deleted (#:transactionId)'),
-            __('Error deleting transaction (#:transactionId): :error'),
+            __('Could not delete the transaction (#:transactionId): :error'),
           );
           return;
         }
@@ -282,7 +282,9 @@
               ),
             'transaction-skipped',
             __('Scheduled instance skipped (#:transactionId)'),
-            __('Error skipping scheduled instance (#:transactionId): :error'),
+            __(
+              'Could not skip the scheduled instance (#:transactionId): :error',
+            ),
           );
         }
       },

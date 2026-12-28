@@ -179,7 +179,7 @@
                     class="position-absolute top-0 end-0 m-2 badge fs-6 fw-normal text-bg-primary shadow-sm d-none"
                     style="z-index: 5;"
                     role="status"
-                    data-loading-text="{{ __('Calculating recommendation...') }}"
+                    data-loading-text="{{ __('Calculating recommendation…') }}"
                     data-failed-text="{{ __('Recommendation unavailable') }}"
                 ></span>
                 <div

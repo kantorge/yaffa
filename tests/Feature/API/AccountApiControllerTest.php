@@ -158,6 +158,6 @@ class AccountApiControllerTest extends TestCase
         $response = $this->postJson('/api/v1/accounts/' . $payeeEntity->id . '/monthly-summary');
 
         $response->assertStatus(Response::HTTP_BAD_REQUEST);
-        $response->assertJsonPath('message', __('This account entity is not an account.'));
+        $response->assertJsonPath('message', __('This is not an account.'));
     }
 }

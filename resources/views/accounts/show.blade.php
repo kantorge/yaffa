@@ -129,8 +129,8 @@
                         </label>
 
                         <input type="radio" class="btn-check" name="reconciled" id="reconciled_no"
-                            value="{{ __('Uncleared') }}">
-                        <label class="btn btn-sm btn-outline-primary" for="reconciled_no" title="{{ __('Uncleared') }}">
+                            value="{{ __('Unreconciled') }}">
+                        <label class="btn btn-sm btn-outline-primary" for="reconciled_no" title="{{ __('Unreconciled') }}">
                             <span class="fa fa-fw fa-close"></span>
                         </label>
                     </div>
@@ -138,7 +138,7 @@
                 <li class="list-group-item">
                     <div class="input-group">
                         <input type="text" id="accountSearch" class="form-control"
-                            placeholder="{{ __('Search...') }}" aria-label="{{ __('Search') }}" autocomplete="off">
+                            placeholder="{{ __('Search…') }}" aria-label="{{ __('Search') }}" autocomplete="off">
                         <button type="button" id="accountSearchClear" class="btn btn-outline-secondary"
                             title="{{ __('Clear search') }}"><i class="fa fa-times"></i></button>
                     </div>

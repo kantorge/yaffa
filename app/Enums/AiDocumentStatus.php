@@ -24,7 +24,7 @@ enum AiDocumentStatus: string
             self::Finalized => __('Finalized'),
             self::AutoRecorded => __('Auto-recorded'),
             self::Duplicate => __('Duplicate'),
-            self::AwaitingItemization => __('Awaiting itemization'),
+            self::AwaitingItemization => __('Waiting for itemized receipt'),
             self::Dismissed => __('Dismissed'),
         };
     }

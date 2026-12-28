@@ -21,7 +21,7 @@ Default is `NULL` = keep forever. There is no env var and no global default (the
 | Scope | `AiDocument::olderThan()` | `created_at < cutoff AND updated_at < cutoff` |
 | Mail | `App\Mail\AiDocumentsAwaitingAction` | Reminder about old unprocessed documents (see `emails.md`) |
 | Manual trigger | `POST /api/v1/maintenance/cleanup-ai-document-old-files` → `AiDocumentApiController::cleanupOldFiles` | `Artisan::queue()` the same command scoped to the caller |
-| UI | `AiBehaviorSettings.vue` ("Document Retention"), `user/maintenance.blade.php`, `AiDocumentFilters.vue` / `AiDocumentTable.vue` (`unprocessed` pseudo-status) | Set, trigger, review |
+| UI | `AiBehaviorSettings.vue` ("Document retention"), `user/maintenance.blade.php`, `AiDocumentFilters.vue` / `AiDocumentTable.vue` (`unprocessed` pseudo-status) | Set, trigger, review |
 
 ## Data changes
 

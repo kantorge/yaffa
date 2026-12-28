@@ -215,7 +215,7 @@
   const renderMatchHint = ({ isMatched }) => {
     if (isMatched) {
       return `
-        <span class="text-muted small ms-1" title="${escapeHtml(__('Matched database entity'))}">
+        <span class="text-muted small ms-1" title="${escapeHtml(__('Matched record'))}">
           <i class="fa fa-check-circle text-success"></i>
         </span>`;
     }
@@ -435,7 +435,7 @@
 
   const showReviewError = (error) =>
     toastHelpers.showErrorToast(
-      __('Error while reviewing document: :errorMessage', {
+      __('Could not review the document: :errorMessage', {
         errorMessage: error.response?.data?.message || error.message,
       }),
     );
@@ -581,7 +581,7 @@
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while reprocessing document: :errorMessage', {
+            __('Could not reprocess the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -620,7 +620,7 @@
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while deleting document: :errorMessage', {
+            __('Could not delete the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -652,7 +652,7 @@
       })
       .catch((error) => {
         toastHelpers.showErrorToast(
-          __('Error while dismissing document: :errorMessage', {
+          __('Could not dismiss the document: :errorMessage', {
             errorMessage: error.response?.data?.error || error.message,
           }),
         );

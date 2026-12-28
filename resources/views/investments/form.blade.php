@@ -28,7 +28,7 @@
         <div class="card-header">
             <div class="card-title">
                 @isset($investment->id)
-                    {{ __('Modify investment') }}
+                    {{ __('Edit investment') }}
                 @else
                     {{ __('Add new investment') }}
                 @endisset

@@ -15,7 +15,7 @@ Breadcrumbs::for('home', function (BreadcrumbTrail $trail) {
 // Account group resource views (index, create, edit)
 Breadcrumbs::for('account-groups.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Account Groups'), route('account-groups.index'));
+    $trail->push(__('Account groups'), route('account-groups.index'));
 });
 Breadcrumbs::for('account-groups.create', function (BreadcrumbTrail $trail) {
     $trail->parent('account-groups.index');
@@ -96,7 +96,7 @@ Breadcrumbs::for('categories.merge.form', function (BreadcrumbTrail $trail) {
 Breadcrumbs::for('category-learning.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
     $trail->push(__('Automations'));
-    $trail->push(__('Category learning'), route('category-learning.index'));
+    $trail->push(__('Learned categories'), route('category-learning.index'));
 });
 
 Breadcrumbs::for('ai-hints.index', function (BreadcrumbTrail $trail) {
@@ -134,7 +134,7 @@ Breadcrumbs::for('currency-rate.index', function (BreadcrumbTrail $trail) {
 // Investment group resource views (index, create, edit)
 Breadcrumbs::for('investment-groups.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Investment Groups'), route('investment-groups.index'));
+    $trail->push(__('Investment groups'), route('investment-groups.index'));
 });
 Breadcrumbs::for('investment-groups.create', function (BreadcrumbTrail $trail) {
     $trail->parent('investment-groups.index');
@@ -169,11 +169,11 @@ Breadcrumbs::for('investment-price.create', function (BreadcrumbTrail $trail) {
     $investment = Investment::whereUserId(auth()->id())->findOrFail(request()->query('investment'));
 
     $trail->parent('investments.show', $investment);
-    $trail->push(__('Create Price'), route('investment-price.create'));
+    $trail->push(__('Create price'), route('investment-price.create'));
 });
 Breadcrumbs::for('investment-price.edit', function (BreadcrumbTrail $trail, InvestmentPrice $investmentPrice) {
     $trail->parent('investments.show', $investmentPrice->investment);
-    $trail->push(__('Edit Price'), route('investment-price.edit', $investmentPrice));
+    $trail->push(__('Edit price'), route('investment-price.edit', $investmentPrice));
 });
 Breadcrumbs::for('investment-price.list', function (BreadcrumbTrail $trail, Investment $investment) {
     $trail->parent('investments.show', $investment);
@@ -231,7 +231,7 @@ Breadcrumbs::for('transaction-templates.edit', function (BreadcrumbTrail $trail,
 Breadcrumbs::for('reports.cashflow', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
     $trail->push(__('Reports'));
-    $trail->push(__('Cash Flow'), route('reports.cashflow'));
+    $trail->push(__('Cash flow'), route('reports.cashflow'));
 });
 Breadcrumbs::for('reports.cash-plan', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
@@ -241,7 +241,7 @@ Breadcrumbs::for('reports.cash-plan', function (BreadcrumbTrail $trail) {
 Breadcrumbs::for('reports.budgetchart', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
     $trail->push(__('Reports'));
-    $trail->push(__('Budget Chart'), route('reports.budgetchart'));
+    $trail->push(__('Budget chart'), route('reports.budgetchart'));
 });
 Breadcrumbs::for('report.schedules', function (BreadcrumbTrail $trail) {
     $trail->parent('home');

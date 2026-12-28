@@ -123,7 +123,7 @@ class WebScrapingProvider implements InvestmentPriceProvider
 
     public function getDisplayName(): string
     {
-        return __('Web Scraping');
+        return __('Web scraping');
     }
 
     public function getDescription(): string

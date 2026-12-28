@@ -249,7 +249,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Error getting transactions: :error', { error }),
+              __('Could not load the transactions: :error', { error }),
             );
           })
           .finally(() => {
@@ -276,9 +276,7 @@
             this.overview = response.data;
           })
           .catch(() => {
-            toastHelpers.showErrorToast(
-              __('Error while refreshing the overview'),
-            );
+            toastHelpers.showErrorToast(__('Could not refresh the overview'));
           });
       },
       // No in-page drill-down here: hand over to Find transactions
@@ -320,7 +318,7 @@
                 // E.g. "Payee is in use": the overview doesn't count schedules
                 toastHelpers.showErrorToast(
                   error.response?.data?.error ||
-                    __('Error while trying to delete payee'),
+                    __('Could not delete the payee'),
                 );
               });
           },

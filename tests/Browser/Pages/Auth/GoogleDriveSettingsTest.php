@@ -37,7 +37,7 @@ class GoogleDriveSettingsTest extends DuskTestCase
         return $browser
             ->visit('/user/ai-settings')
             ->waitFor(self::VUE_COMPONENT_SELECTOR, 10)
-            ->waitForText('Google Drive Configuration', 10);
+            ->waitForText('Google Drive configuration', 10);
     }
 
     private function openAddConfigForm(Browser $browser): Browser
@@ -68,7 +68,7 @@ class GoogleDriveSettingsTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($user) {
             $browser->loginAs($user);
             $this->visitSettings($browser)
-                ->assertSee('Google Drive Configuration')
+                ->assertSee('Google Drive configuration')
                 ->assertSee('No Google Drive configuration yet.')
                 ->assertSeeIn('@button-add-google-drive', 'Add Google Drive')
                 ->click('@button-add-google-drive')
@@ -246,7 +246,7 @@ class GoogleDriveSettingsTest extends DuskTestCase
             $this->visitSettings($browser)
                 ->waitFor('@button-sync-google-drive', 10)
                 ->assertPresent('@button-sync-google-drive')
-                ->assertSeeIn('@button-sync-google-drive', 'Manual Sync');
+                ->assertSeeIn('@button-sync-google-drive', 'Manual sync');
         });
     }
 
@@ -284,7 +284,7 @@ class GoogleDriveSettingsTest extends DuskTestCase
                 ->waitFor('@button-sync-google-drive', 10)
                 ->click('@button-sync-google-drive')
                 ->waitFor('.toast-container div.toast.bg-danger.show', 10)
-                ->assertSee('Failed to trigger sync. Please try again.');
+                ->assertSee('Could not start the sync. Please try again.');
         });
     }
 

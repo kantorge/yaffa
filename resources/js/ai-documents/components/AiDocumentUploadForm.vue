@@ -181,7 +181,7 @@
               </span>
               <span v-else>
                 <i class="fa fa-upload me-2"></i>
-                {{ __('Upload and Process') }}
+                {{ __('Upload and process') }}
               </span>
             </button>
           </div>

@@ -21,7 +21,7 @@
     <div class="sidebar-brand sidebar-brand-form d-md-flex">
         <form action="{{ route('search') }}" method="get">
             <div class="input-group">
-                <input type="text" name="q" class="form-control" placeholder="{{ __('Search...') }}" autocomplete="off">
+                <input type="text" name="q" class="form-control" placeholder="{{ __('Search…') }}" autocomplete="off">
                 <button type="submit" id="search-btn" class="btn btn-outline-secondary">
                     <i class="fa-solid fa-magnifying-glass"></i>
                 </button>

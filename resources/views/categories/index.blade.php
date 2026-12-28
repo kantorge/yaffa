@@ -45,10 +45,10 @@
                     </li>
                     @if(auth()->user()->aiProviderConfigs()->exists())
                         <li class="list-group-item d-flex justify-content-between align-items-center">
-                            {{ __('Manage category learning') }}
+                            {{ __('Manage learned categories') }}
                             <a class="btn btn-sm btn-info"
                                href="{{ route('category-learning.index') }}"
-                               title="{{ __('Manage category learning') }}"
+                               title="{{ __('Manage learned categories') }}"
                             >
                                 <i class="fa fa-fw fa-graduation-cap"></i>
                             </a>

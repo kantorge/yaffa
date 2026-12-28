@@ -464,7 +464,7 @@
           toastHelpers.showErrorToast(
             error?.response?.data?.message ||
               error?.message ||
-              this.__('Error skipping schedule instance.'),
+              this.__('Could not skip the schedule instance.'),
           );
         } finally {
           if (buttonElement) {

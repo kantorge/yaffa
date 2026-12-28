@@ -6,8 +6,8 @@
           <h5 class="modal-title">
             {{
               isEditMode
-                ? __('Edit Investment Price')
-                : __('Add Investment Price')
+                ? __('Edit investment price')
+                : __('Add investment price')
             }}
           </h5>
           <button

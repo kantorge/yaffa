@@ -24,8 +24,8 @@
                             <input type="radio" name="reconciled" value="" class="btn-check" checked="checked">
                             <span class="fa fa-fw fa-circle"></span>
                         </label>
-                        <label class="btn btn-primary" title="{{ __('Show uncleared only') }}">
-                            <input type="radio" name="reconciled" value="{{ __('Uncleared') }}" class="btn-check">
+                        <label class="btn btn-primary" title="{{ __('Show unreconciled only') }}">
+                            <input type="radio" name="reconciled" value="{{ __('Unreconciled') }}" class="btn-check">
                             <span class="fa fa-fw fa-close"></span>
                         </label>
                     </div>

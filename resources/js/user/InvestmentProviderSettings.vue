@@ -1,7 +1,7 @@
 <template>
   <div id="investmentProviderSettings">
     <div v-if="loading" class="text-muted">
-      {{ __('Loading provider configuration...') }}
+      {{ __('Loading provider configuration…') }}
     </div>
 
     <div
@@ -341,7 +341,7 @@
         } catch (error) {
           console.error(error);
           toastHelpers.showErrorToast(
-            __('Unable to load investment provider configuration.'),
+            __('Could not load the investment provider configuration.'),
           );
         } finally {
           this.loading = false;
@@ -468,9 +468,11 @@
             type: 'error',
             message:
               error.response?.data?.message ||
-              __('Unable to save provider settings.'),
+              __('Could not save the provider settings.'),
           };
-          toastHelpers.showErrorToast(__('Unable to save provider settings.'));
+          toastHelpers.showErrorToast(
+            __('Could not save the provider settings.'),
+          );
         } finally {
           this.savingProviderKey = null;
         }
@@ -554,10 +556,10 @@
             type: 'error',
             message:
               error.response?.data?.error?.message ||
-              __('Unable to remove provider configuration.'),
+              __('Could not remove the provider configuration.'),
           };
           toastHelpers.showErrorToast(
-            __('Unable to remove provider configuration.'),
+            __('Could not remove the provider configuration.'),
           );
         } finally {
           this.deletingProviderKey = null;

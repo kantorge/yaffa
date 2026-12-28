@@ -30,7 +30,7 @@
         :text="__('Account')"
         :help="
           __(
-            'Optional. Leave empty for an account-agnostic budget, calculated in your base currency.',
+            'Optional. Leave empty for a budget that is not tied to an account, calculated in your base currency.',
           )
         "
       ></field-label>
@@ -324,7 +324,7 @@
               // Always send q, so the endpoint searches instead of returning most-used accounts
               params: (term) => ({ q: term || '', limit: 0 }),
               mapResult: (item) => ({ id: item.id, text: item.name }),
-              placeholder: __('No account (base currency, account-agnostic)'),
+              placeholder: __('No account (base currency)'),
               onChange: (value) => {
                 this.form.account_id = value ? Number(value) : null;
                 this.updateAccountCurrency(this.form.account_id);
@@ -409,7 +409,7 @@
         fetch(route('api.v1.budgets.show', { budget: budgetId }))
           .then((response) => {
             if (!response.ok) {
-              throw new Error('Failed to load budget data');
+              throw new Error('Could not load the budget data');
             }
             return response.json();
           })
@@ -515,7 +515,7 @@
           .catch((error) => {
             console.error('Error loading budget:', error);
             this.form.errors.set({
-              general: __('Failed to load budget data'),
+              general: __('Could not load the budget data'),
             });
           });
       },
@@ -592,7 +592,7 @@
         if (this.action === 'edit') {
           if (this.formUrl === null) {
             this.form.errors.set({
-              general: __('Failed to determine API endpoint'),
+              general: __('Could not determine the API endpoint'),
             });
 
             return;

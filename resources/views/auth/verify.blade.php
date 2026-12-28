@@ -9,7 +9,7 @@
                     <div class="card-body p-4">
                         @include('template.components.language-selector')
 
-                        <h2>{{ __('Verify Your Email Address') }}</h2>
+                        <h2>{{ __('Verify your email address') }}</h2>
 
                         @session('message')
                         <div class="alert alert-success" role="alert">

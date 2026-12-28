@@ -111,7 +111,7 @@ let dtHistory = $(selectorHistoryTable).DataTable({
             (row.config_type === 'standard' || row.config_type === 'investment')
             ? row.reconciled
               ? __('Reconciled')
-              : __('Uncleared')
+              : __('Unreconciled')
             : __('Unavailable');
         }
         return !row.schedule &&
@@ -492,7 +492,7 @@ dtSchedule.contextualActions({
           })
           .catch(function (error) {
             toastHelpers.showErrorToast(
-              __('Error skipping transaction (#:transactionId): :error', {
+              __('Could not skip the transaction (#:transactionId): :error', {
                 transactionId: id,
                 error: error,
               }),
@@ -626,7 +626,7 @@ let getAccountBalance = function () {
           elementCurrentBalance.innerHTML =
             `<i
                                  class="text-danger fa-solid fa-triangle-exclamation"
-                                 title="${__('Error while retrieving data')}"
+                                 title="${__('Could not load the data')}"
                          ></i>`;
 
         toastHelpers.showErrorToast(error.message);
@@ -696,7 +696,7 @@ const getInvestmentHoldings = function () {
       if (requestId !== holdingsRequestId) return;
       total.textContent = '';
       card.classList.remove('d-none');
-      list.innerHTML = `<li class="list-group-item"><i class="text-danger fa-solid fa-triangle-exclamation" title="${__('Error while retrieving data')}"></i></li>`;
+      list.innerHTML = `<li class="list-group-item"><i class="text-danger fa-solid fa-triangle-exclamation" title="${__('Could not load the data')}"></i></li>`;
       toastHelpers.showErrorToast(error.message);
     });
 };

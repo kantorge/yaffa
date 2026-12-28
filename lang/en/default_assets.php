@@ -68,7 +68,7 @@ return [
         "property_taxes" => "Property taxes",
         "public_transport" => "Public transport",
         "rent" => "Rent",
-        "rent_and_mortgage" => "Rent and Mortgage",
+        "rent_and_mortgage" => "Rent and mortgage",
         "rental_income" => "Rental income",
         "repairs_maintenance" => "Repairs and maintenance",
         "salary" => "Salary",

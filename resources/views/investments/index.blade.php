@@ -133,7 +133,7 @@
     <div class="col-12 col-lg-9">
         <div class="d-flex d-lg-none gap-2 mb-3">
             <input type="search" class="form-control" id="mobileSearch" autocomplete="off"
-                placeholder="{{ __('Search...') }}" aria-label="{{ __('Search investments') }}">
+                placeholder="{{ __('Search…') }}" aria-label="{{ __('Search investments') }}">
             <button type="button" class="btn btn-outline-primary text-nowrap" data-coreui-toggle="offcanvas"
                 data-coreui-target="#filterPanel" aria-controls="filterPanel">
                 <i class="fa fa-fw fa-filter"></i>

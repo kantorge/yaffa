@@ -34,7 +34,7 @@
                                         </div>
                                         <div class="col-7 text-end">
                                             <a href="{{ route('password.request') }}" class="btn" role="button">
-                                                {{ __('Forgot Your Password?') }}
+                                                {{ __('Forgot your password?') }}
                                             </a>
                                         </div>
                                     </div>

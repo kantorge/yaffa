@@ -36,7 +36,7 @@
         <div class="card-header">
             <div class="card-title">
                 @isset($category->id)
-                    {{ __('Modify category') }}
+                    {{ __('Edit category') }}
                 @else
                     {{ __('Add new category') }}
                 @endisset

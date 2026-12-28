@@ -588,7 +588,7 @@
             this.$emit('series-state', 'done');
             this.error =
               error.response?.data?.message ||
-              __('Failed to run the budget check: :error', {
+              __('Could not run the budget check: :error', {
                 error: error.message,
               });
           })
@@ -718,7 +718,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Failed to update the category: :error', {
+              __('Could not update the category: :error', {
                 error: error.response?.data?.message || error.message,
               }),
             );

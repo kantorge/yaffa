@@ -164,7 +164,7 @@ class CurrencyController extends Controller implements HasMiddleware
                 GetCurrencyRatesJob::dispatch($currency);
             });
         } else {
-            self::addSimpleErrorMessage(__('Failed to change base currency'));
+            self::addSimpleErrorMessage(__('Could not change the base currency'));
         }
 
         return redirect()->back();

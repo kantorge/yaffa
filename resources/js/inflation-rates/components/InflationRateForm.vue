@@ -126,7 +126,7 @@
         } catch (error) {
           // Validation errors are displayed by the form, anything else needs a toast
           if (!error.response || !this.form.errors.any()) {
-            showErrorToast(__('Error while saving inflation rate'));
+            showErrorToast(__('Could not save the inflation rate'));
           }
           return;
         }

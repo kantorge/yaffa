@@ -258,7 +258,7 @@
     } catch (error) {
       documents.value = [];
       toastHelpers.showErrorToast(
-        __('Error while loading AI documents: :errorMessage', {
+        __('Could not load the AI documents: :errorMessage', {
           errorMessage: error.response?.data?.message || error.message,
         }),
       );
@@ -325,7 +325,7 @@
       await onDocumentCreated();
     } catch (error) {
       toastHelpers.showErrorToast(
-        __('Error while reprocessing document: :errorMessage', {
+        __('Could not reprocess the document: :errorMessage', {
           errorMessage: error.response?.data?.message || error.message,
         }),
       );

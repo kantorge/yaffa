@@ -1,10 +1,10 @@
 @extends('template.layouts.page')
 
-@section('title_postfix', __('Investment Groups'))
+@section('title_postfix', __('Investment groups'))
 
 @section('content_container_classes', 'container-lg')
 
-@section('content_header', __('Investment Groups'))
+@section('content_header', __('Investment groups'))
 
 @section('content')
 <div class="row">

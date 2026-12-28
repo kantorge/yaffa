@@ -1,10 +1,10 @@
 @extends('template.layouts.page')
 
-@section('title_postfix',  __('Category learning'))
+@section('title_postfix',  __('Learned categories'))
 
 @section('content_container_classes', 'container-fluid')
 
-@section('content_header', __('Category learning'))
+@section('content_header', __('Learned categories'))
 
 @section('content')
     <div id="categoryLearningIndex">
@@ -27,14 +27,14 @@
                         id="cardActions"
                     >
                         <li class="list-group-item d-flex justify-content-between align-items-center">
-                            {{ __('New category learning entry') }}
-                            <button class="btn btn-sm btn-success" id="button-new-learning" title="{{ __('New category learning entry') }}" aria-label="{{ __('New category learning entry') }}">
+                            {{ __('New learned category') }}
+                            <button class="btn btn-sm btn-success" id="button-new-learning" title="{{ __('New learned category') }}" aria-label="{{ __('New learned category') }}">
                                 <i class="fa fa-fw fa-plus"></i>
                             </button>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center">
-                            {{ __('Merge category learning entries') }}
-                            <button class="btn btn-sm btn-primary" id="button-merge-learning" title="{{ __('Merge category learning entries') }}" aria-label="{{ __('Merge category learning entries') }}">
+                            {{ __('Merge learned categories') }}
+                            <button class="btn btn-sm btn-primary" id="button-merge-learning" title="{{ __('Merge learned categories') }}" aria-label="{{ __('Merge learned categories') }}">
                                 <i class="fa fa-fw fa-random"></i>
                             </button>
                         </li>
@@ -45,7 +45,7 @@
                     <onboarding-card
                         class="mb-3"
                         card-title="{{ __('Guided tour') }}"
-                        card-body="{{ __('Use this page to review, maintain, and merge category learning entries created from your AI-assisted categorization history.') }}"
+                        card-body="{{ __('Use this page to review, maintain, and merge the categories learned from your AI-assisted categorization history.') }}"
                         completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
                         topic="CategoryLearning"
                     ></onboarding-card>
@@ -111,7 +111,7 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">{{ __('Merge category learning entries') }}</h5>
+                        <h5 class="modal-title">{{ __('Merge learned categories') }}</h5>
                         <button
                             type="button"
                             class="btn-close"
@@ -137,7 +137,7 @@
                             </div>
                         </div>
                         <div class="alert alert-info mb-0">
-                            {{ __('Only category learning entries from the same category can be merged.') }}
+                            {{ __('Only learned categories that point to the same category can be merged.') }}
                         </div>
                     </div>
                     <div class="modal-footer">

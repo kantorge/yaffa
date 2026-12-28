@@ -184,7 +184,7 @@
                       v-if="draft.matched_payee.similarity >= 0.9"
                       class="fa fa-check-circle text-success ms-1"
                       :title="
-                        __('Matched database entity (:pct%)', {
+                        __('Matched record (:pct%)', {
                           pct: Math.round(draft.matched_payee.similarity * 100),
                         })
                       "
@@ -756,13 +756,13 @@
           D: __('Date'),
           T: __('Amount'),
           P: __('Payee'),
-          M: __('Memo'),
+          M: __('Comment'),
           L: __('Category'),
           N: __('Reference'),
-          S: __('Split Category'),
-          E: __('Split Memo'),
-          $: __('Split Amount'),
-          '^': __('Entry End'),
+          S: __('Split category'),
+          E: __('Split comment'),
+          $: __('Split amount'),
+          '^': __('Entry end'),
         };
         return (rawEntry || '')
           .split('\n')

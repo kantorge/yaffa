@@ -1,7 +1,7 @@
 <template>
   <div id="apiTokenManager" class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-      <div class="card-title">{{ __('API Tokens') }}</div>
+      <div class="card-title">{{ __('API tokens') }}</div>
       <div class="d-flex gap-2">
         <button
           type="button"
@@ -17,7 +17,7 @@
           dusk="button-create-api-token"
           @click="openCreateModal"
         >
-          <i class="fa me-1 fa-plus"></i>{{ __('Create Token') }}
+          <i class="fa me-1 fa-plus"></i>{{ __('Create token') }}
         </button>
       </div>
     </div>
@@ -31,11 +31,11 @@
       </p>
 
       <div v-if="loading" class="text-muted">
-        {{ __('Loading tokens...') }}
+        {{ __('Loading tokens…') }}
       </div>
 
       <div v-else-if="loadError" class="alert alert-danger mb-0" role="alert">
-        {{ __('Unable to load API tokens.') }}
+        {{ __('Could not load the API tokens.') }}
       </div>
 
       <div
@@ -139,7 +139,7 @@
         <div class="modal-content">
           <div class="modal-header">
             <h5 id="apiTokenCreateModalLabel" class="modal-title">
-              {{ __('Create API Token') }}
+              {{ __('Create API token') }}
             </h5>
             <button
               type="button"
@@ -308,7 +308,7 @@
                 <i
                   :class="['fa', creating ? 'fa-spinner fa-spin' : 'fa-plus']"
                 ></i>
-                {{ __('Create Token') }}
+                {{ __('Create token') }}
               </button>
             </template>
           </div>
@@ -490,7 +490,7 @@
         } catch (error) {
           console.error(error);
           this.loadError = true;
-          toastHelpers.showErrorToast(__('Unable to load API tokens.'));
+          toastHelpers.showErrorToast(__('Could not load the API tokens.'));
         } finally {
           this.loading = false;
         }
@@ -582,7 +582,7 @@
             this.errors = error.response.data.errors || {};
           } else {
             console.error(error);
-            toastHelpers.showErrorToast(__('Unable to create API token.'));
+            toastHelpers.showErrorToast(__('Could not create the API token.'));
           }
         } finally {
           this.creating = false;
@@ -632,7 +632,7 @@
           } else {
             console.error(error);
             toastHelpers.showErrorToast(
-              data?.message || __('Unable to create the pairing code.'),
+              data?.message || __('Could not create the pairing code.'),
             );
           }
         } finally {
@@ -680,7 +680,7 @@
           console.error(error);
           toastHelpers.showErrorToast(
             error.response?.data?.message ||
-              __('Unable to create the pairing code.'),
+              __('Could not create the pairing code.'),
           );
         } finally {
           this.pairingBusy = false;
@@ -698,7 +698,7 @@
           console.error(error);
           toastHelpers.showErrorToast(
             __(
-              'Unable to copy the token automatically. Please copy it manually.',
+              'Could not copy the token automatically. Please copy it manually.',
             ),
           );
         }
@@ -736,7 +736,7 @@
           await this.loadTokens();
         } catch (error) {
           console.error(error);
-          toastHelpers.showErrorToast(__('Unable to revoke the token.'));
+          toastHelpers.showErrorToast(__('Could not revoke the token.'));
         } finally {
           this.revokingId = null;
         }

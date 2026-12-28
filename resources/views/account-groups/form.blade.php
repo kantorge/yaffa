@@ -28,7 +28,7 @@
         <div class="card-header">
             <div class="card-title">
                 @isset($accountGroup->id)
-                    {{ __('Modify account group') }}
+                    {{ __('Edit account group') }}
                 @else
                     {{ __('Add account group') }}
                 @endisset

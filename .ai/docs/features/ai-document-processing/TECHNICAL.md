@@ -253,7 +253,7 @@ This file contains the implementation-oriented material extracted from the main 
       - Last sync timestamp display
       - Connection test button; on success, auto-populates `folder_name` if empty
       - Per-user configuration management within the AI settings page
-  - `AI Behavior Settings` - `/user/ai-settings`
+  - `AI behavior settings` - `/user/ai-settings`
     - Features: AI-on/off toggle, OCR language, Vision API and Tesseract image constraints, matching thresholds, duplicate-detection settings, category matching mode
     - UX warning: non-blocking alert when child-only/child-preferred mode is active but user has no active child categories; save remains allowed
   - **ReceivedMail UI:**
@@ -371,7 +371,7 @@ A few notes on the statuses
   - Resized images not persisted (memory only, temporary for Vision API call)
   - Original files always retained
 - **Retention (opt-in):**
-  - Setting: `ai_user_settings.document_retention_days` (unsigned smallint, nullable; validated as an integer between 1 and 3650), edited in the "Document Retention" section of the AI behavior settings form (`AiBehaviorSettings.vue`) or via `PATCH /api/v1/ai/settings`. `NULL` (the default, blank in the form) keeps everything, as deletion is irreversible. It is a per-user setting, independent of `ai_enabled`, so retention keeps working for users who switched AI processing off. There is no environment variable or global default
+  - Setting: `ai_user_settings.document_retention_days` (unsigned smallint, nullable; validated as an integer between 1 and 3650), edited in the "Document retention" section of the AI behavior settings form (`AiBehaviorSettings.vue`) or via `PATCH /api/v1/ai/settings`. `NULL` (the default, blank in the form) keeps everything, as deletion is irreversible. It is a per-user setting, independent of `ai_enabled`, so retention keeps working for users who switched AI processing off. There is no environment variable or global default
   - Command: `php artisan ai-documents:cleanup-old-files {userId?}`, scheduled daily at 03:30 (only on the container with `RUNS_SCHEDULER`). The optional `userId` scopes a run to one user; the "Old AI document cleanup" button on the maintenance page queues the command for the current user, and is disabled until a retention period is set. The command name predates the current behavior and was kept for compatibility
   - The command finds the users having a retention period (`document_retention_days > 0`) and dispatches `App\Jobs\CleanupOldAiDocuments` for each of them. The job resolves the period through `AiUserSettingsResolver`, so a queued job does nothing if the user cleared the setting in the meantime
   - "Old" means both `created_at` **and** `updated_at` are older than the retention period (`AiDocument::olderThan()` scope), so a document touched recently (e.g. reprocessed) is never old
@@ -691,7 +691,7 @@ User-defined guidelines for recurring document patterns (e.g. bank notification 
 - **Prompt:** `AiPromptBuilder::buildMainExtractionPrompt()` takes the rendered hints as a last `$hints` argument and adds a "USER-DEFINED PATTERNS" block before the per-document custom instructions. No matching hints = no block.
 - **Wiring:** `ProcessDocumentService::extractTransactionData()` loads hints for `$document->user` and passes them to the builder.
 - **API:** `GET|POST /api/v1/ai-hints`, `GET|PATCH|DELETE /api/v1/ai-hints/{aiHint}` (`AiHintApiController`; `abilities:read` for index/show, `abilities:write` for store/update/destroy; covered in `ApiAbilityEnforcementTest`). Validation (`AiHintRequest`): `name` and `hint` required (`hint` max 500 characters, with a live counter under the textarea in `AiHintForm.vue`), `trigger_text` optional, `active` boolean.
-- **UI:** `/ai-hints` (`ai-hints.index`, nav entry under Category learning, shown when an AI provider is configured; breadcrumb in `routes/breadcrumbs.php`). Vue island like the payee/category-learning pages: DataTable with active filter and search, clickable active icon (toggles via PATCH), and `AiHintForm.vue` on the shared `FormModal` (Cancel button, discard-changes confirmation on dirty close via Cancel/X/Esc/backdrop). Onboarding topic `AiHints` (guided-tour step in `OnboardingApiController`). Entry: `resources/js/ai-hints/index.js`.
+- **UI:** `/ai-hints` (`ai-hints.index`, nav entry under Learned categories, shown when an AI provider is configured; breadcrumb in `routes/breadcrumbs.php`). Vue island like the payee/category-learning pages: DataTable with active filter and search, clickable active icon (toggles via PATCH), and `AiHintForm.vue` on the shared `FormModal` (Cancel button, discard-changes confirmation on dirty close via Cancel/X/Esc/backdrop). Onboarding topic `AiHints` (guided-tour step in `OnboardingApiController`). Entry: `resources/js/ai-hints/index.js`.
 - **Tests:** `tests/Feature/AiHintTest.php`.
 
 ### Required Composer Dependencies

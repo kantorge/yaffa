@@ -3,7 +3,7 @@
     <div class="row mb-4">
       <div class="col-sm-6">
         <dl class="row mb-0">
-          <dt class="col-6">{{ __('Transaction Type') }}</dt>
+          <dt class="col-6">{{ __('Transaction type') }}</dt>
           <dd class="col-6" :class="{ 'not-set': !draftTypeLabel }">
             {{ draftTypeLabel || unidentifiedLabel }}
           </dd>
@@ -263,7 +263,7 @@
                 <th class="text-end">
                   {{ __('Amount') }}
                 </th>
-                <th>{{ __('Match Type') }}</th>
+                <th>{{ __('Match type') }}</th>
                 <th>
                   {{ __('Category') }}
                 </th>

@@ -167,7 +167,7 @@
 
   const formatStep = (step) => {
     if (!step) {
-      return __('AI Processing');
+      return __('AI processing');
     }
 
     const map = {

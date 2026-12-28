@@ -473,7 +473,7 @@
                       class="fa fa-spinner fa-spin me-1"
                       aria-hidden="true"
                     ></i>
-                    {{ __('Checking for duplicates...') }}
+                    {{ __('Checking for duplicates…') }}
                   </template>
                   <template v-else-if="duplicateCheckStatus === 'failed'">
                     {{ __('Unavailable') }}
@@ -533,7 +533,7 @@
             ></button>
             <div v-if="showAiBanner">
               <h6 class="alert-heading mb-2">
-                ✨ {{ __('AI-Assisted Transaction') }}
+                ✨ {{ __('AI-assisted transaction') }}
               </h6>
               <p class="mb-1 small">
                 {{

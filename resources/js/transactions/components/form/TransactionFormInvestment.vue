@@ -416,7 +416,7 @@
                 <div class="col-md-4">
                   <dl class="row">
                     <dt class="col-12 form-label">
-                      {{ __('Total cashflow value') }}
+                      {{ __('Total cash flow value') }}
                     </dt>
                     <dd class="col-12">
                       <span

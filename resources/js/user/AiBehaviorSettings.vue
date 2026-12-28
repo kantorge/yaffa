@@ -8,10 +8,10 @@
     >
       <div class="card-header d-flex justify-content-between">
         <div class="card-title">
-          {{ __('AI Behavior Settings') }}
+          {{ __('AI behavior settings') }}
         </div>
         <info-popover
-          :subject="__('AI Behavior Settings')"
+          :subject="__('AI behavior settings')"
           :content="
             __(
               'Configure AI document processing behavior, thresholds, and OCR settings.',
@@ -22,7 +22,7 @@
       <div v-if="!sandbox_mode" class="card-body">
         <div v-if="loading" class="text-center py-3">
           <i class="fa fa-spinner fa-spin"></i>
-          {{ __('Loading settings...') }}
+          {{ __('Loading settings…') }}
         </div>
 
         <template v-else>
@@ -31,7 +31,7 @@
 
           <div class="row mb-3">
             <label class="col-form-label col-sm-4">
-              {{ __('AI Processing') }}
+              {{ __('AI processing') }}
             </label>
             <div class="col-sm-8">
               <div class="form-check form-switch">
@@ -59,7 +59,7 @@
           <div class="row mb-3">
             <field-label
               class="col-form-label col-sm-4"
-              :text="__('Prompt Context')"
+              :text="__('Prompt context')"
               :help="
                 __(
                   'Each AI step uses prior prompt/response pairs from this document as conversation context.',
@@ -95,10 +95,10 @@
           <div class="row mb-3">
             <field-label
               class="col-form-label col-sm-4"
-              :text="__('Record Automatically')"
+              :text="__('Record automatically')"
               :help="
                 __(
-                  'A document is recorded as a normal transaction right away if its payee and account are identified for certain and the payee has a consistent history. Each payee can override the history rule in its own Auto-recording setting. Check what was recorded with the Review filter of your AI documents. Nothing is recorded unless AI processing is on.',
+                  'Records a document without your review if its payee and account are certain and the payee has a consistent history. Check the results with the Review filter of your AI documents. Each payee can override the history rule in its Auto-recording setting. Works only while AI processing is on.',
                 )
               "
             ></field-label>
@@ -130,7 +130,7 @@
               for="generic_document_language"
               class="col-form-label col-sm-4"
             >
-              {{ __('Document Language') }}
+              {{ __('Document language') }}
             </label>
             <div class="col-sm-8">
               <input
@@ -158,7 +158,7 @@
 
           <!-- Document retention -->
           <h6 class="text-muted mb-3">
-            {{ __('Document Retention') }}
+            {{ __('Document retention') }}
           </h6>
 
           <div class="row mb-3">
@@ -199,7 +199,7 @@
 
           <!-- Category matching -->
           <h6 class="text-muted mb-3">
-            {{ __('Category Matching') }}
+            {{ __('Category matching') }}
           </h6>
 
           <div
@@ -215,7 +215,7 @@
             <field-label
               for="category_matching_mode"
               class="col-form-label col-sm-4"
-              :text="__('Matching Mode')"
+              :text="__('Matching mode')"
               :help="
                 __(
                   'Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.',
@@ -351,7 +351,7 @@
 
           <!-- OCR & Vision -->
           <h6 class="text-muted mb-3">
-            {{ __('OCR & Image Processing') }}
+            {{ __('OCR & image processing') }}
           </h6>
 
           <div v-if="!tesseractAvailable" class="alert alert-info mb-3">
@@ -473,7 +473,7 @@
         return [
           {
             name: 'ocr_language',
-            label: __('OCR Language'),
+            label: __('OCR language'),
             help: __(
               'Tesseract OCR language code (e.g. eng, fra, deu). Use + to combine: eng+fra.',
             ),
@@ -484,7 +484,7 @@
           },
           {
             name: 'image_max_width_vision',
-            label: __('Vision Max Width (px)'),
+            label: __('Vision max width (px)'),
             help: __(
               'Maximum image width in pixels for Vision AI processing. Images wider than this will be downscaled.',
             ),
@@ -494,7 +494,7 @@
           },
           {
             name: 'image_max_height_vision',
-            label: __('Vision Max Height (px)'),
+            label: __('Vision max height (px)'),
             help: __(
               'Maximum image height in pixels for Vision AI processing. Images taller than this will be downscaled.',
             ),
@@ -504,7 +504,7 @@
           },
           {
             name: 'image_quality_vision',
-            label: __('Vision Image Quality'),
+            label: __('Vision image quality'),
             help: __(
               'JPEG quality (1-100) for images sent to Vision AI. Lower values reduce API costs but may impact accuracy.',
             ),
@@ -513,7 +513,7 @@
           },
           {
             name: 'image_max_width_tesseract',
-            label: __('Tesseract Max Width (px)'),
+            label: __('Tesseract max width (px)'),
             help: __(
               'Optional maximum image width in pixels for Tesseract OCR. Leave blank for no limit.',
             ),
@@ -524,7 +524,7 @@
           },
           {
             name: 'image_max_height_tesseract',
-            label: __('Tesseract Max Height (px)'),
+            label: __('Tesseract max height (px)'),
             help: __(
               'Optional maximum image height in pixels for Tesseract OCR. Leave blank for no limit.',
             ),
@@ -539,7 +539,7 @@
         return [
           {
             key: 'asset_matching',
-            title: __('Asset Matching'),
+            title: __('Asset matching'),
             hint: __(
               'Strict trusts only near-certain payee and account matches.',
             ),
@@ -549,7 +549,7 @@
             fields: [
               {
                 name: 'asset_similarity_threshold',
-                label: __('Similarity Threshold'),
+                label: __('Similarity threshold'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -559,7 +559,7 @@
               },
               {
                 name: 'match_auto_accept_threshold',
-                label: __('Auto-accept Threshold'),
+                label: __('Auto-accept threshold'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -569,7 +569,7 @@
               },
               {
                 name: 'match_min_margin',
-                label: __('Match Margin'),
+                label: __('Match margin'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -579,7 +579,7 @@
               },
               {
                 name: 'asset_max_suggestions',
-                label: __('Max Suggestions'),
+                label: __('Max suggestions'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -591,7 +591,7 @@
           },
           {
             key: 'duplicate_detection',
-            title: __('Duplicate Transaction Detection'),
+            title: __('Duplicate transaction detection'),
             hint: __('Strict flags more documents as possible duplicates.'),
             help: __(
               'How eagerly documents are flagged as possible duplicates of existing transactions.',
@@ -599,7 +599,7 @@
             fields: [
               {
                 name: 'duplicate_date_window_days',
-                label: __('Date Window (days)'),
+                label: __('Date window (days)'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -609,7 +609,7 @@
               },
               {
                 name: 'duplicate_amount_tolerance_percent',
-                label: __('Amount Tolerance (%)'),
+                label: __('Amount tolerance (%)'),
                 step: 0.01,
                 min: 0,
                 max: 100,
@@ -619,7 +619,7 @@
               },
               {
                 name: 'duplicate_similarity_threshold',
-                label: __('Similarity Threshold'),
+                label: __('Similarity threshold'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -629,7 +629,7 @@
               },
               {
                 name: 'same_event_minutes',
-                label: __('Same Event Window (minutes)'),
+                label: __('Same event window (minutes)'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -653,7 +653,7 @@
             fields: [
               {
                 name: 'auto_record_min_history',
-                label: __('Minimum History'),
+                label: __('Minimum history'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -663,17 +663,17 @@
               },
               {
                 name: 'auto_record_wilson_min',
-                label: __('Minimum Consistency'),
+                label: __('Minimum consistency'),
                 step: 0.01,
                 min: 0,
                 max: 1,
                 help: __(
-                  'Lower confidence bound (0-1) of how often the payee has a single item in its usual category. 0.8 needs about 11 consistent transactions in a row.',
+                  'How consistently the payee must have a single item in its usual category (0-1). 0.8 needs about 11 consistent transactions in a row.',
                 ),
               },
               {
                 name: 'auto_record_amount_tolerance_percent',
-                label: __('Usual Amount Tolerance (%)'),
+                label: __('Usual amount tolerance (%)'),
                 step: 0.01,
                 min: 0,
                 max: 100,
@@ -683,12 +683,12 @@
               },
               {
                 name: 'itemization_timeout_days',
-                label: __('Receipt Wait (days)'),
+                label: __('Receipt wait (days)'),
                 step: 1,
                 min: 1,
                 max: 255,
                 help: __(
-                  'How long a bank notification of a payee that expects itemization waits for its receipt before it goes to review.',
+                  'How long a bank notification waits for its receipt before it goes to review, if the payee needs an itemized receipt.',
                 ),
               },
             ],
@@ -742,7 +742,7 @@
           .catch((error) => {
             console.error('Failed to load AI behavior settings:', error);
             toastHelpers.showErrorToast(
-              __('Failed to load AI behavior settings.'),
+              __('Could not load the AI behavior settings.'),
             );
           })
           .finally(() => {

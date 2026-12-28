@@ -85,7 +85,7 @@ let historyTable = $(selectorHistoryTable).DataTable({
             (row.config_type === 'standard' || row.config_type === 'investment')
             ? row.reconciled
               ? __('Reconciled')
-              : __('Uncleared')
+              : __('Unreconciled')
             : __('Unavailable');
         }
         return !row.schedule &&

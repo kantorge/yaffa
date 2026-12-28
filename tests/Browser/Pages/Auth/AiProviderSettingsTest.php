@@ -34,7 +34,7 @@ class AiProviderSettingsTest extends DuskTestCase
         return $browser
             ->visit('/user/ai-settings')
             ->waitFor(self::VUE_COMPONENT_SELECTOR, 10)
-            ->waitForText('AI Provider Configuration', 10);
+            ->waitForText('AI provider configuration', 10);
     }
 
     private function openAddProviderForm(Browser $browser): Browser
@@ -75,10 +75,10 @@ class AiProviderSettingsTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($user) {
             $browser->loginAs($user);
             $this->visitSettings($browser)
-                ->assertSee('AI Provider Configuration')
+                ->assertSee('AI provider configuration')
                 // Initial state assertion for no config
                 ->assertSee('No AI provider configured yet.')
-                ->assertSeeIn('@button-add-ai-provider', 'Add AI Provider')
+                ->assertSeeIn('@button-add-ai-provider', 'Add AI provider')
                 // Click to show form
                 ->click('@button-add-ai-provider')
                 ->waitFor('#provider', 10)
@@ -100,7 +100,7 @@ class AiProviderSettingsTest extends DuskTestCase
                 ->select('#provider', $firstProviderKey)
                 ->waitFor('#model', 10)
                 ->assertVisible('#model')
-                ->assertSeeIn('#model', 'Select model...');
+                ->assertSeeIn('#model', 'Select model…');
 
             foreach ($models as $model) {
                 $browser->assertSeeIn('#model', $model);

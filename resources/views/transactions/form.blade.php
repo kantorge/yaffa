@@ -13,7 +13,7 @@
             @break
 
         @case('edit')
-            {{ __('Modify existing transaction') }}
+            {{ __('Edit existing transaction') }}
             @break
 
         @case('clone')
@@ -33,7 +33,7 @@
             @break
 
         @case('template')
-            {{ ($template['id'] ?? null) ? __('Modify transaction template') : __('New transaction template') }}
+            {{ ($template['id'] ?? null) ? __('Edit transaction template') : __('New transaction template') }}
             @break
     @endswitch
 @endsection

@@ -82,7 +82,7 @@
           <info-popover
             :content="
               __(
-                'Itemization expected is for payees where you record the individual items of a receipt, such as a grocery store.',
+                'Itemized receipt needed is for payees where you record the individual items of a receipt, such as a grocery store.',
               )
             "
           ></info-popover>
@@ -90,8 +90,8 @@
         <dd class="col-6">
           {{
             profile.itemization_expected
-              ? __('Itemization expected')
-              : __('Summary is sufficient')
+              ? __('Itemized receipt needed')
+              : __('Total is enough')
           }}
         </dd>
       </dl>

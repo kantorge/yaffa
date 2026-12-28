@@ -43,7 +43,7 @@ class CurrencyRateManagementTest extends DuskTestCase
                 ->click('button.add-currency-rate-button')
                 ->whenAvailable('#currencyRateModal.show', function (Browser $modal) {
                     $modal
-                        ->assertSee('Add Currency Rate')
+                        ->assertSee('Add currency rate')
                         // This is expexted to be a date input in US format (mm/dd/yyyy)
                         ->type('#rateDate', '01/15/2024')
                         ->type('#rateValue', '1.2345')
@@ -92,7 +92,7 @@ class CurrencyRateManagementTest extends DuskTestCase
                 ->click($editSelector)
                 ->whenAvailable('#currencyRateModal.show', function (Browser $modal) {
                     $modal
-                        ->assertSee('Edit Currency Rate')
+                        ->assertSee('Edit currency rate')
                         ->clear('#rateValue')
                         ->type('#rateValue', '1.2222')
                         ->click('button.btn-primary');

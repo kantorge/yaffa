@@ -74,7 +74,7 @@ window.table = $('#table').DataTable({
     url: route('api.v1.inflation-rates.index'),
     dataSrc: '',
     error: () => {
-      toastHelpers.showErrorToast(__('Error while loading inflation rates'));
+      toastHelpers.showErrorToast(__('Could not load the inflation rates'));
       // Replaces the loading message
       window.table.clear().draw();
     },
@@ -138,7 +138,7 @@ $('#table').on('click', '.button-delete', function () {
         })
         .catch(() =>
           toastHelpers.showErrorToast(
-            __('Error while deleting inflation rate'),
+            __('Could not delete the inflation rate'),
           ),
         );
     },

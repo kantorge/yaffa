@@ -86,7 +86,7 @@ window.table = $(dataTableSelector).DataTable({
               data.active;
           },
           error: function (_data) {
-            alert(__('Error changing tag active state'));
+            alert(__('Could not change the active state of the tag'));
           },
           complete: function (_data) {
             // Re-render row
@@ -126,8 +126,7 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
         })
         .catch(function (error) {
           toastHelpers.showErrorToast(
-            error.response?.data?.error ||
-              __('Error while trying to delete tag'),
+            error.response?.data?.error || __('Could not delete the tag'),
           );
         })
         .finally(function () {

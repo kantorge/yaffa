@@ -38,7 +38,7 @@ The draft and the gates do not match payees and accounts separately. `AssetMatch
 | 3 | `policy` | `auto_record_policy != never` |
 | 4 | `history` | `PayeeProfileService::qualification()` (policy `always` skips it); also fails when there is no active category to record under |
 | 5 | `account` | the draft's account is an active account and `certainMatch()` of the matching on `raw.account` and the card ending is that account; else the account of the payee's single template of that type |
-| 6 | `completeness` | payee is *Summary sufficient*, or the document is itemized. *Itemization expected* + summary sets `hold`. An itemized document also needs every item in an exact category (`match_type = exact`) and items summing to the total, else `extraction` |
+| 6 | `completeness` | payee is *Total is enough*, or the document is itemized. *Itemized receipt needed* + summary sets `hold`. An itemized document also needs every item in an exact category (`match_type = exact`) and items summing to the total, else `extraction` |
 | 7 | `amount` | within `auto_record_amount_tolerance_percent` of the median, or equal to a known amount; fails on a currency mismatch with the account |
 | 8 | `duplicates` | `SameEventClassifier` returns `none`, keyed on the payee and account the gates resolved (the draft may not carry them) |
 

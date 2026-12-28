@@ -152,7 +152,7 @@ let table = $('#investmentSummary').DataTable({
             loadInvestments();
           },
           error: function (_data) {
-            alert(__('Error changing investment active state'));
+            alert(__('Could not change the active state of the investment'));
             loadInvestments();
           },
         });
@@ -207,7 +207,7 @@ let table = $('#investmentSummary').DataTable({
               },
               error: function (_data) {
                 toastHelpers.showErrorToast(
-                  __('Error while trying to delete investment'),
+                  __('Could not delete the investment'),
                 );
               },
               complete: function (_data) {
@@ -365,7 +365,7 @@ table.contextualActions({
             })
             .catch((error) => {
               toastHelpers.showErrorToast(
-                __('Error while trying to delete investment: :errorMessage', {
+                __('Could not delete the investment: :errorMessage', {
                   errorMessage: error.response.data.message || error.message,
                 }),
               );
@@ -540,7 +540,7 @@ window.onboardingTourSteps = [
   {
     element: firstVisible('#button-manage-investment-groups, #mobileActions'),
     popover: {
-      title: __('Investment Groups'),
+      title: __('Investment groups'),
       description: __(
         'Investments are organized into groups to help you categorize and manage them effectively. You can create, edit, or delete investment groups as needed.',
       ),

@@ -177,7 +177,7 @@ const buildTable = (rows) => {
           })
           .then((response) => app.onHintSaved(response.data))
           .catch(() =>
-            toastHelpers.showErrorToast(__('Error while saving AI hint')),
+            toastHelpers.showErrorToast(__('Could not save the AI hint')),
           )
           .finally(() => {
             row.invalidate().draw(false);
@@ -203,7 +203,7 @@ const buildTable = (rows) => {
                 toastHelpers.showSuccessToast(__('AI hint deleted'));
               })
               .catch(() =>
-                toastHelpers.showErrorToast(__('Error while deleting AI hint')),
+                toastHelpers.showErrorToast(__('Could not delete the AI hint')),
               );
           },
         );
@@ -230,6 +230,6 @@ window.axios
     buildTable(Array.isArray(response.data) ? response.data : []);
   })
   .catch(() => {
-    toastHelpers.showErrorToast(__('Error while loading AI hints'));
+    toastHelpers.showErrorToast(__('Could not load the AI hints'));
     buildTable([]);
   });

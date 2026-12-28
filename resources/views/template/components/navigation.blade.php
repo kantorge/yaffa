@@ -64,7 +64,7 @@
                 <x-nav-link
                     href="{{ route('category-learning.index') }}"
                     iconClasses="fa-solid fa-graduation-cap"
-                    text="{{ __('Category learning') }}"
+                    text="{{ __('Learned categories') }}"
                 />
                 <x-nav-link
                     href="{{ route('ai-hints.index') }}"

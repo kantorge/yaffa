@@ -47,7 +47,7 @@ const table = $(dataTableSelector).DataTable({
     },
     {
       data: 'iso_code',
-      title: __('ISO Code'),
+      title: __('ISO code'),
     },
     {
       data: 'auto_update',
@@ -202,8 +202,7 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
         })
         .catch(function (error) {
           toastHelpers.showErrorToast(
-            error.response?.data?.error ||
-              __('Error while trying to delete currency'),
+            error.response?.data?.error || __('Could not delete the currency'),
           );
         })
         .finally(function () {

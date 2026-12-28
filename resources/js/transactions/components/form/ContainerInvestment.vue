@@ -199,7 +199,7 @@
                 __('Price for this date already exists and was not updated'),
               );
             } else if (options.investmentPriceStoredResult === 'error') {
-              storeToast('error', __('Failed to store investment price'));
+              storeToast('error', __('Could not save the investment price'));
             }
           }
         } else {

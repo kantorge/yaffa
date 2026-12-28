@@ -279,7 +279,7 @@
             __('Usual items applied successfully.'),
           );
         } catch (error) {
-          toastHelpers.showErrorToast(__('Failed to apply usual items.'));
+          toastHelpers.showErrorToast(__('Could not apply the usual items.'));
           // Keep this for debugging in browser console without breaking UX.
           console.error('Error applying standard transaction items', error);
         } finally {

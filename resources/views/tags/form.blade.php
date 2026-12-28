@@ -30,7 +30,7 @@
         <div class="card-header">
             <div class="card-title">
                 @isset($tag->id)
-                    {{ __('Modify tag') }}
+                    {{ __('Edit tag') }}
                 @else
                     {{ __('Add tag') }}
                 @endisset

@@ -100,7 +100,7 @@
       },
       showLoadError(error) {
         toastHelpers.showErrorToast(
-          this.__('Error while loading AI documents: :errorMessage', {
+          this.__('Could not load the AI documents: :errorMessage', {
             errorMessage: error.response?.data?.message || error.message,
           }),
         );

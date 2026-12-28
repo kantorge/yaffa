@@ -263,7 +263,7 @@ class GenericApiProvider implements InvestmentPriceProvider
 
     public function getDisplayName(): string
     {
-        return __('Custom API (Advanced)');
+        return __('Custom API (advanced)');
     }
 
     public function getDescription(): string

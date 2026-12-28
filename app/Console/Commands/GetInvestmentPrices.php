@@ -66,11 +66,11 @@ class GetInvestmentPrices extends Command
 
             if (! $result['ok']) {
                 $failedPreflight++;
-                $investmentService->markPreflightValidationFailed($investment, (string) ($result['reason'] ?? __('Preflight validation failed.')));
+                $investmentService->markPreflightValidationFailed($investment, (string) ($result['reason'] ?? __('The provider settings check failed.')));
 
                 if ($this->output->isVerbose()) {
                     $activeLabel = $investment->active ? 'active' : 'inactive';
-                    $reason = (string) ($result['reason'] ?? 'Preflight validation failed.');
+                    $reason = (string) ($result['reason'] ?? 'The provider settings check failed.');
                     $this->line("  <comment>SKIP</comment> [{$investment->id}] {$investment->name} ({$activeLabel}): {$reason}");
                 }
 

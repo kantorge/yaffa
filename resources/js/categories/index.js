@@ -299,7 +299,7 @@ window.table = $(dataTableSelector).DataTable({
         },
         error: function (_data) {
           toastHelpers.showErrorToast(
-            __('Error while changing category active state.'),
+            __('Could not change the active state of the category.'),
           );
         },
         complete: function (_data) {

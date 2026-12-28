@@ -783,7 +783,7 @@
           'Proposed credit limit: the deepest debt in most months.',
         ),
         gapInvestNote: __(
-          'Negative: the top-up needed in that month to stay at or above the buffer. Positive: the amount that becomes free to invest in that month, without a later month needing it. Each month shows only what is new, assuming you already followed the months before it.',
+          'Negative: the top-up needed in that month to stay at or above the minimum. Positive: the amount that becomes free to invest in that month, without a later month needing it. Each month shows only what is new, assuming you already followed the months before it.',
         ),
         overLimitNote: __(
           'The top-up needed in that month to stay within the credit limit. Each month shows only what is new, assuming you already followed the months before it.',
@@ -810,10 +810,10 @@
             title: __('The balance is expected to go below the credit limit.'),
           },
           below_buffer: {
-            label: __('Below buffer'),
+            label: __('Below minimum'),
             class: 'text-bg-warning',
             title: __(
-              'The balance stays above zero but is expected to fall below the buffer.',
+              'The balance stays above zero but is expected to fall below the minimum.',
             ),
           },
           within_band: {
@@ -1028,7 +1028,7 @@
             },
             onError: (error) => {
               this.loading = false;
-              this.error = __('Failed to load the cash plan: :error', {
+              this.error = __('Could not load the cash plan: :error', {
                 error: error.response?.data?.message || error.message,
               });
             },
@@ -1137,7 +1137,7 @@
           })
           .catch((error) => {
             this.saving = false;
-            this.bandError = __('Failed to save: :error', {
+            this.bandError = __('Could not save: :error', {
               error: error.response?.data?.message || error.message,
             });
           });
@@ -1312,13 +1312,13 @@
             limit: this.money(-v.buffer, account.currency),
           });
         }
-        const buffer = this.money(v.buffer, account.currency);
+        const minimum = this.money(v.buffer, account.currency);
         return v.below_zero_month
-          ? __('Buffer :buffer, below zero from :month', {
-              buffer,
+          ? __('Minimum :minimum, below zero from :month', {
+              minimum,
               month: this.monthLabel(v.below_zero_month),
             })
-          : __('Buffer :buffer, the balance stays above zero', { buffer });
+          : __('Minimum :minimum, the balance stays above zero', { minimum });
       },
 
       // The deadline is the first month below the buffer; the total is the deepest shortfall

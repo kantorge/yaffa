@@ -432,7 +432,7 @@ let reloadData = function () {
           ? __(
               'Loading the budget chart timed out. Please try again with fewer categories, or try again later.',
             )
-          : __('Failed to load the budget chart: :error', {
+          : __('Could not load the budget chart: :error', {
               error: jqXHR.statusText || textStatus,
             });
 
@@ -948,7 +948,7 @@ function confirmAndDelete(routeName, routeParams, id) {
       })
       .catch(function (error) {
         toastHelpers.showErrorToast(
-          __('Error deleting (#:id): :error', {
+          __('Could not delete (#:id): :error', {
             id,
             error: error.response?.data?.message || error.message,
           }),

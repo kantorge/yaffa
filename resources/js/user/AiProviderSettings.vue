@@ -9,13 +9,13 @@
     >
       <div class="card-header d-flex justify-content-between">
         <div class="card-title">
-          {{ __('AI Provider Configuration') }}
+          {{ __('AI provider configuration') }}
         </div>
         <div>
           <info-popover
             v-if="!aiProcessingEnabled"
             icon="fa-triangle-exclamation text-warning"
-            :subject="__('AI Provider Configuration')"
+            :subject="__('AI provider configuration')"
             :content="
               __(
                 'These settings can be provided, but will not take effect until AI processing is enabled.',
@@ -23,7 +23,7 @@
             "
           ></info-popover>
           <info-popover
-            :subject="__('AI Provider Configuration')"
+            :subject="__('AI provider configuration')"
             :content="
               __(
                 'Configure your AI provider to enable document processing. Your API key is encrypted and stored securely.',
@@ -44,7 +44,7 @@
             @click="showForm = true"
           >
             <i class="fa fa-plus"></i>
-            {{ __('Add AI Provider') }}
+            {{ __('Add AI provider') }}
           </button>
         </div>
 
@@ -62,7 +62,7 @@
                 @change="onProviderChange"
               >
                 <option value="">
-                  {{ __('Select provider...') }}
+                  {{ __('Select provider…') }}
                 </option>
                 <option
                   v-for="providerOption in providerOptions"
@@ -127,7 +127,7 @@
                 @change="onModelChange"
               >
                 <option value="">
-                  {{ __('Select model...') }}
+                  {{ __('Select model…') }}
                 </option>
                 <option
                   v-for="model in availableModels"
@@ -187,7 +187,7 @@
 
           <div v-if="form.provider" class="row mb-3">
             <label for="api_key" class="col-form-label col-sm-3">
-              {{ __('API Key') }}
+              {{ __('API key') }}
             </label>
             <div class="col-sm-9">
               <input
@@ -274,7 +274,7 @@
                   testingConnection ? 'fa-spinner fa-spin' : 'fa-plug',
                 ]"
               ></i
-              >{{ __('Test Connection') }}
+              >{{ __('Test connection') }}
             </button>
 
             <button
@@ -295,7 +295,7 @@
             dusk="button-delete-ai-config"
             @click="deleteConfig"
           >
-            <i class="fa me-1 fa-trash"></i>{{ __('Delete Configuration') }}
+            <i class="fa me-1 fa-trash"></i>{{ __('Delete configuration') }}
           </button>
         </div>
       </div>
@@ -671,7 +671,7 @@
               .catch((error) => {
                 console.error(error);
                 toastHelpers.showErrorToast(
-                  __('Failed to delete configuration. Please try again.'),
+                  __('Could not delete the configuration. Please try again.'),
                 );
               });
           }
