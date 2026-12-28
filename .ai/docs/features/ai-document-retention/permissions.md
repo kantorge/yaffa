@@ -41,6 +41,6 @@ Sanctum token abilities apply (see [`../api-access-and-2fa/permissions.md`](../a
 
 ## Documented-but-not-enforced / gaps
 
-- No ability distinction for the destructive part: a token with `settings` can set `document_retention_days = 1` and trigger deletion of all finalized documents older than a day. There is no re-authentication or second confirmation on the API path.
+- No ability distinction for the destructive part: a token with `settings` can set `document_retention_days = 1` and trigger deletion of all documents in a terminal status older than a day. There is no re-authentication or second confirmation on the API path.
 - The UI Drive-duplicate warning is not enforced server-side.
 - Manual delete uses `abilities:write`; retention setup uses `abilities:settings` — the two ways to lose the same data have different ability requirements.

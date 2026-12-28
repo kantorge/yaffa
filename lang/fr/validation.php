@@ -97,7 +97,10 @@ return [
     ],
     "mac_address" => "Le champ :attribute doit être une adresse MAC valide.",
     "max" => [
-        "array" => "L'attribut :attribute ne peut pas contenir plus de :max éléments."
+        "array" => "L'attribut :attribute ne peut pas contenir plus de :max éléments.",
+        "file" => "L'attribut :attribute ne peut pas dépasser :max kilobytes.",
+        "numeric" => "L'attribut :attribute ne peut pas être supérieur à :max.",
+        "string" => "L'attribut :attribute ne peut pas contenir plus de :max caractères."
     ],
     "max_digits" => "Le champ :attribute ne doit pas contenir plus de :max chiffres.",
     "mimes" => "L'attribut :attribute doit être un fichier de type : :values.",

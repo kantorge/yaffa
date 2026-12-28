@@ -159,10 +159,10 @@ A scheduled standard withdrawal/deposit's categorized items now always count tow
 
 ### Automatic Cleanup of Old AI Documents
 
-A daily scheduled task can now delete old **finalized** AI documents, together with their stored files and received emails, to keep the database and storage from growing indefinitely. The transaction created from a document is kept.
+A daily scheduled task can now delete old **closed** (finalized, automatically recorded, duplicate or dismissed) AI documents, together with their stored files and received emails, to keep the database and storage from growing indefinitely. The transaction created from a document is kept.
 
-- It is an **opt-in, per-user setting**: each user sets "Delete finalized documents after (days)" in the "Document Retention" section of their AI settings. Blank (the default) keeps everything, so nothing is deleted unless a user asks for it. There is no environment variable for it (the `AI_DOCUMENT_FILE_RETENTION_DAYS` variable that appeared in earlier example files never had an effect and is not read).
-- Documents that are not finalized are never deleted. Users with such documents older than their retention period get one reminder email per day, linking to the filtered document list, until they finalize or delete them.
+- It is an **opt-in, per-user setting**: each user sets "Delete closed documents after (days)" in the "Document Retention" section of their AI settings. Blank (the default) keeps everything, so nothing is deleted unless a user asks for it. There is no environment variable for it (the `AI_DOCUMENT_FILE_RETENTION_DAYS` variable that appeared in earlier example files never had an effect and is not read).
+- Documents in any other status are never deleted. Users with such documents older than their retention period get one reminder email per day, linking to the filtered document list, until they finalize or delete them.
 - The task runs on the container where `RUNS_SCHEDULER` is enabled, and needs a working queue worker and mail configuration for the reminders.
 - **Google Drive imports:** if a Drive import has no post-import action (see the Google Drive settings), the imported files stay in the monitored folder. After their documents are deleted, a manual full sync can import those files again as duplicates. YAFFA shows a warning when a retention period is enabled in such a setup; configure a post-import action (move or rename processed files) first.
 - Deleting an AI document, manually or by the cleanup, no longer deletes the transaction created from it (the foreign key is now `ON DELETE SET NULL`). Before this change, deleting a finalized document deleted its transaction as well.
