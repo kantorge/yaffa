@@ -42,6 +42,13 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails()
     {
+        // API keys of the AI providers in outgoing requests: Gemini and Anthropic
+        // don't use the authorization header, which is hidden by default
+        Telescope::hideRequestHeaders([
+            'x-goog-api-key',
+            'x-api-key',
+        ]);
+
         if ($this->app->environment('local')) {
             return;
         }
