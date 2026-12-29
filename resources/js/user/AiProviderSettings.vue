@@ -13,14 +13,6 @@
             )
           "
         ></info-popover>
-        <info-popover
-          :subject="__('AI providers')"
-          :content="
-            __(
-              'The services that process your documents and files. The default provider does every task that has no other provider assigned. API keys are encrypted and stored securely.',
-            )
-          "
-        ></info-popover>
       </div>
       <button
         v-if="!sandbox_mode"
@@ -92,7 +84,7 @@
           {{ __('This model is no longer available. Select another one.') }}
         </div>
 
-        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <div class="d-flex flex-wrap justify-content-end gap-2 mt-2">
           <button
             v-if="!provider.is_default"
             type="button"
@@ -104,35 +96,40 @@
           >
             {{ __('Set as default') }}
           </button>
-          <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-            <button
-              :id="`ai-provider-${provider.id}-test`"
-              type="button"
-              class="btn btn-sm btn-outline-primary"
-              :disabled="tests[provider.id]?.running"
-              :aria-describedby="`ai-provider-${provider.id}`"
-              dusk="button-test-ai-provider"
-              @click="testConnection(provider)"
-            >
-              <i
-                class="fa me-1"
-                :class="
-                  tests[provider.id]?.running ? 'fa-spinner fa-spin' : 'fa-plug'
-                "
-                aria-hidden="true"
-              ></i
-              >{{ __('Test connection') }}
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-primary"
-              :disabled="busy"
-              :aria-describedby="`ai-provider-${provider.id}`"
-              dusk="button-edit-ai-provider"
-              @click="$refs.form.show(provider)"
-            >
-              <i class="fa fa-edit me-1" aria-hidden="true"></i>{{ __('Edit') }}
-            </button>
+          <button
+            :id="`ai-provider-${provider.id}-test`"
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            :disabled="tests[provider.id]?.running"
+            :aria-describedby="`ai-provider-${provider.id}`"
+            dusk="button-test-ai-provider"
+            @click="testConnection(provider)"
+          >
+            <i
+              class="fa me-1"
+              :class="
+                tests[provider.id]?.running ? 'fa-spinner fa-spin' : 'fa-plug'
+              "
+              aria-hidden="true"
+            ></i
+            >{{ __('Test connection') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            :disabled="busy"
+            :aria-describedby="`ai-provider-${provider.id}`"
+            dusk="button-edit-ai-provider"
+            @click="$refs.form.show(provider)"
+          >
+            <i class="fa fa-edit me-1" aria-hidden="true"></i>{{ __('Edit') }}
+          </button>
+          <!-- A disabled button gets no hover or focus, so its wrapper has the tooltip -->
+          <span
+            v-tooltip="deleteBlockedReason(provider)"
+            class="d-inline-block"
+            :tabindex="isDefaultInUse(provider) ? 0 : null"
+          >
             <button
               type="button"
               class="btn btn-sm btn-outline-danger"
@@ -144,16 +141,7 @@
               <i class="fa fa-trash me-1" aria-hidden="true"></i
               >{{ __('Delete') }}
             </button>
-            <info-popover
-              v-if="isDefaultInUse(provider)"
-              :subject="__('Delete')"
-              :content="
-                __(
-                  'The default provider cannot be deleted while you have other providers. Set another one as default first.',
-                )
-              "
-            ></info-popover>
-          </div>
+          </span>
         </div>
 
         <div aria-live="polite">
@@ -198,9 +186,27 @@
     testProvider,
   } from './aiProviders';
 
+  const setTooltip = (element, { value, oldValue }) => {
+    if (value !== oldValue) {
+      window.coreui.Tooltip.getInstance(element)?.dispose();
+
+      if (value) {
+        new window.coreui.Tooltip(element, { title: value });
+      }
+    }
+  };
+
   export default {
     name: 'AiProviderSettings',
     components: { AiProviderForm, InfoPopover },
+    directives: {
+      tooltip: {
+        mounted: setTooltip,
+        updated: setTooltip,
+        beforeUnmount: (element) =>
+          window.coreui.Tooltip.getInstance(element)?.dispose(),
+      },
+    },
     props: {
       // As returned by GET /ai/providers and GET /ai/tasks
       providers: { type: Array, required: true },
@@ -234,6 +240,13 @@
     methods: {
       isDefaultInUse(provider) {
         return provider.is_default && this.providers.length > 1;
+      },
+      deleteBlockedReason(provider) {
+        return this.isDefaultInUse(provider)
+          ? __(
+              'The default provider cannot be deleted while you have other providers. Set another one as default first.',
+            )
+          : '';
       },
       taskLabel(task) {
         return this.tasks.find((item) => item.task === task)?.label || task;

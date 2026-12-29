@@ -212,7 +212,7 @@ Side by side from `xl`, stacked below; Google Drive moves to its own row. The nu
 - `aiProviders.js` holds the shared helpers (labels, model availability, connection test, merging of task choices), with tests in `aiProviders.test.js`.
 - The Automatic option names what it uses now, for example "Automatic (Tesseract, then Home server)", because it can send images to the default provider. A warning is shown if nothing can read images.
 - The model warning also covers the default provider of unassigned tasks, and is shown in the provider list too.
-- The reason for the disabled delete button is in a help popover next to it, as a disabled button can't be focused.
+- The reason for the disabled delete button is a tooltip on its focusable wrapper, as a disabled button gets no hover or focus. The card titles have no help popovers.
 - The guided tour text of the AI hints page (`resources/js/ai-hints/index.js`) was changed together with the Blade text.
 - For the browser tests: the cards are `#aiProviderSettings` and `#aiTaskSettings`, the form is `#aiProviderModal`, the selects are `#ai-task-{task}`, and the buttons have `dusk` attributes.
 - `AiProviderSettingsTest` (Dusk) fails from this phase on, as its form is gone. Phase 5 deletes it.

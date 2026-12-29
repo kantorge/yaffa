@@ -13,14 +13,6 @@
             )
           "
         ></info-popover>
-        <info-popover
-          :subject="__('AI tasks')"
-          :content="
-            __(
-              'Choose which provider does each task, and so receives the data it needs.',
-            )
-          "
-        ></info-popover>
       </div>
     </div>
 
