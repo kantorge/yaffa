@@ -54,6 +54,12 @@ When a price request to Alpha Vantage failed, the error message contained the fu
 
 Existing messages are not changed. If such requests failed in the past, consider deleting old files in `storage/logs`, running `php artisan telescope:clear` and `php artisan queue:flush` (this deletes all failed jobs), and replacing the affected keys. The message stored with an investment is removed by its next successful price update.
 
+A message stored with the provider settings is shown on the settings page, and neither saving the settings, replacing the key nor using the page's test button removes it. To clear these messages, run this query:
+
+```sql
+UPDATE investment_provider_configs SET last_error = NULL WHERE last_error IS NOT NULL;
+```
+
 ### Transaction items can't exceed the transaction amount
 
 Saving a withdrawal or deposit is now refused if its items add up to more than its amount, both on the form and through the API (`422`, error key `items`). No migration or action is needed, and existing data is not changed, but such a transaction must be corrected the next time it is edited. To find them, run this query:
