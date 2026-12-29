@@ -1241,7 +1241,6 @@
     "The :attribute is invalid.": "El campo :attribute no es válido.",
     "The :attribute is missing required key: :key": "Al campo :attribute le falta la clave obligatoria: :key",
     "The :attribute must be a service account JSON key file.": "El campo :attribute debe ser un archivo de clave JSON de una cuenta de servicio.",
-    "The :attribute must be between 10 and 500 characters.": "El campo :attribute debe tener entre 10 y 500 caracteres.",
     "The :attribute must be unchecked.": "El campo :attribute debe estar sin marcar.",
     "The :attribute must be valid JSON.": "El campo :attribute debe ser un JSON válido.",
     "The account default profile is not a CSV profile.": "El perfil predeterminado de la cuenta no es un perfil CSV.",
@@ -2163,5 +2162,8 @@
     "You can upload a maximum of :max files per submission. You currently have :selected files selected.": "Puedes subir un máximo de :max archivos por envío. Actualmente tienes :selected archivos seleccionados.",
     "File \":name\" has an unsupported format. Allowed formats: :formats": "El formato del archivo \":name\" no es compatible. Formatos permitidos: :formats",
     "File \":name\" exceeds the maximum size of :size MB": "El archivo \":name\" supera el tamaño máximo de :size MB",
-    "File \":name\" is already selected": "El archivo \":name\" ya está seleccionado"
+    "File \":name\" is already selected": "El archivo \":name\" ya está seleccionado",
+    "Changing the provider requires a new API key.": "Cambiar de proveedor requiere una nueva clave API.",
+    "The API key can only be removed for OpenAI-compatible servers.": "La clave API solo se puede eliminar en servidores compatibles con OpenAI.",
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "El proveedor predeterminado no se puede eliminar mientras tengas otros proveedores. Primero establece otro como predeterminado."
 }

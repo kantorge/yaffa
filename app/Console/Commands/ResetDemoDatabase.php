@@ -131,7 +131,7 @@ class ResetDemoDatabase extends Command
 
         // Create AI Provider Config for demo user, if provided
         if (config('demo.ai_api_key')) {
-            // Ensure we don't have multiple configs for the demo user, until this constraint is active
+            // Replace the configs of the demo user; the new one becomes the default
             $demoUser->aiProviderConfigs()->delete();
             $demoUser->aiProviderConfigs()->create([
                 'provider' => config('demo.ai_provider', 'openai'),

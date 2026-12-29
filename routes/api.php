@@ -105,6 +105,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('investment-provider-configs.test');
 
     // AiProviderConfig endpoints
+    Route::get('/ai/providers', [AiProviderConfigApiController::class, 'index'])
+        ->name('ai.providers.index');
+    Route::post('/ai/providers', [AiProviderConfigApiController::class, 'store'])
+        ->name('ai.providers.store');
+    Route::patch('/ai/providers/{aiProviderConfig}', [AiProviderConfigApiController::class, 'update'])
+        ->name('ai.providers.update');
+    Route::delete('/ai/providers/{aiProviderConfig}', [AiProviderConfigApiController::class, 'destroy'])
+        ->name('ai.providers.destroy');
+    Route::post('/ai/providers/test', [AiProviderConfigApiController::class, 'test'])
+        ->name('ai.providers.test');
+
+    // Deprecated: the single-provider predecessors of /ai/providers
     Route::get('/ai/config', [AiProviderConfigApiController::class, 'show'])
         ->name('ai.config.show');
     Route::post('/ai/config', [AiProviderConfigApiController::class, 'store'])

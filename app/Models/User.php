@@ -95,6 +95,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @property-read int|null $ai_documents_count
  * @property-read Collection<int, AiProviderConfig> $aiProviderConfigs
  * @property-read int|null $ai_provider_configs_count
+ * @property-read AiProviderConfig|null $defaultAiProviderConfig
  * @property-read AiUserSettings|null $aiUserSettings
  * @property-read Collection<int, AiHint> $aiHints
  * @property-read int|null $ai_hints_count
@@ -250,6 +251,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function aiProviderConfigs(): HasMany
     {
         return $this->hasMany(AiProviderConfig::class);
+    }
+
+    /**
+     * @return HasOne<AiProviderConfig, $this>
+     */
+    public function defaultAiProviderConfig(): HasOne
+    {
+        return $this->hasOne(AiProviderConfig::class)->where('is_default', true);
     }
 
     /**

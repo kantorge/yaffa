@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Prism\Prism\Enums\FinishReason;
 use Prism\Prism\Enums\StructuredMode;
 use RuntimeException;
@@ -17,11 +18,13 @@ use RuntimeException;
 /**
  * @property int $id
  * @property int $user_id
+ * @property string|null $name
  * @property string $provider
  * @property string $model
- * @property string $api_key
+ * @property string|null $api_key
  * @property string|null $base_url
  * @property bool $vision_enabled
+ * @property bool $is_default
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read User $user
@@ -40,7 +43,7 @@ use RuntimeException;
  * @mixin \Eloquent
  */
 #[Hidden('api_key')]
-#[Fillable('provider', 'model', 'api_key', 'base_url', 'vision_enabled')]
+#[Fillable('name', 'provider', 'model', 'api_key', 'base_url', 'vision_enabled')]
 class AiProviderConfig extends Model
 {
     use HasFactory;
@@ -51,7 +54,63 @@ class AiProviderConfig extends Model
         return [
             'api_key' => 'encrypted',
             'vision_enabled' => 'boolean',
+            'is_default' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A user with providers has exactly one default: the first one, until makeDefault() moves it
+        static::creating(function (self $config): void {
+            $config->is_default = self::query()->where('user_id', $config->user_id)->doesntExist();
+        });
+    }
+
+    /**
+     * Serializes changes to the set of a user's providers, so that the default stays unique.
+     * Call it inside a transaction, before reading that set.
+     */
+    public static function lockForUser(int $userId): void
+    {
+        User::query()->whereKey($userId)->lockForUpdate()->value('id');
+    }
+
+    public function makeDefault(): void
+    {
+        DB::transaction(function (): void {
+            self::lockForUser($this->user_id);
+            $this->refresh(); // fails if it was deleted meanwhile, which would leave no default
+
+            self::query()->where('user_id', $this->user_id)->whereKeyNot($this->id)->update(['is_default' => false]);
+            $this->is_default = true;
+            $this->save();
+        });
+    }
+
+    /** Checked without decrypting, which fails if the key was encrypted with a different APP_KEY. */
+    public function hasApiKey(): bool
+    {
+        return $this->getRawOriginal('api_key') !== null;
+    }
+
+    /**
+     * Whether images can be sent to this provider: the user allows it and the model supports it.
+     */
+    public function canReadImages(): bool
+    {
+        if (! $this->vision_enabled) {
+            return false;
+        }
+
+        // Custom-model providers have no catalogue; trust the user's vision_enabled setting.
+        if (config('ai-documents.providers.' . $this->provider . '.custom_models', false)) {
+            return true;
+        }
+
+        $models = config('ai-documents.providers.' . $this->provider . '.models', []);
+
+        // Models given as a plain list have no metadata, so no known vision support
+        return (bool) ($models[$this->model]['vision'] ?? false);
     }
 
     /**
@@ -78,7 +137,7 @@ class AiProviderConfig extends Model
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     public function prismConfig(): array
     {
@@ -86,14 +145,22 @@ class AiProviderConfig extends Model
     }
 
     /**
-     * @return array<string, string>
+     * Prism fills every missing value from its own config. A custom endpoint must therefore always get
+     * explicit values, or the operator's OpenAI credentials would be sent to it.
+     *
+     * @return array<string, string|null>
      */
-    public static function buildPrismConfig(string $provider, string $apiKey, ?string $baseUrl): array
+    public static function buildPrismConfig(string $provider, ?string $apiKey, ?string $baseUrl): array
     {
-        $config = ['api_key' => $apiKey];
+        $config = ['api_key' => $apiKey ?? ''];
 
-        if ($provider === 'openai_compatible' && $baseUrl !== null) {
-            $config['url'] = $baseUrl;
+        if ($provider === 'openai_compatible') {
+            $config['organization'] = null;
+            $config['project'] = null;
+
+            if ($baseUrl !== null) {
+                $config['url'] = $baseUrl;
+            }
         }
 
         return $config;

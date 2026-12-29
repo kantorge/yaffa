@@ -1241,7 +1241,6 @@
     "The :attribute is invalid.": "The :attribute is invalid.",
     "The :attribute is missing required key: :key": "The :attribute is missing required key: :key",
     "The :attribute must be a service account JSON key file.": "The :attribute must be a service account JSON key file.",
-    "The :attribute must be between 10 and 500 characters.": "The :attribute must be between 10 and 500 characters.",
     "The :attribute must be unchecked.": "The :attribute must be unchecked.",
     "The :attribute must be valid JSON.": "The :attribute must be valid JSON.",
     "The account default profile is not a CSV profile.": "The account default profile is not a CSV profile.",
@@ -2163,5 +2162,8 @@
     "You can upload a maximum of :max files per submission. You currently have :selected files selected.": "You can upload a maximum of :max files per submission. You currently have :selected files selected.",
     "File \":name\" has an unsupported format. Allowed formats: :formats": "File \":name\" has an unsupported format. Allowed formats: :formats",
     "File \":name\" exceeds the maximum size of :size MB": "File \":name\" exceeds the maximum size of :size MB",
-    "File \":name\" is already selected": "File \":name\" is already selected"
+    "File \":name\" is already selected": "File \":name\" is already selected",
+    "Changing the provider requires a new API key.": "Changing the provider requires a new API key.",
+    "The API key can only be removed for OpenAI-compatible servers.": "The API key can only be removed for OpenAI-compatible servers.",
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "The default provider cannot be deleted while you have other providers. Set another one as default first."
 }

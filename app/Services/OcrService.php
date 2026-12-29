@@ -56,7 +56,7 @@ class OcrService
         }
 
         // Fall back to Vision AI
-        if ($visionConfig?->vision_enabled && $this->modelSupportsVision($visionConfig)) {
+        if ($visionConfig?->canReadImages()) {
             try {
                 $text = $this->extractWithVisionApi($filePath, $visionConfig, $aiUserSettings);
 
@@ -268,36 +268,12 @@ class OcrService
     }
 
     /**
-     * Check if a model supports vision capabilities
-     *
-     * Vision capability is defined in the config for each model.
-     */
-    private function modelSupportsVision(AiProviderConfig $config): bool
-    {
-        // Custom-model providers have no catalogue; trust the user's vision_enabled setting.
-        if (config('ai-documents.providers.' . $config->provider . '.custom_models', false)) {
-            return true;
-        }
-
-        $modelsConfig = config('ai-documents.providers.' . $config->provider . '.models', []);
-
-        // Handle both list and associative array formats
-        if (is_array($modelsConfig) && !array_is_list($modelsConfig)) {
-            // Associative format with metadata
-            return (bool) ($modelsConfig[$config->model]['vision'] ?? false);
-        }
-
-        // List format - assume no vision support
-        return false;
-    }
-
-    /**
      * Check if OCR is available for this document
      */
     public function isAvailable(?AiProviderConfig $visionConfig = null): bool
     {
         $tesseractAvailable = tesseract_is_available();
-        $visionAvailable = $visionConfig?->vision_enabled && $this->modelSupportsVision($visionConfig);
+        $visionAvailable = (bool) $visionConfig?->canReadImages();
 
         return $tesseractAvailable || $visionAvailable;
     }

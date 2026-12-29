@@ -1241,7 +1241,6 @@
     "The :attribute is invalid.": "A(z) :attribute érvénytelen.",
     "The :attribute is missing required key: :key": "A(z) :attribute hiányzik a következő kötelező kulcsból: :key",
     "The :attribute must be a service account JSON key file.": "A :attribute egy szolgáltatásfiók JSON kulcsfájljának kell lennie.",
-    "The :attribute must be between 10 and 500 characters.": "Az :attribute 10 és 500 karakter közötti hosszúságúnak kell lennie.",
     "The :attribute must be unchecked.": "A(z) :attribute-nak nem szabad bejelölnie.",
     "The :attribute must be valid JSON.": "A(z) :attribute-nak érvényes JSON-nak kell lennie.",
     "The account default profile is not a CSV profile.": "A számla alapértelmezett profilja nem CSV-profil.",
@@ -2163,5 +2162,8 @@
     "You can upload a maximum of :max files per submission. You currently have :selected files selected.": "Beküldésenként legfeljebb :max fájl tölthető fel. Jelenleg :selected fájl van kiválasztva.",
     "File \":name\" has an unsupported format. Allowed formats: :formats": "A(z) „:name” fájl formátuma nem támogatott. Engedélyezett formátumok: :formats",
     "File \":name\" exceeds the maximum size of :size MB": "A(z) „:name” fájl meghaladja a maximális :size MB méretet",
-    "File \":name\" is already selected": "A(z) „:name” fájl már ki van választva"
+    "File \":name\" is already selected": "A(z) „:name” fájl már ki van választva",
+    "Changing the provider requires a new API key.": "A szolgáltató módosításához új API-kulcs szükséges.",
+    "The API key can only be removed for OpenAI-compatible servers.": "Az API-kulcs csak OpenAI-kompatibilis szervereknél távolítható el.",
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Az alapértelmezett szolgáltató nem törölhető, amíg vannak más szolgáltatóid. Előbb állíts be egy másikat alapértelmezettként."
 }

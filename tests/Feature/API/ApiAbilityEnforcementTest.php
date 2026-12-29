@@ -5,6 +5,7 @@ namespace Tests\Feature\API;
 use App\Models\AccountEntity;
 use App\Models\AccountGroup;
 use App\Models\AiDocument;
+use App\Models\AiProviderConfig;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Currency;
@@ -122,6 +123,11 @@ class ApiAbilityEnforcementTest extends TestCase
             // settings (config/credential controllers)
             'ai.config.show' => ['api.v1.ai.config.show', 'get', 'settings', []],
             'ai.config.store' => ['api.v1.ai.config.store', 'post', 'settings', []],
+            'ai.providers.index' => ['api.v1.ai.providers.index', 'get', 'settings', []],
+            'ai.providers.store' => ['api.v1.ai.providers.store', 'post', 'settings', []],
+            'ai.providers.update' => ['api.v1.ai.providers.update', 'patch', 'settings', ['aiProviderConfig' => 1]],
+            'ai.providers.destroy' => ['api.v1.ai.providers.destroy', 'delete', 'settings', ['aiProviderConfig' => 1]],
+            'ai.providers.test' => ['api.v1.ai.providers.test', 'post', 'settings', []],
             'ai.settings.show' => ['api.v1.ai.settings.show', 'get', 'settings', []],
             'ai.settings.update' => ['api.v1.ai.settings.update', 'patch', 'settings', []],
             'google-drive.config.show' => ['api.v1.google-drive.config.show', 'get', 'settings', []],
@@ -238,6 +244,9 @@ class ApiAbilityEnforcementTest extends TestCase
             ],
             'api.v1.investment-groups.destroy' => [
                 'investmentGroup' => InvestmentGroup::factory()->for($user)->create()->id,
+            ],
+            'api.v1.ai.providers.update', 'api.v1.ai.providers.destroy' => [
+                'aiProviderConfig' => AiProviderConfig::factory()->for($user)->create()->id,
             ],
             'api.v1.budgets.show', 'api.v1.budgets.update', 'api.v1.budgets.destroy' => [
                 'budget' => Budget::factory()->create(['user_id' => $user->id])->id,

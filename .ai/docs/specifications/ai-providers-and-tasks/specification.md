@@ -109,7 +109,7 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - A real request was run for Gemini only (image reading, extraction, matching, categories, CSV profile, connection test). OpenAI and Anthropic are covered by faked HTTP responses.
 - An image that the provider refuses to read is only logged, like any other OCR error, until phase 2 makes strict failures visible.
 
-### Phase 1: Multiple providers
+### Phase 1: Multiple providers (done)
 
 **Role:** `laravel-backend.agent.md`. **Depends on:** phase 0.
 **Files:** migration, `AiProviderConfig`, its factory, request, resource and controller, `routes/api.php`, `OcrService`.
@@ -123,6 +123,13 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - **Optional key:** no 10-character minimum for OpenAI-compatible servers. `buildPrismConfig()` must always pass `api_key`, as an empty string if there is none. Prism fills missing values from its own config, so leaving it out would send the operator's `OPENAI_API_KEY` to the user's URL. For the same reason, pass `organization` and `project` as `null` for this provider type.
 
 **Done when:** tests cover identical providers, the default rules, the `409`, foreign `config_id`, the stored key rule, old routes, and the migration (existing provider becomes default, key unchanged). A keyless provider sends no `Authorization` header even with an operator key configured. `ApiAbilityEnforcementTest` includes the new routes. `test_update_changes_provider_and_model` is changed to send a new key.
+
+**As built:**
+
+- `PATCH /ai/providers/{id}` is partial: `{"is_default": true}` alone is valid. `model` and `base_url` are kept only if `provider` doesn't change. The old `PATCH /ai/config/{id}` still needs `provider` and `model`.
+- `AiProviderConfigRequest` is the only place that decides which key applies (`newApiKey()`, `usesStoredApiKey()`, `effectiveApiKey()`). A new key sent together with `remove_api_key: true` replaces the stored one.
+- To test an edited provider without its stored key (for example with "Remove stored key" ticked), send no `config_id`.
+- `User::defaultAiProviderConfig()` is the default. `AiProviderConfig::lockForUser()` must be called before changing a user's set of providers.
 
 ### Phase 2: Task assignment
 

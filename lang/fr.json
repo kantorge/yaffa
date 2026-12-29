@@ -1242,7 +1242,6 @@
     "The :attribute is invalid.": "L'attribut :attribute est invalide.",
     "The :attribute is missing required key: :key": "L'attribut :attribute ne possède pas de clé requise: :key",
     "The :attribute must be a service account JSON key file.": "L'attribut :attribute doit être un fichier de clé JSON de compte de service.",
-    "The :attribute must be between 10 and 500 characters.": "L'attribut :attribute doit comporter entre 10 et 500 caractères.",
     "The :attribute must be unchecked.": "L'attribut :attribute doit être décoché.",
     "The :attribute must be valid JSON.": "L'attribut :attribute doit être un JSON valide.",
     "The account default profile is not a CSV profile.": "Le profil par défaut du compte n'est pas un profil CSV.",
@@ -2163,5 +2162,8 @@
     "You can upload a maximum of :max files per submission. You currently have :selected files selected.": "Vous pouvez téléverser au maximum :max fichiers par envoi. Vous avez actuellement :selected fichiers sélectionnés.",
     "File \":name\" has an unsupported format. Allowed formats: :formats": "Le format du fichier « :name » n'est pas pris en charge. Formats autorisés : :formats",
     "File \":name\" exceeds the maximum size of :size MB": "Le fichier « :name » dépasse la taille maximale de :size Mo",
-    "File \":name\" is already selected": "Le fichier « :name » est déjà sélectionné"
+    "File \":name\" is already selected": "Le fichier « :name » est déjà sélectionné",
+    "Changing the provider requires a new API key.": "Changer de fournisseur nécessite une nouvelle clé API.",
+    "The API key can only be removed for OpenAI-compatible servers.": "La clé API ne peut être supprimée que pour les serveurs compatibles avec OpenAI.",
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Le fournisseur par défaut ne peut pas être supprimé tant que vous avez d'autres fournisseurs. Définissez d'abord un autre fournisseur par défaut."
 }
