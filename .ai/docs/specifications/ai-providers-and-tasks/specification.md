@@ -60,6 +60,8 @@ Fixed here so that backend and frontend can be built by different agents. Change
 | `GET /ai/tasks` | `[{"task": "ocr", "label": "…", "description": "…", "assignment": null}, …]` in processing order. `assignment` is `null`, `"tesseract"` or a provider id |
 | `PATCH /ai/tasks` | `{"assignments": {"ocr": "tesseract", "category_matching": 12, "document_extraction": null}}`. Omitted tasks don't change. Returns the same list as `GET` |
 
+In sandbox mode, every route that changes or tests something (old ones included) returns `403`; the `GET` routes still work.
+
 Old routes: `GET /ai/config` returns the default provider, `POST` still refuses a second one, `PATCH`/`DELETE` work by id, and `test` with `__existing__` uses the default's key.
 
 **Stored key rule** (all routes, old ones included): a stored key is used only if `provider` and `base_url` are unchanged. Otherwise a new key is required, or for OpenAI-compatible servers the old key is dropped. Today only the UI checks this, and only for `provider`, so a leaked settings token could send the key to any URL.

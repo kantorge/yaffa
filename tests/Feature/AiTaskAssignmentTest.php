@@ -105,6 +105,16 @@ it('rejects an invalid assignment', function (Closure $assignments, string $fiel
     }, 'assignments.record_matching'],
 ]);
 
+it('only allows reading the tasks in sandbox mode', function () {
+    config(['yaffa.sandbox_mode' => true]);
+
+    ($this->assign)(['record_matching' => $this->default->id])->assertForbidden()
+        ->assertJsonPath('error.message', __('This action is not allowed in sandbox mode.'));
+
+    expect($this->user->aiTaskAssignments()->count())->toBe(0);
+    $this->getJson(route('api.v1.ai.tasks.index'))->assertOk();
+});
+
 it('resolves the assigned provider, and the default one without an assignment', function () {
     $provider = ($this->makeProvider)(34);
     ($this->assign)(['record_matching' => $provider->id])->assertOk();

@@ -242,3 +242,28 @@ it('marks existing providers as default and survives a rollback with a missing k
         User::query()->whereKey([$this->user->id, $other->user_id])->delete();
     }
 });
+
+it('only allows reading the providers in sandbox mode', function () {
+    $default = ($this->makeProvider)();
+    $other = ($this->makeProvider)()->fresh();
+    config(['yaffa.sandbox_mode' => true]);
+    Http::fake();
+
+    foreach (['api.v1.ai.providers', 'api.v1.ai.config'] as $routes) {
+        foreach ([
+            $this->postJson(route("{$routes}.store"), openAiPayload()),
+            $this->patchJson(route("{$routes}.update", $other), openAiPayload(['is_default' => true])),
+            $this->deleteJson(route("{$routes}.destroy", $other)),
+            $this->postJson(route("{$routes}.test"), openAiPayload()),
+            // Refused before the validation, which would look up the host
+            $this->postJson(route("{$routes}.test"), []),
+        ] as $response) {
+            $response->assertForbidden()->assertJsonPath('error.message', __('This action is not allowed in sandbox mode.'));
+        }
+    }
+
+    Http::assertNothingSent();
+    $this->getJson(route('api.v1.ai.config.show'))->assertOk()->assertJsonPath('id', $default->id);
+    $this->getJson(route('api.v1.ai.providers.index'))->assertOk()->assertJsonCount(2);
+    expect($other->fresh()->getAttributes())->toBe($other->getAttributes());
+});

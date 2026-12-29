@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\DenyInSandbox;
 use App\Http\Requests\AiProviderConfigRequest;
 use App\Http\Resources\AiProviderConfigResource;
 use App\Models\AiProviderConfig;
@@ -25,6 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
 #[Middleware('abilities:settings', only: [
     'index', 'show', 'store', 'update', 'destroy', 'test',
 ])]
+#[Middleware(DenyInSandbox::class, only: ['store', 'update', 'destroy', 'test'])]
 class AiProviderConfigApiController extends Controller
 {
     /**

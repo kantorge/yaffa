@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Enums\AiTask;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\DenyInSandbox;
 use App\Http\Requests\AiTaskRequest;
 use App\Models\AiProviderConfig;
 use App\Models\AiTaskAssignment;
@@ -17,6 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 #[Middleware('auth:sanctum')]
 #[Middleware('verified')]
 #[Middleware('abilities:settings', only: ['index', 'update'])]
+#[Middleware(DenyInSandbox::class, only: ['update'])]
 class AiTaskApiController extends Controller
 {
     /**
