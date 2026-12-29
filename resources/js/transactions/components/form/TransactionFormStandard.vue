@@ -355,82 +355,80 @@
         </div>
       </div>
 
-      <!-- AI recommendations and related documents/transactions -->
+      <!-- A box of its own, so that it can be closed while the duplicate warning stays -->
       <div
-        v-if="showAiBanner || hasDuplicateMatches"
-        ref="duplicateWarning"
-        tabindex="-1"
-        class="alert mb-3"
-        :class="
-          hasDuplicateMatches
-            ? 'alert-warning'
-            : 'alert-primary alert-dismissible'
-        "
+        v-if="showAiBanner"
+        class="alert alert-primary alert-dismissible mb-3"
         role="alert"
-        :dusk="hasDuplicateMatches ? 'duplicate-warning' : null"
       >
         <button
-          v-if="!hasDuplicateMatches"
           type="button"
           class="btn-close"
           :aria-label="__('Close')"
           @click="aiBannerDismissed = true"
         ></button>
-        <div v-if="showAiBanner">
-          <h6 class="alert-heading mb-2">
-            ✨ {{ __('AI-assisted transaction') }}
-          </h6>
-          <p class="mb-1 small">
-            {{
-              __(
-                'Review the suggested categories below. Items show the extracted description and AI recommendations with confidence scoring.',
-              )
-            }}
-          </p>
-        </div>
-        <div v-if="hasDuplicateMatches" :class="{ 'mt-3': showAiBanner }">
-          <h6 class="alert-heading">
-            <i class="fa fa-triangle-exclamation me-1"></i>
-            {{
-              duplicateMatches.transactions.length
-                ? __('This purchase may already be recorded')
-                : __('Another document may describe this purchase')
-            }}
-          </h6>
-          <ul v-if="duplicateMatches.transactions.length" class="small mb-2">
-            <li v-for="match in duplicateMatches.transactions" :key="match.id">
-              {{ __('Transaction on :date', { date: match.date }) }}
-              <a :href="match.url" target="_blank" rel="noopener">
-                #{{ match.id }}
-              </a>
-            </li>
-          </ul>
-          <div
-            v-for="document in duplicateMatches.documents"
-            :key="document.id"
-            class="form-check small"
+        <h6 class="alert-heading mb-2">
+          ✨ {{ __('AI-assisted transaction') }}
+        </h6>
+        <p class="mb-1 small">
+          {{
+            __(
+              'Review the suggested categories below. Items show the extracted description and AI recommendations with confidence scoring.',
+            )
+          }}
+        </p>
+      </div>
+
+      <!-- Transactions and documents that may describe the same purchase -->
+      <div
+        v-if="hasDuplicateMatches"
+        ref="duplicateWarning"
+        tabindex="-1"
+        class="alert alert-warning mb-3"
+        role="alert"
+        dusk="duplicate-warning"
+      >
+        <h6 class="alert-heading">
+          <i class="fa fa-triangle-exclamation me-1"></i>
+          {{
+            duplicateMatches.transactions.length
+              ? __('This purchase may already be recorded')
+              : __('Another document may describe this purchase')
+          }}
+        </h6>
+        <ul v-if="duplicateMatches.transactions.length" class="small mb-2">
+          <li v-for="match in duplicateMatches.transactions" :key="match.id">
+            {{ __('Transaction on :date', { date: match.date }) }}
+            <a :href="match.url" target="_blank" rel="noopener">
+              #{{ match.id }}
+            </a>
+          </li>
+        </ul>
+        <div
+          v-for="document in duplicateMatches.documents"
+          :key="document.id"
+          class="form-check small"
+        >
+          <input
+            :id="'close-ai-document-' + document.id"
+            class="form-check-input"
+            type="checkbox"
+            :checked="form.close_ai_document_id === document.id"
+            :disabled="!canCloseDocuments"
+            @change="toggleCloseDocument(document.id, $event.target.checked)"
+          />
+          <label
+            class="form-check-label"
+            :for="'close-ai-document-' + document.id"
           >
-            <input
-              :id="'close-ai-document-' + document.id"
-              class="form-check-input"
-              type="checkbox"
-              :checked="form.close_ai_document_id === document.id"
-              :disabled="!canCloseDocuments"
-              @change="toggleCloseDocument(document.id, $event.target.checked)"
-            />
-            <label
-              class="form-check-label"
-              :for="'close-ai-document-' + document.id"
-            >
-              {{ __('Document:') }}
-              <a :href="document.url" target="_blank" rel="noopener">
-                {{ document.title }}
-              </a>
-              <span v-if="canCloseDocuments">
-                — {{ __('close this document when saving') }}
-              </span>
-            </label>
-          </div>
+            {{ __('Document:') }}
+            <a :href="document.url" target="_blank" rel="noopener">
+              {{ document.title }}
+            </a>
+            <span v-if="canCloseDocuments">
+              — {{ __('close this document when saving') }}
+            </span>
+          </label>
         </div>
       </div>
       <transaction-item-container
