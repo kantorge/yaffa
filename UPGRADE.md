@@ -52,11 +52,17 @@ New entries mask these keys, but existing ones don't change. If you used this wa
 
 When a price request to Alpha Vantage failed, the error message contained the full URL, including the user's API key. The same applied to the Custom API provider if a key was part of its endpoint URL or query. These messages were written to the application log and to Telescope, and stored with the investment or the provider settings. New messages contain only the HTTP status or the connection error.
 
-Existing messages are not changed. If such requests failed in the past, consider deleting old files in `storage/logs`, running `php artisan telescope:clear` and `php artisan queue:flush` (this deletes all failed jobs), and replacing the affected keys. The message stored with an investment is removed by its next successful price update.
+Existing messages are not changed. If such requests failed in the past, consider deleting old files in `storage/logs`, running `php artisan telescope:clear` and `php artisan queue:flush` (this deletes all failed jobs), and replacing the affected keys.
 
-A message stored with the provider settings is shown on the settings page, and neither saving the settings, replacing the key nor using the page's test button removes it. To clear these messages, run this query:
+Messages are also stored in the database:
+
+- With an investment: replaced or removed only by its next price update, so it stays if the investment is no longer updated.
+- With the provider settings: shown on the settings page, and neither saving the settings, replacing the key nor using the page's test button removes it.
+
+To clear both, run these queries:
 
 ```sql
+UPDATE investments SET last_price_fetch_error_message = NULL WHERE last_price_fetch_error_message IS NOT NULL;
 UPDATE investment_provider_configs SET last_error = NULL WHERE last_error IS NOT NULL;
 ```
 
