@@ -923,7 +923,7 @@ This service is distinct from `AiStepGateway` because it has no dependency on `A
 
 Implementation:
 
-- Uses `Prism::structured()` with the user's `AiProviderConfig` (`provider`, `model`, `api_key`).
+- Uses `Prism::structured()` with the user's `AiProviderConfig` (`provider`, `model`, `api_key`). With several providers, it is the one assigned to the `import_profile_suggestion` AI task, or the default.
 - Applies provider-specific options as needed (e.g., OpenAI strict mode for structured output).
 - Prompt content:
   - Description of the YAFFA user profile schema and all canonical field names with their meanings.

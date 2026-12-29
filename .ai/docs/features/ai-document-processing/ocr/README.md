@@ -93,7 +93,7 @@ No Tesseract needed - all OCR via Vision API:
 TESSERACT_ENABLED=FALSE
 ```
 
-Requires OpenAI or Gemini API key configured via UX (AI provider settings). Make sure to select AI Provider and model that support Vision API.
+Requires an AI provider with a model that can read images, and with Vision AI enabled, in the user's AI settings.
 
 ## How It Works
 
@@ -104,10 +104,13 @@ Upload document / Load from Google Drive
 TextExtractionService detects file type
     ↓
 ┌─ PDF → Extract native text
-├─ Image → Tesseract OCR → fallback to Vision API (whichever available and enabled)
+├─ Image → the engine chosen for the "Read images" task, or if none is chosen:
+│          Tesseract OCR → fallback to Vision API (whichever available and enabled)
 └─ Text → Read directly
     ↓
 Return extracted text for further processing
 ```
 
-If Tesseract is unavailable, extraction falls back to Vision API when configured; otherwise processing fails with a clear OCR-related error.
+If Tesseract is unavailable, extraction falls back to the default AI provider when it can read images; otherwise processing fails with a clear OCR-related error.
+
+If the user chose Tesseract or a provider for the "Read images" AI task, there is no fallback: only that engine is used, and the document fails if it fails. With Tesseract chosen, images never leave the server.

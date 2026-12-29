@@ -1,6 +1,6 @@
 # Multiple AI providers and task assignment — specification
 
-Pre-implementation design. Phases 0 to 4 are built, phase 5 is not. When the feature is built, the as-built docs in `.ai/docs/features/ai-document-processing/` take precedence where they differ from this spec. Reviewed against `develop` at `7ea76281`.
+Pre-implementation design. All phases are built. The as-built docs in `.ai/docs/features/ai-document-processing/` take precedence where they differ from this spec. Reviewed against `develop` at `7ea76281`.
 
 ## Context
 
@@ -219,7 +219,7 @@ Side by side from `xl`, stacked below; Google Drive moves to its own row. The nu
 - For the browser tests: the cards are `#aiProviderSettings` and `#aiTaskSettings`, the form is `#aiProviderModal`, the selects are `#ai-task-{task}`, and the buttons have `dusk` attributes.
 - `AiProviderSettingsTest` (Dusk) fails from this phase on, as its form is gone. Phase 5 deletes it.
 
-### Phase 5: Browser tests, docs and final check
+### Phase 5: Browser tests, docs and final check (done)
 
 **Role:** `testing.agent.md`, then `documentation.agent.md`. **Depends on:** all other phases.
 
@@ -229,6 +229,15 @@ Side by side from `xl`, stacked below; Google Drive moves to its own row. The nu
 - Run migrations, roll back, and migrate again.
 - With two providers, process a synthetic receipt image and confirm in the processing history and Telescope that each step used the assigned one. Repeat with Tesseract only, and with a local server without a key.
 - Ask the owner before running the full suite and before opening the PR. Remind them that the non-English texts need native review; keep that reminder out of the PR.
+
+**As built:**
+
+- The browser test is `tests/PEST/Pages/User/AiProviderSettingsTest.php`. It also covers a failed connection test and a rejected key, which the deleted Dusk test covered.
+- Migrations were rolled back and run again on the test database, with a user who had several providers and one without a key.
+- An image was processed with two Gemini models as the two providers, in both combinations. The processing history and Telescope showed that each step used the assigned one. OpenAI and Anthropic were not checked with a successful real request.
+- With Tesseract only, no image was sent to a provider, and the document failed when Tesseract was unavailable.
+- The local server without a key was a stub that speaks the Responses API, not a real model. It got no `Authorization` header, although an operator key was set.
+- The processing history still doesn't record the provider of a step; Telescope shows it.
 
 ## Assessed and postponed
 

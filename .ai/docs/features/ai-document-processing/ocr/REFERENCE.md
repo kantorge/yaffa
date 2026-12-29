@@ -37,6 +37,7 @@ TextExtractionService (Main Orchestrator)
     └─ Scanned PDF / empty text → Returns empty (OCR fallback for PDFs is pending)
         ↓
 4b. Image files → OcrService::extract()
+    (shown: no engine chosen for the `ocr` AI task; a chosen one is used alone, without fallback)
     ├─ TESSERACT_ENABLED=true
     │   ├─ Binary mode → exec tesseract binary
     │   ├─ HTTP mode → POST to tesseract container
@@ -60,7 +61,7 @@ TextExtractionService (Main Orchestrator)
 **File:** `app/Services/TextExtractionService.php`
 
 ```php
-extractFromFile(string $filePath, string $fileType, ?AiProviderConfig $visionConfig): string
+extractFromFile(string $filePath, string $fileType, ?AiProviderConfig $visionConfig, ?array $aiUserSettings, bool $allowTesseract = true): string
 ```
 
 Extract text from any supported file. Main entry point.
@@ -76,10 +77,10 @@ Extract text from any supported file. Main entry point.
 **File:** `app/Services/OcrService.php`
 
 ```php
-extract(string $filePath, ?AiProviderConfig $visionConfig): string
+extract(string $filePath, ?AiProviderConfig $visionConfig, ?array $aiUserSettings, bool $allowTesseract = true): string
 ```
 
-Orchestrates OCR with automatic fallback. Tries Tesseract first, then Vision API.
+Tries Tesseract first, then the given provider. The caller passes the user's choice from `AiTaskProviderResolver::ocrChoice()`: with `$allowTesseract = false` only the provider is used, and without a provider only Tesseract.
 
 ```php
 isAvailable(?AiProviderConfig $visionConfig): bool
@@ -273,12 +274,13 @@ Thrown when:
 - Image file requires OCR
 - `TESSERACT_ENABLED=false` AND no Vision API configured
 - Tesseract fails AND Vision API unavailable
+- The provider chosen for the `ocr` AI task fails, or can't read images
 
 **Message examples:**
 
-- "OCR is disabled and no Vision API fallback configured"
-- "Tesseract binary not found at /usr/bin/tesseract"
-- "Tesseract HTTP service unavailable and no Vision API fallback"
+- "Tesseract could not read an image of the document."
+- "Reading an image with {provider} failed: {error}"
+- "{provider} is selected for reading images, but it cannot read them. …"
 
 **Handle in controllers:**
 

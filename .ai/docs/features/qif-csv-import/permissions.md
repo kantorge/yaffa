@@ -37,7 +37,7 @@ There is a single role in this feature's scope: **authenticated + email-verified
 
 | Operation | Rule | Enforced via |
 |---|---|---|
-| Use AI suggestion | Requires the caller to have their own `AiProviderConfig` row; the config is looked up strictly by `user_id = $user->id`, never a shared/fallback config | `FileImportProfileApiController::suggest` (line 111) |
+| Use AI suggestion | Requires the caller to have their own `AiProviderConfig` row; `AiTaskProviderResolver` returns the one assigned to `import_profile_suggestion`, or the caller's default, never another user's or a shared config | `FileImportProfileApiController::suggest` |
 | Optional `account_id` context | If provided, must be viewable by the caller | `Gate::authorize('view', $account)` (line 131) — reuses the account policy, not a new one; if the account isn't viewable this field is silently ignored rather than the whole request being rejected (worth confirming is intentional — the code doesn't `abort` here, it just skips adding context) |
 
 ## Enrichment Read Scoping (not "permissions" in the CRUD sense, but a data-isolation boundary)
