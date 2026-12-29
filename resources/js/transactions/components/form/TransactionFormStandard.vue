@@ -536,9 +536,8 @@
           v-if="isDuplicateCheckable"
           class="transaction-form-check transaction-form-check-inline"
           :class="{
-            'transaction-form-check-idle': ['incomplete', 'failed'].includes(
-              duplicateCheckStatus,
-            ),
+            'transaction-form-check-idle':
+              duplicateCheckStatus === 'incomplete',
           }"
         >
           <div class="fw-bold text-nowrap">

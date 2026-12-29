@@ -663,11 +663,22 @@ it('marks the item header and the footer only while they are held at the edge of
     }
     $scrollTo = fn (int $top) => $page->script("() => window.scrollTo({ top: {$top}, behavior: 'instant' })");
 
+    // The marker alone does not tell whether the element is really held there
+    $isAtEdge = fn (string $selector, string $edge) => "(() => {
+        const element = document.querySelector('{$selector}');
+        const box = element.getBoundingClientRect();
+        const distance = '{$edge}' === 'top' ? box.top : innerHeight - box.bottom;
+
+        return Math.abs(distance - parseFloat(getComputedStyle(element).{$edge})) < 1;
+    })()";
+
     $scrollTo(0);
     $this->waitUntil($page, "document.querySelector('#transaction-form-footer[data-stuck]') && !document.querySelector('.transaction-items-header[data-stuck]')");
+    $page->assertScript($isAtEdge('#transaction-form-footer', 'bottom'), true);
 
     $scrollTo(99999);
     $this->waitUntil($page, "document.querySelector('.transaction-items-header[data-stuck]') && !document.querySelector('#transaction-form-footer[data-stuck]')");
+    $page->assertScript($isAtEdge('.transaction-items-header', 'top'), true);
 });
 
 it('keeps the checks and the buttons of the footer apart at every width', function (int $width) {

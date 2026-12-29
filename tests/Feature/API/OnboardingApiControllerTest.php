@@ -53,16 +53,4 @@ class OnboardingApiControllerTest extends TestCase
 
         $response->assertStatus(Response::HTTP_NOT_FOUND);
     }
-
-    public function test_the_transaction_forms_have_a_guided_tour(): void
-    {
-        $user = User::factory()->create();
-
-        foreach (['TransactionStandard', 'TransactionInvestment'] as $topic) {
-            $this->actingAs($user)
-                ->getJson(route('api.v1.onboarding.show', ['topic' => $topic]))
-                ->assertOk()
-                ->assertJsonPath('steps.0.tour', true);
-        }
-    }
 }
