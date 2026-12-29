@@ -244,6 +244,8 @@ class OcrService
                 ->withPrompt($prompt, [Image::fromLocalPath($resizedPath)])
                 ->asText();
 
+            AiProviderConfig::assertPrismResponseUsable($response->finishReason);
+
             $text = $response->text;
 
             Log::info("Vision API extracted " . mb_strlen($text) . " characters from image");

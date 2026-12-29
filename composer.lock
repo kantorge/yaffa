@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5b1f7b37bb4bcef961fc3e251091b31e",
+    "content-hash": "0356b25c959a41775ab57b8c2cef90be",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -4706,29 +4706,29 @@
         },
         {
             "name": "prism-php/prism",
-            "version": "v0.100.1",
+            "version": "v0.104.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/prism-php/prism.git",
-                "reference": "5d6cc65b80b19cf3f22744703ac0c727b68cdca8"
+                "reference": "8156dfbbc7f3714ac01c816cb1e1b61838c082fd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/prism-php/prism/zipball/5d6cc65b80b19cf3f22744703ac0c727b68cdca8",
-                "reference": "5d6cc65b80b19cf3f22744703ac0c727b68cdca8",
+                "url": "https://api.github.com/repos/prism-php/prism/zipball/8156dfbbc7f3714ac01c816cb1e1b61838c082fd",
+                "reference": "8156dfbbc7f3714ac01c816cb1e1b61838c082fd",
                 "shasum": ""
             },
             "require": {
                 "ext-fileinfo": "*",
-                "laravel/framework": "^11.0|^12.0|^13.0",
+                "laravel/framework": "^12.61.1|^13.12.0",
                 "php": "^8.2"
             },
             "require-dev": {
                 "brianium/paratest": "^7.8.4",
-                "laravel/mcp": "^0.6.0",
+                "laravel/mcp": "^0.6.0|^1.0",
                 "laravel/pint": "^1.14",
                 "mockery/mockery": "^1.6",
-                "orchestra/testbench": "^9|^10|^11",
+                "orchestra/testbench": "^10|^11",
                 "pestphp/pest": "^3.0|^4.0",
                 "pestphp/pest-plugin-arch": "^3.0|^4.0",
                 "pestphp/pest-plugin-laravel": "^3.0|^4.0",
@@ -4773,7 +4773,7 @@
             "description": "A powerful Laravel package for integrating Large Language Models (LLMs) into your applications.",
             "support": {
                 "issues": "https://github.com/prism-php/prism/issues",
-                "source": "https://github.com/prism-php/prism/tree/v0.100.1"
+                "source": "https://github.com/prism-php/prism/tree/v0.104.0"
             },
             "funding": [
                 {
@@ -4781,7 +4781,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-20T20:37:17+00:00"
+            "time": "2026-12-28T23:33:43+00:00",
+            "published-time": "2026-12-28T23:37:42+00:00"
         },
         {
             "name": "psr/cache",

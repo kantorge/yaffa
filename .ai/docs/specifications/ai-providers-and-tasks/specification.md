@@ -90,16 +90,24 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - Never put details of real user data in commits, docs or the PR. Never edit `.env`.
 - Finish with a short handoff: what was done, what differs from this spec (and update it), and what the next agent must know.
 
-### Phase 0: Prism upgrade
+### Phase 0: Prism upgrade (done)
 
 **Role:** `laravel-backend.agent.md`. **Depends on:** nothing.
-**Files:** `composer.json`, `composer.lock`, `AiStepGateway`, `OcrService`, `AiImportProfileSuggestionService`, `AiProviderConfigApiController::test()`.
+**Files:** `composer.json`, `composer.lock`, `AiProviderConfig`, `AiStepGateway`, `OcrService`, `AiImportProfileSuggestionService`, `AiProviderConfigApiController::test()`.
 
 - `"prism-php/prism": "^0.100"` becomes `"^0.104"`. Read the 0.101 to 0.104 release notes.
 - Prism now uses `json_schema` for unknown model names, which many local servers can't handle. Call `usingStructuredMode(StructuredMode::Json)` for `openai_compatible` in both structured calls.
 - Refusals and content filters no longer throw. Check `finishReason` and treat them as provider failures, so that a refusal is never stored as document text.
 
 **Done when:** tests cover JSON mode and refusals; redirects are still refused and DNS pinning is still applied; a real request works for each hosted provider the owner has a key for. Gemini matters most, as its structured output field changed.
+
+**As built:**
+
+- `AiProviderConfig::prismStructuredMode()` returns the mode for every structured request. `AiProviderConfig::assertPrismResponseUsable()` must be called on every Prism response before its content is used.
+- The finish reason check accepts only `stop` and `length` instead of listing the bad reasons. This matches what Prism enforced before 0.101, and also covers unknown and future reasons.
+- Prism now sends `json_schema` for the `gpt-5.6-*` models, which used JSON mode before. Document steps use it in strict mode, as `gpt-4o` already did.
+- A real request was run for Gemini only (image reading, extraction, matching, categories, CSV profile, connection test). OpenAI and Anthropic are covered by faked HTTP responses.
+- An image that the provider refuses to read is only logged, like any other OCR error, until phase 2 makes strict failures visible.
 
 ### Phase 1: Multiple providers
 

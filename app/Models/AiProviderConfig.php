@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Prism\Prism\Enums\FinishReason;
+use Prism\Prism\Enums\StructuredMode;
+use RuntimeException;
 
 /**
  * @property int $id
@@ -129,6 +132,28 @@ class AiProviderConfig extends Model
         }
 
         return $options;
+    }
+
+    /**
+     * Mandatory for every structured Prism request. Prism uses `json_schema` for model names it doesn't
+     * know, which many OpenAI-compatible servers can't handle.
+     */
+    public function prismStructuredMode(): StructuredMode
+    {
+        return $this->provider === 'openai_compatible' ? StructuredMode::Json : StructuredMode::Auto;
+    }
+
+    /**
+     * Mandatory for every Prism response, before its content is used. Prism returns refusals, content
+     * filters and unknown finish reasons as normal responses, so only known good ones are accepted.
+     *
+     * @throws RuntimeException
+     */
+    public static function assertPrismResponseUsable(FinishReason $finishReason): void
+    {
+        if (! in_array($finishReason, [FinishReason::Stop, FinishReason::Length], true)) {
+            throw new RuntimeException("The AI provider did not complete the response (finish reason: {$finishReason->value}).");
+        }
     }
 
     public function unavailableModelMessage(): string

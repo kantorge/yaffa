@@ -153,9 +153,10 @@ class AiStepGateway
             ->using($config->prismProvider(), $config->model)
             ->usingProviderConfig($config->prismConfig())
             ->withClientOptions($config->prismClientOptions())
+            ->usingStructuredMode($config->prismStructuredMode())
             ->withSchema($schema);
 
-        if ($config->provider === 'openai') { // not openai_compatible: strict json_schema is unsupported on many servers
+        if ($config->provider === 'openai') { // openai_compatible uses JSON mode, which has no strict option
             $pendingRequest = $pendingRequest->withProviderOptions([
                 'schema' => [
                     'strict' => true,
@@ -170,6 +171,8 @@ class AiStepGateway
             : $pendingRequest
                 ->withPrompt($prompt)
                 ->asStructured();
+
+        AiProviderConfig::assertPrismResponseUsable($response->finishReason);
 
         return [
             'structured' => $response->structured,
@@ -195,6 +198,8 @@ class AiStepGateway
             : $pendingRequest
                 ->withPrompt($prompt)
                 ->asText();
+
+        AiProviderConfig::assertPrismResponseUsable($response->finishReason);
 
         return $response->text;
     }

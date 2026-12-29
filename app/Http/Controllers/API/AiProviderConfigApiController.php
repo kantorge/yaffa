@@ -195,6 +195,8 @@ class AiProviderConfigApiController extends Controller
                 ->withPrompt('Hello, this is a test. Reply with "OK".')
                 ->asText();
 
+            AiProviderConfig::assertPrismResponseUsable($response->finishReason);
+
             if ($response->text) {
                 return response()->json([
                     'message' => __('Connection successful'),
