@@ -14,7 +14,7 @@
                     <onboarding-card
                         class="mb-3"
                         card-title="{{ __('Guided tour') }}"
-                        card-body="{{ __('AI hints are guidelines sent to the AI when extracting a document. A hint is only used if its trigger text appears in the document, or always if the trigger text is empty.') }}"
+                        card-body="{{ __('AI hints are guidelines sent to the AI when it extracts a document, and when it matches records and categories. A hint is only used if its trigger text appears in the document, or always if the trigger text is empty. Matching does not see the full document, so put conditions about its text in the trigger text, not in the hint.') }}"
                         completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
                         topic="AiHints"
                     ></onboarding-card>

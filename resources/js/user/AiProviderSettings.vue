@@ -1,687 +1,359 @@
 <template>
-  <div id="aiProviderConfigForm" class="card">
-    <form
-      ref="formElement"
-      accept-charset="UTF-8"
-      autocomplete="off"
-      @submit.prevent="onSubmit"
-      @keydown="form.onKeydown($event)"
-    >
-      <div class="card-header d-flex justify-content-between">
-        <div class="card-title">
-          {{ __('AI provider configuration') }}
-        </div>
-        <div>
-          <info-popover
-            v-if="!aiProcessingEnabled"
-            icon="fa-triangle-exclamation text-warning"
-            :subject="__('AI provider configuration')"
-            :content="
-              __(
-                'These settings can be provided, but will not take effect until AI processing is enabled.',
-              )
-            "
-          ></info-popover>
-          <info-popover
-            :subject="__('AI provider configuration')"
-            :content="
-              __(
-                'Configure your AI provider to enable document processing. Your API key is encrypted and stored securely.',
-              )
-            "
-          ></info-popover>
-        </div>
-      </div>
-      <div v-if="!sandbox_mode" class="card-body">
-        <div v-if="!hasConfig && !showForm" class="text-center py-2">
-          <p class="mb-3">
-            {{ __('No AI provider configured yet.') }}
-          </p>
-          <button
-            type="button"
-            class="btn btn-primary"
-            dusk="button-add-ai-provider"
-            @click="showForm = true"
-          >
-            <i class="fa fa-plus"></i>
-            {{ __('Add AI provider') }}
-          </button>
-        </div>
-
-        <div v-if="hasConfig || showForm">
-          <div class="row mb-3">
-            <label for="provider" class="col-form-label col-sm-3">
-              {{ __('Provider') }}
-            </label>
-            <div class="col-sm-9">
-              <select
-                id="provider"
-                v-model="form.provider"
-                class="form-select"
-                name="provider"
-                @change="onProviderChange"
-              >
-                <option value="">
-                  {{ __('Select provider…') }}
-                </option>
-                <option
-                  v-for="providerOption in providerOptions"
-                  :key="providerOption.key"
-                  :value="providerOption.key"
-                  :disabled="!providerOption.selectable"
-                >
-                  {{ providerOption.label }}
-                </option>
-              </select>
-              <HasError field="provider" :form="form" />
-            </div>
-          </div>
-
-          <div v-if="isCustomModelProvider" class="row mb-3">
-            <label for="base_url" class="col-form-label col-sm-3">
-              {{ __('Base URL') }}
-            </label>
-            <div class="col-sm-9">
-              <input
-                id="base_url"
-                v-model="form.base_url"
-                type="url"
-                class="form-control"
-                name="base_url"
-                maxlength="2048"
-                placeholder="https://api.example.com/v1"
-              />
-              <HasError field="base_url" :form="form" />
-              <div class="form-text">
-                {{
-                  __(
-                    'Base URL of an OpenAI-compatible API, including the version path (for example /v1). The server must support the Responses API (/v1/responses).',
-                  )
-                }}
-              </div>
-            </div>
-          </div>
-
-          <div v-if="form.provider" class="row mb-3">
-            <label for="model" class="col-form-label col-sm-3">
-              {{ __('Model') }}
-            </label>
-            <div class="col-sm-9">
-              <input
-                v-if="isCustomModelProvider"
-                id="model"
-                v-model="form.model"
-                type="text"
-                class="form-control"
-                name="model"
-                maxlength="255"
-                :placeholder="__('Model name')"
-                @change="onModelChange"
-              />
-              <select
-                v-else
-                id="model"
-                v-model="form.model"
-                class="form-select"
-                name="model"
-                @change="onModelChange"
-              >
-                <option value="">
-                  {{ __('Select model…') }}
-                </option>
-                <option
-                  v-for="model in availableModels"
-                  :key="model.name"
-                  :value="model.name"
-                  :disabled="!model.selectable"
-                >
-                  {{ model.label }}
-                </option>
-              </select>
-              <HasError field="model" :form="form" />
-            </div>
-          </div>
-
-          <div v-if="showLegacySelectionNotice" class="row mb-3">
-            <div class="col-sm-9 offset-sm-3">
-              <div class="alert alert-warning mb-0" role="alert">
-                <i class="fa fa-exclamation-triangle me-2"></i>
-                {{ legacySelectionNoticeText }}
-              </div>
-            </div>
-          </div>
-
-          <div
-            v-if="modelSupportsVision || isCustomModelProvider"
-            class="row mb-3"
-          >
-            <label for="vision_enabled" class="col-form-label col-sm-3">
-              {{ __('Vision AI') }}
-            </label>
-            <div class="col-sm-9">
-              <div class="form-check">
-                <input
-                  id="vision_enabled"
-                  v-model="form.vision_enabled"
-                  class="form-check-input"
-                  type="checkbox"
-                  name="vision_enabled"
-                />
-                <label class="form-check-label" for="vision_enabled">
-                  {{ __('Enable Vision AI for images') }}
-                </label>
-              </div>
-              <div class="form-text">
-                {{
-                  isCustomModelProvider
-                    ? __(
-                        'Enable only if your model accepts image input, otherwise processing of images will fail.',
-                      )
-                    : __(
-                        'Uses the selected model to process image-based documents. Additional AI costs apply.',
-                      )
-                }}
-              </div>
-            </div>
-          </div>
-
-          <div v-if="form.provider" class="row mb-3">
-            <label for="api_key" class="col-form-label col-sm-3">
-              {{ __('API key') }}
-            </label>
-            <div class="col-sm-9">
-              <input
-                id="api_key"
-                v-model="form.api_key"
-                type="password"
-                class="form-control"
-                name="api_key"
-                :placeholder="
-                  hasConfig && !providerChanged
-                    ? __('Leave blank to keep existing key')
-                    : __('Enter your API key')
-                "
-              />
-              <HasError field="api_key" :form="form" />
-              <div
-                v-if="hasConfig && !providerChanged"
-                class="form-text"
-                dusk="api-key-hint"
-              >
-                {{
-                  __(
-                    'Current key is hidden. Enter a new key only if you want to change it.',
-                  )
-                }}
-              </div>
-            </div>
-          </div>
-
-          <div v-if="testResult" class="row mb-3">
-            <div class="col-sm-9 offset-sm-3">
-              <div
-                :class="[
-                  'alert',
-                  testResult.success ? 'alert-success' : 'alert-danger',
-                ]"
-                role="alert"
-              >
-                <i
-                  :class="[
-                    'fa',
-                    testResult.success ? 'fa-check-circle' : 'fa-times-circle',
-                  ]"
-                ></i>
-                {{ testResult.message }}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div v-else class="card-body">
-        <div class="alert alert-warning">
-          {{
+  <div id="aiProviderSettings" class="card h-100">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="card-title">
+        {{ __('AI providers') }}
+        <info-popover
+          v-if="!aiProcessingEnabled"
+          icon="fa-triangle-exclamation text-warning"
+          :subject="__('AI providers')"
+          :content="
             __(
-              'You are in sandbox mode. You cannot change the AI provider settings.',
+              'These settings can be provided, but will not take effect until AI processing is enabled.',
             )
+          "
+        ></info-popover>
+        <info-popover
+          :subject="__('AI providers')"
+          :content="
+            __(
+              'The services that process your documents and files. The default provider does every task that has no other provider assigned. API keys are encrypted and stored securely.',
+            )
+          "
+        ></info-popover>
+      </div>
+      <button
+        v-if="!sandbox_mode"
+        ref="addButton"
+        type="button"
+        class="btn btn-sm btn-success"
+        :disabled="loading || loadFailed"
+        dusk="button-add-ai-provider"
+        @click="$refs.form.show()"
+      >
+        <i class="fa fa-plus me-1" aria-hidden="true"></i
+        >{{ __('Add provider') }}
+      </button>
+    </div>
+
+    <div v-if="sandbox_mode" class="card-body">
+      <div class="alert alert-warning mb-0">
+        {{
+          __(
+            'You are in sandbox mode. You cannot change the AI provider settings.',
+          )
+        }}
+      </div>
+    </div>
+    <div v-else-if="loading" class="card-body text-center" role="status">
+      <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+      {{ __('Loading settings…') }}
+    </div>
+    <div v-else-if="loadFailed" class="card-body">
+      <div class="alert alert-danger mb-0" role="alert">
+        <p>{{ __('Could not load the AI providers.') }}</p>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-danger"
+          @click="$emit('reload')"
+        >
+          {{ __('Try again') }}
+        </button>
+      </div>
+    </div>
+    <div v-else-if="providers.length === 0" class="card-body text-center">
+      {{ __('No AI provider configured yet.') }}
+    </div>
+    <ul v-else class="list-group list-group-flush border-bottom-0">
+      <li
+        v-for="provider in providers"
+        :key="provider.id"
+        class="list-group-item py-3"
+        :data-provider-id="provider.id"
+      >
+        <div :id="`ai-provider-${provider.id}`" class="text-break">
+          <strong>{{ providerLabel(provider) }}</strong>
+          <span v-if="provider.is_default" class="badge text-bg-primary ms-2">{{
+            __('Default')
+          }}</span>
+        </div>
+        <div v-if="provider.name" class="text-body-secondary text-break">
+          {{ providerDescription(provider) }}
+        </div>
+        <div v-if="provider.tasks.length > 0">
+          {{
+            __('Assigned tasks: :tasks', {
+              tasks: provider.tasks.map(taskLabel).join(', '),
+            })
           }}
         </div>
-      </div>
+        <div v-if="!isModelAvailable(provider)" class="text-danger">
+          <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
+          {{ __('This model is no longer available. Select another one.') }}
+        </div>
 
-      <div v-if="!sandbox_mode && (hasConfig || showForm)" class="card-footer">
-        <div class="d-flex justify-content-between align-items-center">
-          <div>
-            <SubmitButton
-              class="btn btn-primary me-2"
-              :form="form"
-              dusk="button-save-ai-config"
-            >
-              <i v-show="!form.busy" class="fa me-1 fa-save"></i
-              >{{ hasConfig ? __('Update') : __('Save') }}
-            </SubmitButton>
-
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <button
+            v-if="!provider.is_default"
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            :disabled="busy"
+            :aria-describedby="`ai-provider-${provider.id}`"
+            dusk="button-default-ai-provider"
+            @click="makeDefault(provider)"
+          >
+            {{ __('Set as default') }}
+          </button>
+          <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
             <button
+              :id="`ai-provider-${provider.id}-test`"
               type="button"
-              class="btn btn-outline-primary me-2"
-              :disabled="!canTest || testingConnection"
-              dusk="button-test-connection"
-              @click="testConnection"
+              class="btn btn-sm btn-outline-primary"
+              :disabled="tests[provider.id]?.running"
+              :aria-describedby="`ai-provider-${provider.id}`"
+              dusk="button-test-ai-provider"
+              @click="testConnection(provider)"
             >
               <i
-                :class="[
-                  'fa',
-                  'me-1',
-                  testingConnection ? 'fa-spinner fa-spin' : 'fa-plug',
-                ]"
+                class="fa me-1"
+                :class="
+                  tests[provider.id]?.running ? 'fa-spinner fa-spin' : 'fa-plug'
+                "
+                aria-hidden="true"
               ></i
               >{{ __('Test connection') }}
             </button>
-
             <button
-              v-if="!hasConfig && showForm"
               type="button"
-              class="btn btn-secondary"
-              dusk="button-cancel-add-ai-provider"
-              @click="cancelAdd"
+              class="btn btn-sm btn-outline-primary"
+              :disabled="busy"
+              :aria-describedby="`ai-provider-${provider.id}`"
+              dusk="button-edit-ai-provider"
+              @click="$refs.form.show(provider)"
             >
-              <i class="fa me-1 fa-times"></i>{{ __('Cancel') }}
+              <i class="fa fa-edit me-1" aria-hidden="true"></i>{{ __('Edit') }}
             </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger"
+              :disabled="busy || isDefaultInUse(provider)"
+              :aria-describedby="`ai-provider-${provider.id}`"
+              dusk="button-delete-ai-provider"
+              @click="deleteProvider(provider)"
+            >
+              <i class="fa fa-trash me-1" aria-hidden="true"></i
+              >{{ __('Delete') }}
+            </button>
+            <info-popover
+              v-if="isDefaultInUse(provider)"
+              :subject="__('Delete')"
+              :content="
+                __(
+                  'The default provider cannot be deleted while you have other providers. Set another one as default first.',
+                )
+              "
+            ></info-popover>
           </div>
-
-          <button
-            v-if="hasConfig"
-            type="button"
-            class="btn btn-danger"
-            dusk="button-delete-ai-config"
-            @click="deleteConfig"
-          >
-            <i class="fa me-1 fa-trash"></i>{{ __('Delete configuration') }}
-          </button>
         </div>
-      </div>
-    </form>
+
+        <div aria-live="polite">
+          <div
+            v-if="tests[provider.id]?.message"
+            class="mt-2 text-break"
+            :class="tests[provider.id].success ? 'text-success' : 'text-danger'"
+          >
+            <i
+              class="fa"
+              :class="
+                tests[provider.id].success
+                  ? 'fa-check-circle'
+                  : 'fa-times-circle'
+              "
+              aria-hidden="true"
+            ></i>
+            {{ tests[provider.id].message }}
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <ai-provider-form
+      v-if="!sandbox_mode"
+      ref="form"
+      @saved="onSaved"
+    ></ai-provider-form>
   </div>
 </template>
 
-<script setup>
-  defineProps({
-    providers: {
-      type: Object,
-      default: () => window.aiProviders || {},
-    },
-    aiProcessingEnabled: {
-      type: Boolean,
-      default: true,
-    },
-  });
-</script>
-
 <script>
-  import { __ } from '@/shared/lib/i18n';
+  import AiProviderForm from './AiProviderForm.vue';
   import InfoPopover from '@/shared/ui/InfoPopover.vue';
+  import { confirmDelete } from '@/shared/lib/confirm';
+  import { __ } from '@/shared/lib/i18n';
   import * as toastHelpers from '@/shared/lib/toast';
-  import Form from 'vform';
   import {
-    Button as SubmitButton,
-    HasError,
-  } from 'vform/src/components/bootstrap5';
-  import Swal from 'sweetalert2';
+    isModelAvailable,
+    providerDescription,
+    providerLabel,
+    testProvider,
+  } from './aiProviders';
 
   export default {
     name: 'AiProviderSettings',
-    components: {
-      SubmitButton,
-      HasError,
-      InfoPopover,
+    components: { AiProviderForm, InfoPopover },
+    props: {
+      // As returned by GET /ai/providers and GET /ai/tasks
+      providers: { type: Array, required: true },
+      tasks: { type: Array, required: true },
+      loading: { type: Boolean, default: false },
+      loadFailed: { type: Boolean, default: false },
+      aiProcessingEnabled: { type: Boolean, default: true },
     },
+    // `reload` asks the page to fetch the providers and the tasks again
+    emits: ['reload'],
     data: () => ({
-      form: new Form({
-        provider: '',
-        model: '',
-        api_key: '',
-        base_url: '',
-        vision_enabled: false,
-      }),
-      configId: null,
-      originalProvider: null,
-      hasConfig: false,
-      showForm: false,
-      testResult: null,
-      testingConnection: false,
+      busy: false,
+      rowDeleted: false,
+      // Provider ID => { running } or { success, message }
+      tests: {},
       sandbox_mode: window.YAFFA.config.sandbox_mode,
     }),
-    computed: {
-      providerOptions() {
-        return Object.entries(this.providers || {}).map(
-          ([key, providerData]) => {
-            const supported = this.isProviderSupported(providerData);
-            const selectable =
-              supported || (this.hasConfig && this.form.provider === key);
-
-            return {
-              key,
-              supported,
-              selectable,
-              label: supported
-                ? providerData.name
-                : `${providerData.name} (${__('Deprecated')})`,
-            };
-          },
-        );
+    watch: {
+      providers: {
+        flush: 'post',
+        // Only once the row is gone: until then, the closing confirm dialog gives the focus
+        // back to its delete button
+        handler() {
+          if (this.rowDeleted) {
+            this.rowDeleted = false;
+            this.$refs.addButton.focus();
+          }
+        },
       },
-      availableModels() {
-        if (!this.form.provider || !this.providers[this.form.provider]) {
-          return [];
-        }
-
-        const isCurrentProvider = this.hasConfig;
-        const models = this.providers[this.form.provider].models || [];
-
-        if (Array.isArray(models)) {
-          return models.map((model) => ({
-            name: model,
-            vision: false,
-            supported: true,
-            selectable: true,
-            label: model,
-          }));
-        }
-
-        return Object.entries(models).map(([name, meta]) => ({
-          name,
-          vision: Boolean(meta?.vision),
-          supported: this.isModelSupported(meta),
-          selectable:
-            this.isModelSupported(meta) ||
-            (isCurrentProvider && this.form.model === name),
-          label: this.isModelSupported(meta)
-            ? name
-            : `${name} (${__('Deprecated')})`,
-        }));
-      },
-      isCustomModelProvider() {
-        return Boolean(this.providers[this.form.provider]?.custom_models);
-      },
-      selectedProviderSupported() {
-        if (!this.form.provider) {
-          return true;
-        }
-
-        return this.isProviderSupported(this.providers[this.form.provider]);
-      },
-      selectedModel() {
-        if (!this.form.model) {
-          return null;
-        }
-
-        return (
-          this.availableModels.find(
-            (model) => model.name === this.form.model,
-          ) || null
-        );
-      },
-      selectedModelSupported() {
-        if (!this.form.model || this.isCustomModelProvider) {
-          return true;
-        }
-
-        return Boolean(this.selectedModel?.supported);
-      },
-      showLegacySelectionNotice() {
-        if (!this.hasConfig) {
-          return false;
-        }
-
-        return (
-          !this.selectedProviderSupported ||
-          (this.form.model && !this.selectedModelSupported)
-        );
-      },
-      legacySelectionNoticeText() {
-        if (!this.selectedProviderSupported) {
-          return __(
-            'Your current provider is deprecated. You can keep it as-is, but once you change it, you cannot select it again.',
-          );
-        }
-
-        return __(
-          'Your current model is deprecated. You can keep it as-is, but once you change it, you cannot select it again.',
-        );
-      },
-      modelSupportsVision() {
-        if (!this.form.provider || !this.form.model) {
-          return false;
-        }
-        const models = this.providers[this.form.provider]?.models || {};
-        if (Array.isArray(models)) {
-          return false;
-        }
-        return Boolean(models[this.form.model]?.vision);
-      },
-      canTest() {
-        return (
-          this.form.provider &&
-          this.form.model &&
-          (!this.isCustomModelProvider || this.form.base_url) &&
-          (this.form.api_key || (this.hasConfig && !this.providerChanged))
-        );
-      },
-      // A different provider cannot be expected to accept the key stored for the
-      // previous one, so once the provider selection changes, a fresh key is required
-      // rather than silently reusing the existing one.
-      providerChanged() {
-        return (
-          this.hasConfig &&
-          this.originalProvider !== null &&
-          this.form.provider !== this.originalProvider
-        );
-      },
-    },
-    mounted() {
-      this.loadConfig();
     },
     methods: {
-      isProviderSupported(providerData) {
-        if (!providerData || typeof providerData !== 'object') {
-          return false;
-        }
-
-        return providerData.supported !== false;
+      isDefaultInUse(provider) {
+        return provider.is_default && this.providers.length > 1;
       },
-      isModelSupported(modelMeta) {
-        if (!modelMeta || typeof modelMeta !== 'object') {
-          return true;
-        }
-
-        return modelMeta.supported !== false;
+      taskLabel(task) {
+        return this.tasks.find((item) => item.task === task)?.label || task;
       },
-      loadConfig() {
-        // Fetch existing config from API
-        axios
-          .get(this.route('api.v1.ai.config.show'))
-          .then((response) => {
-            if (response.data && response.data.id) {
-              this.configId = response.data.id;
-              this.originalProvider = response.data.provider;
-              this.form.provider = response.data.provider;
-              this.form.model = response.data.model;
-              this.form.base_url = response.data.base_url || '';
-              this.form.vision_enabled = Boolean(response.data.vision_enabled);
-              this.form.api_key = ''; // Don't populate API key for security
-              this.hasConfig = true;
-              this.showForm = true;
-            }
-          })
-          .catch((error) => {
-            if (error.response && error.response.status === 404) {
-              // No config yet, that's fine
-              this.hasConfig = false;
-              this.showForm = false;
-            } else {
-              console.error('Failed to load AI config:', error);
-            }
+      onSaved(provider) {
+        // The result belongs to the previous values
+        delete this.tests[provider.id];
+        this.$emit('reload');
+      },
+      async testConnection(provider) {
+        const test = { running: true };
+        this.tests[provider.id] = test;
+        // Compared later through the reactive object, which wraps the plain one
+        const current = this.tests[provider.id];
+
+        const result = await testProvider({
+          provider: provider.provider,
+          model: provider.model,
+          base_url: provider.base_url,
+          config_id: provider.id,
+        });
+
+        // Skipped if the provider was changed or deleted meanwhile
+        if (this.tests[provider.id] === current) {
+          this.tests[provider.id] = result;
+        }
+      },
+      async makeDefault(provider) {
+        this.busy = true;
+
+        try {
+          await axios.patch(
+            this.route('api.v1.ai.providers.update', {
+              aiProviderConfig: provider.id,
+            }),
+            { is_default: true },
+          );
+          toastHelpers.showSuccessToast(__('Default AI provider changed'));
+          // The clicked button disappears
+          document.getElementById(`ai-provider-${provider.id}-test`)?.focus();
+          this.$emit('reload');
+        } catch (error) {
+          this.showError(error);
+        } finally {
+          this.busy = false;
+        }
+      },
+      deleteMessage(provider) {
+        const parts = [
+          __('Are you sure you want to delete :name?', {
+            name: providerLabel(provider),
+          }),
+        ];
+
+        if (this.providers.length === 1) {
+          parts.push(
+            __(
+              'This is your only provider. Without one, the AI cannot process documents.',
+            ),
+          );
+        } else {
+          const defaultProvider = this.providers.find(
+            ({ is_default }) => is_default,
+          );
+
+          provider.tasks.forEach((task) => {
+            parts.push(
+              task === 'ocr'
+                ? __(':task will be set to Automatic.', {
+                    task: this.taskLabel(task),
+                  })
+                : __(':task will use the default provider, :provider.', {
+                    task: this.taskLabel(task),
+                    provider: providerLabel(defaultProvider),
+                  }),
+            );
           });
-      },
-      onProviderChange() {
-        // Reset model when provider changes
-        this.form.model = '';
-        this.form.base_url = '';
-        this.form.vision_enabled = false;
-        this.testResult = null;
-      },
-      onModelChange() {
-        if (!this.modelSupportsVision && !this.isCustomModelProvider) {
-          this.form.vision_enabled = false;
-        }
-        this.testResult = null;
-      },
-      onSubmit() {
-        let _vue = this;
-        this.form.busy = true;
-        this.testResult = null;
-
-        const url = this.hasConfig
-          ? this.route('api.v1.ai.config.update', {
-              aiProviderConfig: this.configId,
-            })
-          : this.route('api.v1.ai.config.store');
-        const method = this.hasConfig ? 'patch' : 'post';
-
-        // If updating and API key is empty, remove it from the request
-        const formData = { ...this.form.data() };
-        if (this.hasConfig && !formData.api_key) {
-          delete formData.api_key;
         }
 
-        this.form[method](url, formData)
-          .then((response) => {
-            if (response.status === 200 || response.status === 201) {
-              toastHelpers.showSuccessToast(
-                this.hasConfig
-                  ? __('AI provider configuration updated')
-                  : __('AI provider configuration created'),
-              );
-
-              this.configId = response.data.id;
-              this.originalProvider = this.form.provider;
-              this.hasConfig = true;
-              this.showForm = true;
-              this.form.api_key = ''; // Clear API key field after save
-            }
-          })
-          .catch((error) => {
-            if (error.response && error.response.status === 422) {
-              toastHelpers.showErrorToast(
-                __('Validation failed. Please check the form for errors.'),
-              );
-            } else {
-              console.error(error);
-              toastHelpers.showErrorToast(
-                __('An error occurred. Please try again later.'),
-              );
-            }
-          })
-          .finally(() => {
-            _vue.form.busy = false;
-          });
+        return parts.join(' ');
       },
-      testConnection() {
-        this.testResult = null;
-        this.form.errors.clear();
+      async deleteProvider(provider) {
+        const { isConfirmed } = await confirmDelete(
+          this.deleteMessage(provider),
+          { confirmButtonText: __('Delete') },
+        );
 
-        // The button does not submit the form, so trigger the native checks (e.g. URL format) here
-        if (!this.$refs.formElement.reportValidity()) {
+        if (!isConfirmed) {
           return;
         }
 
-        this.testingConnection = true;
+        this.busy = true;
 
-        // A new provider cannot be expected to accept the key stored for the previous
-        // one, so only fall back to the existing key when the provider hasn't changed.
-        const useExistingKey = this.hasConfig && !this.providerChanged;
-
-        const testData = {
-          provider: this.form.provider,
-          model: this.form.model,
-          api_key: this.form.api_key || (useExistingKey ? '__existing__' : ''),
-        };
-        if (this.isCustomModelProvider) {
-          testData.base_url = this.form.base_url;
+        try {
+          await axios.delete(
+            this.route('api.v1.ai.providers.destroy', {
+              aiProviderConfig: provider.id,
+            }),
+          );
+          delete this.tests[provider.id];
+          toastHelpers.showSuccessToast(
+            __('AI provider configuration deleted'),
+          );
+          this.rowDeleted = true;
+          this.$emit('reload');
+        } catch (error) {
+          this.showError(error);
+        } finally {
+          this.busy = false;
         }
-
-        axios
-          .post(this.route('api.v1.ai.config.test'), testData)
-          .then((response) => {
-            this.testResult = {
-              success: true,
-              message: response.data.message || __('Connection successful'),
-            };
-          })
-          .catch((error) => {
-            if (error.response?.status === 422 && error.response.data?.errors) {
-              this.form.errors.set(error.response.data.errors);
-              return;
-            }
-
-            this.testResult = {
-              success: false,
-              message:
-                error.response?.data?.error?.message ||
-                error.response?.data?.message ||
-                __('Connection test failed'),
-            };
-          })
-          .finally(() => {
-            this.testingConnection = false;
-          });
       },
-      deleteConfig() {
-        Swal.fire({
-          animation: false,
-          text: this.__('Are you sure you want to delete this configuration?'),
-          icon: 'warning',
-          showCancelButton: true,
-          cancelButtonText: this.__('Cancel'),
-          confirmButtonText: this.__('Confirm'),
-          buttonsStyling: false,
-          customClass: {
-            confirmButton: 'btn btn-danger',
-            cancelButton: 'btn btn-secondary ms-3',
-          },
-        }).then((result) => {
-          if (result.isConfirmed) {
-            axios
-              .delete(
-                this.route('api.v1.ai.config.destroy', {
-                  aiProviderConfig: this.configId,
-                }),
-              )
-              .then(() => {
-                this.configId = null;
-                this.originalProvider = null;
-                this.hasConfig = false;
-                this.showForm = false;
-                this.form.reset();
-                this.testResult = null;
-
-                toastHelpers.showSuccessToast(
-                  __('AI provider configuration deleted'),
-                );
-              })
-              .catch((error) => {
-                console.error(error);
-                toastHelpers.showErrorToast(
-                  __('Could not delete the configuration. Please try again.'),
-                );
-              });
-          }
-        });
+      showError(error) {
+        toastHelpers.showErrorToast(
+          error.response?.data?.error?.message ||
+            __('An error occurred. Please try again later.'),
+        );
       },
-      cancelAdd() {
-        this.showForm = false;
-        this.form.reset();
-        this.testResult = null;
-      },
+      isModelAvailable,
+      providerDescription,
+      providerLabel,
       __,
     },
   };

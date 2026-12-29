@@ -59,42 +59,6 @@
           <div class="row mb-3">
             <field-label
               class="col-form-label col-sm-4"
-              :text="__('Prompt context')"
-              :help="
-                __(
-                  'Each AI step uses prior prompt/response pairs from this document as conversation context.',
-                )
-              "
-            ></field-label>
-            <div class="col-sm-8">
-              <div class="form-check form-switch">
-                <input
-                  id="prompt_chat_history_enabled"
-                  v-model="form.prompt_chat_history_enabled"
-                  aria-describedby="prompt_chat_history_enabled-hint"
-                  class="form-check-input"
-                  type="checkbox"
-                />
-                <label
-                  class="form-check-label"
-                  for="prompt_chat_history_enabled"
-                >
-                  {{ __('Use previous document prompt/response history') }}
-                </label>
-              </div>
-              <div id="prompt_chat_history_enabled-hint" class="form-text">
-                {{
-                  __(
-                    'Can help with complex documents, but takes more time and tokens.',
-                  )
-                }}
-              </div>
-            </div>
-          </div>
-
-          <div class="row mb-3">
-            <field-label
-              class="col-form-label col-sm-4"
               :text="__('Record automatically')"
               :help="
                 __(
@@ -421,7 +385,6 @@
     data: () => ({
       form: new Form({
         ai_enabled: false,
-        prompt_chat_history_enabled: true,
         ocr_language: '',
         generic_document_language: '',
         image_max_width_vision: null,
@@ -709,8 +672,6 @@
           .then((response) => {
             const data = response.data;
             this.form.ai_enabled = data.ai_enabled ?? false;
-            this.form.prompt_chat_history_enabled =
-              data.prompt_chat_history_enabled ?? true;
             this.form.ocr_language = data.ocr_language ?? '';
             this.form.generic_document_language =
               data.generic_document_language ?? '';
@@ -789,10 +750,6 @@
           .then((response) => {
             this.form.ai_enabled = Boolean(
               response.data?.ai_enabled ?? this.form.ai_enabled,
-            );
-            this.form.prompt_chat_history_enabled = Boolean(
-              response.data?.prompt_chat_history_enabled ??
-              this.form.prompt_chat_history_enabled,
             );
             this.form.generic_document_language =
               response.data?.generic_document_language ?? '';

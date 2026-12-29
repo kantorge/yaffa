@@ -69,10 +69,28 @@
   <div class="row">
     <div class="col-xl-6 mb-3">
       <ai-provider-settings
+        :providers="providers"
+        :tasks="tasks"
+        :loading="loading"
+        :load-failed="loadFailed"
         :ai-processing-enabled="aiProcessingEnabled"
+        @reload="loadProvidersAndTasks"
       ></ai-provider-settings>
     </div>
     <div class="col-xl-6 mb-3">
+      <ai-task-settings
+        :providers="providers"
+        :tasks="tasks"
+        :loading="loading"
+        :load-failed="loadFailed"
+        :tesseract-available="ocr.tesseract_available"
+        :ai-processing-enabled="aiProcessingEnabled"
+        @reload="loadProvidersAndTasks"
+      ></ai-task-settings>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-12 mb-3">
       <google-drive-settings
         :ai-processing-enabled="aiProcessingEnabled"
       ></google-drive-settings>
@@ -90,6 +108,7 @@
 
 <script>
   import AiProviderSettings from './AiProviderSettings.vue';
+  import AiTaskSettings from './AiTaskSettings.vue';
   import GoogleDriveSettings from './GoogleDriveSettings.vue';
   import AiBehaviorSettings from './AiBehaviorSettings.vue';
   import InfoPopover from '@/shared/ui/InfoPopover.vue';
@@ -99,11 +118,18 @@
     components: {
       InfoPopover,
       'ai-provider-settings': AiProviderSettings,
+      'ai-task-settings': AiTaskSettings,
       'google-drive-settings': GoogleDriveSettings,
       'ai-behavior-settings': AiBehaviorSettings,
     },
     data: () => ({
       aiProcessingEnabled: true,
+      // Shared by the provider and the task card, as each shows data of the other
+      providers: [],
+      tasks: [],
+      loading: true,
+      loadFailed: false,
+      loadRun: 0,
       incomingEmail: window.aiSettingsPageMeta?.incoming_email || {
         enabled: false,
         configured: false,
@@ -127,8 +153,37 @@
     },
     mounted() {
       this.loadAiSettingsState();
+
+      if (!window.YAFFA.config.sandbox_mode) {
+        this.loadProvidersAndTasks();
+      }
     },
     methods: {
+      async loadProvidersAndTasks() {
+        const run = ++this.loadRun;
+
+        try {
+          const [providers, tasks] = await Promise.all([
+            axios.get(this.route('api.v1.ai.providers.index')),
+            axios.get(this.route('api.v1.ai.tasks.index')),
+          ]);
+
+          // A later change has already started a newer load
+          if (run === this.loadRun) {
+            this.providers = providers.data;
+            this.tasks = tasks.data;
+            this.loadFailed = false;
+          }
+        } catch (error) {
+          console.error('Failed to load AI providers and tasks:', error);
+
+          if (run === this.loadRun) {
+            this.loadFailed = true;
+          }
+        } finally {
+          this.loading = false;
+        }
+      },
       loadAiSettingsState() {
         axios
           .get(this.route('api.v1.ai.settings.show'))

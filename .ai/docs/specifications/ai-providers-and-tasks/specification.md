@@ -1,6 +1,6 @@
 # Multiple AI providers and task assignment — specification
 
-Pre-implementation design. Phases 0 to 3 (the backend) are built, phases 4 and 5 are not. When the feature is built, the as-built docs in `.ai/docs/features/ai-document-processing/` take precedence where they differ from this spec. Reviewed against `develop` at `7ea76281`.
+Pre-implementation design. Phases 0 to 4 are built, phase 5 is not. When the feature is built, the as-built docs in `.ai/docs/features/ai-document-processing/` take precedence where they differ from this spec. Reviewed against `develop` at `7ea76281`.
 
 ## Context
 
@@ -173,7 +173,7 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - Known limit, also present before: a hint whose condition is only in the document text ("orders shipped by courier are from…") can't be judged in the matching steps, which don't see that text. Hints with a trigger text are safer. Consider saying so on the AI hints page in phase 4.
 - `prompt_chat_history_enabled` is gone from the API. It is ignored if sent.
 
-### Phase 4: Settings page
+### Phase 4: Settings page (done)
 
 **Role:** `frontend.agent.md`. **Depends on:** the API contract; phases 1 to 3 to run against. No PHP changes, except the AI hints page text in Blade.
 **Files:** `resources/js/user/`: `AiSettings.vue`, `AiProviderSettings.vue`, new `AiProviderForm.vue` and `AiTaskSettings.vue`, `AiBehaviorSettings.vue`; `resources/views/ai-hints/index.blade.php`.
@@ -205,6 +205,17 @@ Side by side from `xl`, stacked below; Google Drive moves to its own row. The nu
 - Remove the "Prompt context" switch from `AiBehaviorSettings.vue`. Update the AI hints page, which says hints are used only for extraction.
 
 **Done when:** adding, editing, testing, assigning and deleting work in both themes, light and dark, at phone width, and by keyboard.
+
+**As built:**
+
+- `AiSettings.vue` loads the providers and the tasks and passes both to the two cards, as each shows data of the other. A card emits `reload` after a change. Unsaved task choices survive a reload, unless their provider was deleted.
+- `aiProviders.js` holds the shared helpers (labels, model availability, connection test, merging of task choices), with tests in `aiProviders.test.js`.
+- The Automatic option names what it uses now, for example "Automatic (Tesseract, then Home server)", because it can send images to the default provider. A warning is shown if nothing can read images.
+- The model warning also covers the default provider of unassigned tasks, and is shown in the provider list too.
+- The reason for the disabled delete button is in a help popover next to it, as a disabled button can't be focused.
+- The guided tour text of the AI hints page (`resources/js/ai-hints/index.js`) was changed together with the Blade text.
+- For the browser tests: the cards are `#aiProviderSettings` and `#aiTaskSettings`, the form is `#aiProviderModal`, the selects are `#ai-task-{task}`, and the buttons have `dusk` attributes.
+- `AiProviderSettingsTest` (Dusk) fails from this phase on, as its form is gone. Phase 5 deletes it.
 
 ### Phase 5: Browser tests, docs and final check
 
