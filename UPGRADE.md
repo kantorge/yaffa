@@ -42,6 +42,12 @@ If you enabled the optional MailHog service in your own copy of `docker/docker-c
 
 If Telescope is enabled, it now records log messages of level `error` and above (change it with `TELESCOPE_LOG_LEVEL`). Outside of the `local` environment the batch, cache, client request, command, dump, gate, mail, model, notification, redis and view watchers are off by default, so monitoring a tag no longer shows these entry types. Set the matching `TELESCOPE_*_WATCHER=true` variable to turn one back on. Entries older than 7 days are now pruned even if Telescope is disabled, as long as the scheduler is running (with `RUNS_SCHEDULER=TRUE`).
 
+### Telescope: Gemini and Anthropic API keys are now masked
+
+If Telescope's client request watcher was on, Telescope could store users' Gemini and Anthropic API keys in plain text. The watcher is on by default with `APP_ENV=local`. In other environments it is off unless you set `TELESCOPE_CLIENT_REQUEST_WATCHER=true`, and its entries are stored only for monitored tags.
+
+New entries mask these keys, but existing ones don't change. If you used this watcher, delete the old entries with `php artisan telescope:clear` (this deletes all Telescope entries), and consider replacing the affected Gemini and Anthropic keys.
+
 ### Transaction items can't exceed the transaction amount
 
 Saving a withdrawal or deposit is now refused if its items add up to more than its amount, both on the form and through the API (`422`, error key `items`). No migration or action is needed, and existing data is not changed, but such a transaction must be corrected the next time it is edited. To find them, run this query:
