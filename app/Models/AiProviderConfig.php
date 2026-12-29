@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Prism\Prism\Enums\FinishReason;
 use Prism\Prism\Enums\StructuredMode;
@@ -27,6 +28,7 @@ use RuntimeException;
  * @property bool $is_default
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, AiTaskAssignment> $taskAssignments
  * @property-read User $user
  * @method static \Database\Factories\AiProviderConfigFactory factory($count = null, $state = [])
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiProviderConfig newModelQuery()
@@ -226,6 +228,20 @@ class AiProviderConfig extends Model
     public function unavailableModelMessage(): string
     {
         return "The AI model \"{$this->model}\" is no longer available. Please select a different model in your AI provider settings.";
+    }
+
+    /** The name given by the user, or what the provider is. */
+    public function label(): string
+    {
+        return $this->name ?? config('ai-documents.providers.' . $this->provider . '.name', $this->provider) . ", {$this->model}";
+    }
+
+    /**
+     * @return HasMany<AiTaskAssignment, $this>
+     */
+    public function taskAssignments(): HasMany
+    {
+        return $this->hasMany(AiTaskAssignment::class);
     }
 
     public function user(): BelongsTo

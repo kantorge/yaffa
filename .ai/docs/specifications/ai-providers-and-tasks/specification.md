@@ -131,7 +131,7 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - To test an edited provider without its stored key (for example with "Remove stored key" ticked), send no `config_id`.
 - `User::defaultAiProviderConfig()` is the default. `AiProviderConfig::lockForUser()` must be called before changing a user's set of providers.
 
-### Phase 2: Task assignment
+### Phase 2: Task assignment (done)
 
 **Role:** `laravel-backend.agent.md`. **Depends on:** phase 1.
 **Files:** migration, `AiTask`, `AiTaskAssignment`, `AiTaskProviderResolver`, `AiTaskApiController`, `AiTaskRequest`, `routes/api.php`, `ProcessDocumentService`, `OcrService`, `TextExtractionService`, `FileImportProfileApiController`.
@@ -143,6 +143,14 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - **OCR:** add `allowTesseract` (default `true`) to `OcrService::extract()` and `TextExtractionService::extractFromFile()`. A failed strict choice fails the document with a message naming the engine; today such errors are only logged.
 
 **Done when:** tests cover the resolver (unassigned, assigned, Tesseract, provider deleted), task validation, each step reaching its provider, and strict OCR never calling the other engine. The new controller is in `ApiAbilityEnforcementTest`. Without assignments, existing processing tests pass unchanged.
+
+**As built:**
+
+- `AiTaskProviderResolver::ocrChoice()` returns whether Tesseract is allowed and which provider may read images. `providerFor()` refuses the `ocr` task, so nothing can bypass a "Tesseract only" choice by mistake.
+- When image reading is automatic, the default provider is always returned; `OcrService` checks whether it can read images.
+- `PATCH /ai/tasks` checks every task it receives, also unchanged ones. Send only the changed tasks, or saving fails while an assigned Tesseract is down. Provider IDs must be numbers, not strings.
+- A failed "Tesseract only" document, and one without any usable OCR, now also names the cause instead of the generic message.
+- The processing history doesn't record which provider a step used. Phase 5 can check it in Telescope, or this must be added.
 
 ### Phase 3: Step context and hints
 

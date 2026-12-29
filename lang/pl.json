@@ -2165,5 +2165,19 @@
     "File \":name\" is already selected": "Plik „:name” jest już wybrany",
     "Changing the provider requires a new API key.": "Zmiana dostawcy wymaga nowego klucza API.",
     "The API key can only be removed for OpenAI-compatible servers.": "Klucz API można usunąć tylko w przypadku serwerów zgodnych z OpenAI.",
-    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Nie można usunąć domyślnego dostawcy, dopóki masz innych dostawców. Najpierw ustaw innego jako domyślnego."
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Nie można usunąć domyślnego dostawcy, dopóki masz innych dostawców. Najpierw ustaw innego jako domyślnego.",
+    "Read images": "Odczyt obrazów",
+    "Extract data": "Wyodrębnianie danych",
+    "Match records": "Dopasowanie rekordów",
+    "Match categories": "Dopasowanie kategorii",
+    "Suggest import profile": "Sugestia profilu importu",
+    "Reads the text of images. Tesseract runs on the server, so it sends no images to an AI provider.": "Odczytuje tekst z obrazów. Tesseract działa na serwerze, więc nie wysyła obrazów do dostawcy AI.",
+    "Finds the type, date, amount, account, payee and line items in the document.": "Znajduje w dokumencie typ, datę, kwotę, konto, odbiorcę i pozycje.",
+    "Finds which of your accounts, payees or investments the document refers to.": "Ustala, do których z Twoich kont, odbiorców lub inwestycji odnosi się dokument.",
+    "Chooses a category for each line item.": "Wybiera kategorię dla każdej pozycji.",
+    "Suggests how to import the columns of a CSV file.": "Sugeruje, jak zaimportować kolumny pliku CSV.",
+    "Tesseract can only be used for reading images.": "Tesseract może być używany tylko do odczytu obrazów.",
+    "Tesseract is not available on this server.": "Tesseract nie jest dostępny na tym serwerze.",
+    "The selected AI provider does not exist.": "Wybrany dostawca AI nie istnieje.",
+    "The selected AI provider cannot read images.": "Wybrany dostawca AI nie może odczytywać obrazów."
 }

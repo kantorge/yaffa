@@ -2165,5 +2165,19 @@
     "File \":name\" is already selected": "Le fichier « :name » est déjà sélectionné",
     "Changing the provider requires a new API key.": "Changer de fournisseur nécessite une nouvelle clé API.",
     "The API key can only be removed for OpenAI-compatible servers.": "La clé API ne peut être supprimée que pour les serveurs compatibles avec OpenAI.",
-    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Le fournisseur par défaut ne peut pas être supprimé tant que vous avez d'autres fournisseurs. Définissez d'abord un autre fournisseur par défaut."
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Le fournisseur par défaut ne peut pas être supprimé tant que vous avez d'autres fournisseurs. Définissez d'abord un autre fournisseur par défaut.",
+    "Read images": "Lire les images",
+    "Extract data": "Extraire les données",
+    "Match records": "Associer les enregistrements",
+    "Match categories": "Associer les catégories",
+    "Suggest import profile": "Suggérer un profil d'importation",
+    "Reads the text of images. Tesseract runs on the server, so it sends no images to an AI provider.": "Lit le texte des images. Tesseract s'exécute sur le serveur et n'envoie donc aucune image à un fournisseur d'IA.",
+    "Finds the type, date, amount, account, payee and line items in the document.": "Trouve le type, la date, le montant, le compte, le bénéficiaire et les lignes d'articles dans le document.",
+    "Finds which of your accounts, payees or investments the document refers to.": "Trouve à quels comptes, bénéficiaires ou investissements le document fait référence.",
+    "Chooses a category for each line item.": "Choisit une catégorie pour chaque ligne d'article.",
+    "Suggests how to import the columns of a CSV file.": "Suggère comment importer les colonnes d'un fichier CSV.",
+    "Tesseract can only be used for reading images.": "Tesseract ne peut être utilisé que pour lire des images.",
+    "Tesseract is not available on this server.": "Tesseract n'est pas disponible sur ce serveur.",
+    "The selected AI provider does not exist.": "Le fournisseur d'IA sélectionné n'existe pas.",
+    "The selected AI provider cannot read images.": "Le fournisseur d'IA sélectionné ne peut pas lire les images."
 }

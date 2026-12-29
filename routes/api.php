@@ -5,6 +5,7 @@ use App\Http\Controllers\API\AccountEntityApiController;
 use App\Http\Controllers\API\AccountGroupApiController;
 use App\Http\Controllers\API\AiDocumentApiController;
 use App\Http\Controllers\API\AiProviderConfigApiController;
+use App\Http\Controllers\API\AiTaskApiController;
 use App\Http\Controllers\API\AiUserSettingsApiController;
 use App\Http\Controllers\API\ApiTokenApiController;
 use App\Http\Controllers\API\BudgetApiController;
@@ -127,6 +128,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('ai.config.destroy');
     Route::post('/ai/config/test', [AiProviderConfigApiController::class, 'test'])
         ->name('ai.config.test');
+
+    // AI task assignment endpoints
+    Route::get('/ai/tasks', [AiTaskApiController::class, 'index'])
+        ->name('ai.tasks.index');
+    Route::patch('/ai/tasks', [AiTaskApiController::class, 'update'])
+        ->name('ai.tasks.update');
 
     // AiUserSettings endpoints
     Route::get('/ai/settings', [AiUserSettingsApiController::class, 'show'])

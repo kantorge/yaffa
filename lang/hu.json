@@ -2165,5 +2165,19 @@
     "File \":name\" is already selected": "A(z) „:name” fájl már ki van választva",
     "Changing the provider requires a new API key.": "A szolgáltató módosításához új API-kulcs szükséges.",
     "The API key can only be removed for OpenAI-compatible servers.": "Az API-kulcs csak OpenAI-kompatibilis szervereknél távolítható el.",
-    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Az alapértelmezett szolgáltató nem törölhető, amíg vannak más szolgáltatóid. Előbb állíts be egy másikat alapértelmezettként."
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "Az alapértelmezett szolgáltató nem törölhető, amíg vannak más szolgáltatóid. Előbb állíts be egy másikat alapértelmezettként.",
+    "Read images": "Képek olvasása",
+    "Extract data": "Adatok kinyerése",
+    "Match records": "Rekordok párosítása",
+    "Match categories": "Kategóriák párosítása",
+    "Suggest import profile": "Importálási profil javaslata",
+    "Reads the text of images. Tesseract runs on the server, so it sends no images to an AI provider.": "Kiolvassa a képek szövegét. A Tesseract a szerveren fut, ezért nem küld képeket AI-szolgáltatónak.",
+    "Finds the type, date, amount, account, payee and line items in the document.": "Megkeresi a dokumentumban a típust, a dátumot, az összeget, a számlát, az üzletet és a tételeket.",
+    "Finds which of your accounts, payees or investments the document refers to.": "Megkeresi, hogy a dokumentum melyik számládra, üzletedre vagy befektetésedre vonatkozik.",
+    "Chooses a category for each line item.": "Kategóriát választ minden tételhez.",
+    "Suggests how to import the columns of a CSV file.": "Javaslatot ad egy CSV-fájl oszlopainak importálására.",
+    "Tesseract can only be used for reading images.": "A Tesseract csak képek olvasására használható.",
+    "Tesseract is not available on this server.": "A Tesseract nem érhető el ezen a szerveren.",
+    "The selected AI provider does not exist.": "A kiválasztott AI-szolgáltató nem létezik.",
+    "The selected AI provider cannot read images.": "A kiválasztott AI-szolgáltató nem tud képeket olvasni."
 }

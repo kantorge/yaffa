@@ -128,6 +128,8 @@ class ApiAbilityEnforcementTest extends TestCase
             'ai.providers.update' => ['api.v1.ai.providers.update', 'patch', 'settings', ['aiProviderConfig' => 1]],
             'ai.providers.destroy' => ['api.v1.ai.providers.destroy', 'delete', 'settings', ['aiProviderConfig' => 1]],
             'ai.providers.test' => ['api.v1.ai.providers.test', 'post', 'settings', []],
+            'ai.tasks.index' => ['api.v1.ai.tasks.index', 'get', 'settings', []],
+            'ai.tasks.update' => ['api.v1.ai.tasks.update', 'patch', 'settings', []],
             'ai.settings.show' => ['api.v1.ai.settings.show', 'get', 'settings', []],
             'ai.settings.update' => ['api.v1.ai.settings.update', 'patch', 'settings', []],
             'google-drive.config.show' => ['api.v1.google-drive.config.show', 'get', 'settings', []],

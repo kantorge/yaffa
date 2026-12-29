@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AiDocumentStatus;
+use App\Enums\AiTask;
 use App\Enums\SameEventOutcome;
 use App\Enums\TransactionType as TransactionTypeEnum;
 use App\Exceptions\AiResponseParseException;
@@ -45,6 +46,8 @@ class ProcessDocumentService
 
     private AiHintService $aiHintService;
 
+    private AiTaskProviderResolver $aiTaskProviderResolver;
+
     private bool $promptChatHistoryEnabled = true;
 
     public function __construct(
@@ -60,6 +63,7 @@ class ProcessDocumentService
         ?GateEvaluator $gateEvaluator = null,
         ?AutoRecorder $autoRecorder = null,
         ?AiHintService $aiHintService = null,
+        ?AiTaskProviderResolver $aiTaskProviderResolver = null,
     ) {
         $this->aiUserSettingsResolver = $aiUserSettingsResolver ?? app(AiUserSettingsResolver::class);
         $this->processingHistoryRecorder = $processingHistoryRecorder ?? app(ProcessingHistoryRecorder::class);
@@ -68,6 +72,7 @@ class ProcessDocumentService
         $this->gateEvaluator = $gateEvaluator ?? app(GateEvaluator::class);
         $this->autoRecorder = $autoRecorder ?? app(AutoRecorder::class);
         $this->aiHintService = $aiHintService ?? app(AiHintService::class);
+        $this->aiTaskProviderResolver = $aiTaskProviderResolver ?? app(AiTaskProviderResolver::class);
     }
 
     /**
@@ -78,17 +83,10 @@ class ProcessDocumentService
     public function process(AiDocument $document): array
     {
         try {
-            // Get user and their AI provider config - currently only one config is allowed
             $user = $document->user;
-            $config = $user->aiProviderConfigs()->first();
-
-            if (! $config) {
-                throw new Exception('No AI provider configured for user');
-            }
-
-            if (! $config->isModelAvailable()) {
-                throw new Exception($config->unavailableModelMessage());
-            }
+            $extractionConfig = $this->availableProviderFor($user, AiTask::DocumentExtraction);
+            $matchingConfig = $this->availableProviderFor($user, AiTask::RecordMatching);
+            $categoryConfig = $this->availableProviderFor($user, AiTask::CategoryMatching);
 
             $resolvedSettings = $this->resolveAiUserSettings($user);
             $this->promptChatHistoryEnabled = (bool) ($resolvedSettings['prompt_chat_history_enabled'] ?? true);
@@ -98,7 +96,7 @@ class ProcessDocumentService
             $document->transitionTo(AiDocumentStatus::Processing);
 
             // Step 1: Extract text from all files
-            $extractedText = $this->extractTextFromFiles($document, $config, $resolvedSettings);
+            $extractedText = $this->extractTextFromFiles($document, $resolvedSettings);
 
             if (empty($extractedText)) {
                 throw new Exception('No text could be extracted from document files');
@@ -106,7 +104,7 @@ class ProcessDocumentService
 
             // Step 2: Extract core transaction data
             $rawData = $this->extractTransactionData(
-                $config,
+                $extractionConfig,
                 $document,
                 $extractedText,
                 $document->note,
@@ -129,36 +127,36 @@ class ProcessDocumentService
             if (in_array($transactionType, TransactionTypeEnum::investmentTypeValues())) {
                 // Investment transaction: match account and investment
                 if (!empty($rawData['account'])) {
-                    $accountId = $this->matchAccount($config, $document, $user, $rawData['account']);
+                    $accountId = $this->matchAccount($matchingConfig, $document, $user, $rawData['account']);
                 }
                 if (!empty($rawData['investment'])) {
-                    $investmentId = $this->matchInvestment($config, $document, $user, $rawData['investment'], $autoAcceptThreshold);
+                    $investmentId = $this->matchInvestment($matchingConfig, $document, $user, $rawData['investment'], $autoAcceptThreshold);
                 }
             } elseif ($transactionType === 'transfer') {
                 // Transfer: match two accounts
                 if (!empty($rawData['account_from'])) {
-                    $accountFromId = $this->matchAccount($config, $document, $user, $rawData['account_from']);
+                    $accountFromId = $this->matchAccount($matchingConfig, $document, $user, $rawData['account_from']);
                 }
                 if (!empty($rawData['account_to'])) {
-                    $accountToId = $this->matchAccount($config, $document, $user, $rawData['account_to']);
+                    $accountToId = $this->matchAccount($matchingConfig, $document, $user, $rawData['account_to']);
                 }
             } elseif ($transactionType === 'withdrawal') {
                 // Withdrawal: match account (from) and payee (to)
                 if (!empty($rawData['account']) || $cardDigits !== null) {
-                    $accountFromId = $this->matchAccount($config, $document, $user, (string) ($rawData['account'] ?? ''), $cardDigits);
+                    $accountFromId = $this->matchAccount($matchingConfig, $document, $user, (string) ($rawData['account'] ?? ''), $cardDigits);
                 }
                 if (!empty($rawData['payee'])) {
-                    $accountToId = $this->matchPayee($config, $document, $user, $rawData['payee']);
+                    $accountToId = $this->matchPayee($matchingConfig, $document, $user, $rawData['payee']);
                     $matchedPayeeId = $accountToId;
                 }
             } elseif ($transactionType === 'deposit') {
                 // Deposit: match payee (from) and account (to)
                 if (!empty($rawData['payee'])) {
-                    $accountFromId = $this->matchPayee($config, $document, $user, $rawData['payee']);
+                    $accountFromId = $this->matchPayee($matchingConfig, $document, $user, $rawData['payee']);
                     $matchedPayeeId = $accountFromId;
                 }
                 if (!empty($rawData['account']) || $cardDigits !== null) {
-                    $accountToId = $this->matchAccount($config, $document, $user, (string) ($rawData['account'] ?? ''), $cardDigits);
+                    $accountToId = $this->matchAccount($matchingConfig, $document, $user, (string) ($rawData['account'] ?? ''), $cardDigits);
                 }
             }
 
@@ -180,7 +178,7 @@ class ProcessDocumentService
                 $investmentId,
                 $payeeCategoryShortcutItem,
                 $user,
-                $config,
+                $categoryConfig,
                 $document,
             );
 
@@ -204,6 +202,24 @@ class ProcessDocumentService
 
             throw $e;
         }
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function availableProviderFor(User $user, AiTask $task): AiProviderConfig
+    {
+        $config = $this->aiTaskProviderResolver->providerFor($user, $task);
+
+        if (! $config) {
+            throw new Exception('No AI provider configured for user');
+        }
+
+        if (! $config->isModelAvailable()) {
+            throw new Exception($config->unavailableModelMessage());
+        }
+
+        return $config;
     }
 
     /**
@@ -384,12 +400,12 @@ class ProcessDocumentService
 
     /**
      * Extract text from all files in the document
-     */
-    /**
+     *
      * @param  array<string, mixed>  $aiUserSettings
      */
-    private function extractTextFromFiles(AiDocument $document, AiProviderConfig $config, array $aiUserSettings): string
+    private function extractTextFromFiles(AiDocument $document, array $aiUserSettings): string
     {
+        $ocrChoice = $this->aiTaskProviderResolver->ocrChoice($document->user);
         $texts = [];
 
         foreach ($document->aiDocumentFiles as $file) {
@@ -397,8 +413,9 @@ class ProcessDocumentService
                 $text = $this->textExtractor->extractFromFile(
                     filePath: $file->file_path,
                     fileType: $file->file_type,
-                    visionConfig: $config,
+                    visionConfig: $ocrChoice['provider'],
                     aiUserSettings: $aiUserSettings,
+                    allowTesseract: $ocrChoice['allowTesseract'],
                 );
 
                 if ($text) {

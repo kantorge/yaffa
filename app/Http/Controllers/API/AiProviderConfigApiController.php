@@ -39,7 +39,7 @@ class AiProviderConfigApiController extends Controller
         $user = $request->user();
 
         return response()->json(
-            AiProviderConfigResource::collection($user->aiProviderConfigs()->orderBy('id')->get())->resolve(),
+            AiProviderConfigResource::collection($user->aiProviderConfigs()->with('taskAssignments')->orderBy('id')->get())->resolve(),
             Response::HTTP_OK
         );
     }
@@ -142,7 +142,7 @@ class AiProviderConfigApiController extends Controller
     /**
      * Delete an AI provider
      *
-     * The default provider can only be deleted when it is the last one.
+     * Its task assignments are removed. The default provider can only be deleted when it is the last one.
      *
      * @throws AuthorizationException
      */

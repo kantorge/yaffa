@@ -2165,5 +2165,19 @@
     "File \":name\" is already selected": "El archivo \":name\" ya está seleccionado",
     "Changing the provider requires a new API key.": "Cambiar de proveedor requiere una nueva clave API.",
     "The API key can only be removed for OpenAI-compatible servers.": "La clave API solo se puede eliminar en servidores compatibles con OpenAI.",
-    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "El proveedor predeterminado no se puede eliminar mientras tengas otros proveedores. Primero establece otro como predeterminado."
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "El proveedor predeterminado no se puede eliminar mientras tengas otros proveedores. Primero establece otro como predeterminado.",
+    "Read images": "Leer imágenes",
+    "Extract data": "Extraer datos",
+    "Match records": "Asociar registros",
+    "Match categories": "Asociar categorías",
+    "Suggest import profile": "Sugerir perfil de importación",
+    "Reads the text of images. Tesseract runs on the server, so it sends no images to an AI provider.": "Lee el texto de las imágenes. Tesseract se ejecuta en el servidor, por lo que no envía imágenes a ningún proveedor de IA.",
+    "Finds the type, date, amount, account, payee and line items in the document.": "Encuentra el tipo, la fecha, el importe, la cuenta, el beneficiario y los artículos en el documento.",
+    "Finds which of your accounts, payees or investments the document refers to.": "Encuentra a cuáles de tus cuentas, beneficiarios o inversiones se refiere el documento.",
+    "Chooses a category for each line item.": "Elige una categoría para cada artículo.",
+    "Suggests how to import the columns of a CSV file.": "Sugiere cómo importar las columnas de un archivo CSV.",
+    "Tesseract can only be used for reading images.": "Tesseract solo se puede usar para leer imágenes.",
+    "Tesseract is not available on this server.": "Tesseract no está disponible en este servidor.",
+    "The selected AI provider does not exist.": "El proveedor de IA seleccionado no existe.",
+    "The selected AI provider cannot read images.": "El proveedor de IA seleccionado no puede leer imágenes."
 }

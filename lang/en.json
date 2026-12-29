@@ -2165,5 +2165,19 @@
     "File \":name\" is already selected": "File \":name\" is already selected",
     "Changing the provider requires a new API key.": "Changing the provider requires a new API key.",
     "The API key can only be removed for OpenAI-compatible servers.": "The API key can only be removed for OpenAI-compatible servers.",
-    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "The default provider cannot be deleted while you have other providers. Set another one as default first."
+    "The default provider cannot be deleted while you have other providers. Set another one as default first.": "The default provider cannot be deleted while you have other providers. Set another one as default first.",
+    "Read images": "Read images",
+    "Extract data": "Extract data",
+    "Match records": "Match records",
+    "Match categories": "Match categories",
+    "Suggest import profile": "Suggest import profile",
+    "Reads the text of images. Tesseract runs on the server, so it sends no images to an AI provider.": "Reads the text of images. Tesseract runs on the server, so it sends no images to an AI provider.",
+    "Finds the type, date, amount, account, payee and line items in the document.": "Finds the type, date, amount, account, payee and line items in the document.",
+    "Finds which of your accounts, payees or investments the document refers to.": "Finds which of your accounts, payees or investments the document refers to.",
+    "Chooses a category for each line item.": "Chooses a category for each line item.",
+    "Suggests how to import the columns of a CSV file.": "Suggests how to import the columns of a CSV file.",
+    "Tesseract can only be used for reading images.": "Tesseract can only be used for reading images.",
+    "Tesseract is not available on this server.": "Tesseract is not available on this server.",
+    "The selected AI provider does not exist.": "The selected AI provider does not exist.",
+    "The selected AI provider cannot read images.": "The selected AI provider cannot read images."
 }

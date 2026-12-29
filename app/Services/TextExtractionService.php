@@ -88,6 +88,7 @@ class TextExtractionService
      * @param string $fileType File extension (pdf, txt, jpg, jpeg, png)
      * @param AiProviderConfig|null $visionConfig Optional config for Vision API fallback
      * @param  array<string, mixed>|null  $aiUserSettings  Optional resolved AI settings for per-user OCR/image behavior
+     * @param  bool  $allowTesseract  False if only the given provider may read images
      * @return string Extracted text
      *
      * @throws OcrUnavailableException if images present but no OCR available
@@ -98,6 +99,7 @@ class TextExtractionService
         string $fileType,
         ?AiProviderConfig $visionConfig = null,
         ?array $aiUserSettings = null,
+        bool $allowTesseract = true,
     ): string {
         $fileType = mb_strtolower($fileType);
         $fullPath = Storage::disk('local')->path($filePath);
@@ -105,7 +107,7 @@ class TextExtractionService
         return match ($fileType) {
             'pdf' => $this->extractFromPdf($fullPath),
             'txt' => $this->extractFromText($fullPath),
-            'jpg', 'jpeg', 'png' => $this->extractFromImage($fullPath, $visionConfig, $aiUserSettings),
+            'jpg', 'jpeg', 'png' => $this->extractFromImage($fullPath, $visionConfig, $aiUserSettings, $allowTesseract),
             default => throw new Exception("Unsupported file type: {$fileType}"),
         };
     }
@@ -157,14 +159,15 @@ class TextExtractionService
      * @param string $fullPath Full file system path to image
      * @param AiProviderConfig|null $visionConfig Config for Vision API fallback
      * @param  array<string, mixed>|null  $aiUserSettings  Optional resolved AI settings for per-user OCR/image behavior
+     * @param  bool  $allowTesseract  False if only the given provider may read images
      * @return string Extracted text
      *
      * @throws OcrUnavailableException if no OCR method available
      * @throws Exception if extraction fails
      */
-    private function extractFromImage(string $fullPath, ?AiProviderConfig $visionConfig = null, ?array $aiUserSettings = null): string
+    private function extractFromImage(string $fullPath, ?AiProviderConfig $visionConfig, ?array $aiUserSettings, bool $allowTesseract): string
     {
-        return $this->ocrService->extract($fullPath, $visionConfig, $aiUserSettings);
+        return $this->ocrService->extract($fullPath, $visionConfig, $aiUserSettings, $allowTesseract);
     }
 
     /**

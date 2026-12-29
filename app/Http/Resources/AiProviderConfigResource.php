@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\AiTask;
 use App\Models\AiProviderConfig;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,10 +27,19 @@ class AiProviderConfigResource extends JsonResource
             'can_read_images' => $this->canReadImages(),
             'is_default' => $this->is_default,
             'has_api_key' => $this->hasApiKey(),
-            /** @var list<string> */
-            'tasks' => [],
+            'tasks' => $this->assignedTasks(),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    /**
+     * @return list<string> the assigned tasks in processing order
+     */
+    private function assignedTasks(): array
+    {
+        $assigned = $this->taskAssignments->pluck('task');
+
+        return array_column(array_filter(AiTask::cases(), $assigned->contains(...)), 'value');
     }
 }
