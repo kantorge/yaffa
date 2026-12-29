@@ -47,45 +47,43 @@
           <div
             v-for="(task, index) in group.tasks"
             :key="task.task"
-            class="row mb-3"
+            class="mb-3"
           >
             <field-label
               :for="`ai-task-${task.task}`"
-              class="col-form-label col-sm-5"
+              class="form-label"
               :text="
                 group.numbered ? `${index + 1}. ${task.label}` : task.label
               "
               :help="task.description"
             ></field-label>
-            <div class="col-sm-7">
-              <select
-                :id="`ai-task-${task.task}`"
-                v-model="selected[task.task]"
-                class="form-select"
-                :class="{ 'is-invalid': errors[task.task] }"
-                :aria-describedby="`ai-task-${task.task}-help ai-task-${task.task}-status`"
-                @change="delete errors[task.task]"
+            <select
+              :id="`ai-task-${task.task}`"
+              v-model="selected[task.task]"
+              class="form-select"
+              :class="{ 'is-invalid': errors[task.task] }"
+              :aria-describedby="`ai-task-${task.task}-help ai-task-${task.task}-status`"
+              @change="delete errors[task.task]"
+            >
+              <option
+                v-for="option in optionsFor(task.task)"
+                :key="option.value"
+                :value="option.value"
+                :disabled="option.disabled"
               >
-                <option
-                  v-for="option in optionsFor(task.task)"
-                  :key="option.value"
-                  :value="option.value"
-                  :disabled="option.disabled"
-                >
-                  {{ option.label }}
-                </option>
-              </select>
-              <div :id="`ai-task-${task.task}-status`" aria-live="polite">
-                <div v-if="errors[task.task]" class="text-danger small mt-1">
-                  {{ errors[task.task] }}
-                </div>
-                <div
-                  v-else-if="warningFor(task.task)"
-                  class="text-danger small mt-1"
-                >
-                  <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
-                  {{ warningFor(task.task) }}
-                </div>
+                {{ option.label }}
+              </option>
+            </select>
+            <div :id="`ai-task-${task.task}-status`" aria-live="polite">
+              <div v-if="errors[task.task]" class="text-danger small mt-1">
+                {{ errors[task.task] }}
+              </div>
+              <div
+                v-else-if="warningFor(task.task)"
+                class="text-danger small mt-1"
+              >
+                <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
+                {{ warningFor(task.task) }}
               </div>
             </div>
           </div>
