@@ -241,6 +241,7 @@
         commentData: this.comment,
         isRecommendationAccepted: false,
         suggestionRemoved: false,
+        categoryChanged: false,
         learnRecommendation: this.match_type === 'exact' ? false : true,
       };
     },
@@ -267,6 +268,15 @@
                 class: 'bg-danger',
               }
             : null;
+        }
+
+        // Waiting for the user to add it or to choose something else
+        if (!this.isRecommendationAccepted && !this.categoryChanged) {
+          return {
+            text: __('AI suggested') + confidence,
+            title: __('Suggested category'),
+            class: 'bg-warning text-dark',
+          };
         }
 
         if (!this.isRecommendationAccepted) {
@@ -375,6 +385,7 @@
           placeholder: __('Select category'),
           onChange: (value) => {
             this.categoryIdData = value ? Number(value) : null;
+            this.categoryChanged = true;
 
             // Track if user is changing from recommendation
             if (this.recommended_category_id) {

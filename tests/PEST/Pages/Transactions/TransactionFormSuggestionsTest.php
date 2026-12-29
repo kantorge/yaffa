@@ -64,7 +64,8 @@ it('keeps the suggestions of a draft inside the form at every width', function (
                 const box = element.getBoundingClientRect();
                 return box.left >= card.left && box.right <= card.right;
             }) && document.documentElement.scrollWidth <= innerWidth;
-    })()", true);
+    })()", true)
+        ->assertScript("[...document.querySelectorAll('[data-testid=\"item-suggestion\"] .badge')].map((badge) => badge.textContent.trim()).join('|')", 'Exact|AI suggested 92%|AI suggested 40%|No AI match found');
 })->with([360, 800, 1500]);
 
 it('fits a long translated label on a phone', function () {

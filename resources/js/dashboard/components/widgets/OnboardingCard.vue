@@ -177,13 +177,6 @@
 
     methods: {
       startTour() {
-        // What is on the page can change after the card was loaded
-        this.tourData?.setSteps(
-          window.onboardingTourSteps.filter(
-            (step) =>
-              !step.skipIfMissing || document.querySelector(step.element),
-          ),
-        );
         this.tourData?.drive();
       },
 

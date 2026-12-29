@@ -26,7 +26,7 @@ window.onboardingTourSteps = [
   {
     element: '#transaction-items-card',
     // Transfers have no items
-    skipIfMissing: true,
+    skipMissingElement: true,
     popover: {
       title: __('Transaction items'),
       description: __(

@@ -3,7 +3,7 @@ const cleanups = new WeakMap();
 /**
  * Vue directive for a `position: sticky` element: sets the `data-stuck` attribute while the element is held at the
  * edge of the screen, so that it can be styled only then. The edge (top or bottom) and its offset come from the CSS,
- * and are read again when the window is resized.
+ * and are read again when the window is resized, and when the focus enters or leaves the element (:focus-within).
  */
 export const stuck = {
   mounted(el) {
@@ -42,8 +42,14 @@ export const stuck = {
       observer.observe(el);
     };
 
+    // Once the focus has settled: during focusout it is nowhere yet
+    const observeAfterFocus = () =>
+      requestAnimationFrame(() => el.isConnected && observe());
+
     observe();
     window.addEventListener('resize', observe);
+    el.addEventListener('focusin', observeAfterFocus);
+    el.addEventListener('focusout', observeAfterFocus);
     cleanups.set(el, () => {
       window.removeEventListener('resize', observe);
       observer.disconnect();
