@@ -1,8 +1,5 @@
 <template>
-  <div
-    :id="'transaction_item_' + id"
-    class="list-group-item mb-2 transaction_item_row"
-  >
+  <div :id="'transaction_item_' + id" class="py-1 transaction_item_row">
     <!-- Item description banner for AI recommendations -->
     <div
       v-if="recommended_category_id || description"
@@ -168,7 +165,7 @@
           :data-testid="'transaction-item-tags-' + id"
         ></select>
       </div>
-      <div class="col-12 col-md-4 col-xl-3 form-group">
+      <div class="col-12 col-md-4 col-xl form-group">
         <label
           class="form-label item-label"
           :for="`transaction-item-comment-${id}`"
@@ -185,7 +182,7 @@
         />
       </div>
       <div
-        class="col-3 col-xl-1 order-first order-xl-last d-flex justify-content-end align-items-start align-items-xl-center"
+        class="col-3 col-xl-auto order-first order-xl-last d-flex justify-content-end align-items-start align-items-xl-center"
       >
         <button
           type="button"
@@ -653,6 +650,15 @@
 </script>
 
 <style scoped>
+  /* Below the one-line layout an item takes several lines, so a line separates it from the next one */
+  @media (max-width: 1199.98px) {
+    .transaction_item_row + .transaction_item_row {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem !important;
+      border-top: 1px solid var(--cui-border-color);
+    }
+  }
+
   /* Visually hidden where the item list has a column header */
   @media (min-width: 1200px) {
     .item-label {

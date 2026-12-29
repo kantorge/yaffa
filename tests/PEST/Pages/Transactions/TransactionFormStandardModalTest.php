@@ -28,7 +28,7 @@ function standardModalOpen(object $page): object
     $page->click('#create-standard-transaction-button');
     test()->waitUntil($page, "document.querySelector('" . STANDARD_MODAL . "').classList.contains('show') && document.querySelector('#transactionFormStandard').dataset.loaded === 'true'");
 
-    return $page->assertSee('Finalize transaction draft');
+    return $page->assertSeeIn(STANDARD_MODAL . ' .modal-title', 'Add new transaction');
 }
 
 function standardModalIsClosed(): string
@@ -266,3 +266,44 @@ it('ranks a payee used in an earlier transaction of the same modal session', fun
     $openDropdown($page);
     expect(['Most used', 'Recent'])->toContain($page->script("() => {$groupOfPayee}"));
 })->group('extended');
+
+it('does not look for duplicates of the transaction that is just being saved', function () {
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->script("() => {
+        window.checks = 0;
+        axios.interceptors.request.use((config) => {
+            window.checks += config.url.includes('duplicate-check') ? 1 : 0;
+            return config;
+        });
+        window.addEventListener('transaction-created', () => (window.savedAt = performance.now()));
+    }");
+
+    // Saved before the check that follows the last change could run
+    $page->type('#transaction_amount_from', '98765.43');
+    $page->script("() => {
+        document.activeElement.blur();
+        setTimeout(() => document.querySelector('#transactionFormStandard-Save').click());
+    }");
+
+    // The check would have been sent 500 ms after the change
+    $this->waitUntil($page, 'performance.now() - window.savedAt > 1000');
+    $page->assertScript('window.checks', 0);
+});
+
+it('still looks for duplicates when the save is rejected', function () {
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $this->addTransactionItem($page);
+    $page->type('#transaction_item_container .transaction_item_row input.transaction_item_amount', '200');
+
+    // More is allocated than the total, which the server refuses
+    $page->type('#transaction_amount_from', '100');
+    $page->script("() => {
+        document.activeElement.blur();
+        setTimeout(() => document.querySelector('#transactionFormStandard-Save').click());
+    }");
+
+    $this->waitForTextIn($page, '#transactionFormStandard .alert-danger', 'The items add up to more than the total amount.');
+    $this->waitUntil($page, "document.querySelector('[dusk=\"duplicate-check-status\"]').dataset.status === 'done'");
+});

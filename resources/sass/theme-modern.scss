@@ -27,6 +27,10 @@
     --yaffa-input-border-color: #c0c5d0;
     --yaffa-card-cap-bg: #feeedb; // Experiment: mild pumpkin, roll back to #e6e8ed
     --yaffa-card-shadow: 0 3px 12px rgba(38, 43, 54, 0.08);
+    // Parts of a form that are held at the edge of the screen while it is scrolled
+    --yaffa-stuck-header-bg: #{$pumpkin};
+    --yaffa-stuck-header-color: #{$on-pumpkin};
+    --yaffa-stuck-footer-bg: var(--yaffa-card-cap-bg);
     --yaffa-auth-panel-bg: #e9ebf0;
     --yaffa-table-surface-bg: var(--cui-body-bg);
     --yaffa-nav-bg: #e3e6ec;

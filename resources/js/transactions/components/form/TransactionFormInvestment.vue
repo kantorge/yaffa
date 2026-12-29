@@ -13,14 +13,27 @@
         :notices="templateInfo?.notices || []"
         :errors="form.errors"
       ></template-fields>
-      <div class="card mb-3">
-        <div class="card-body">
-          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <label for="transaction_type">{{ __('Transaction type') }}</label>
+      <div class="d-xl-flex column-gap-3">
+        <div id="transaction-type-card" class="card mb-3 type-card">
+          <div class="card-header">
+            <div class="card-title">
+              <label for="transaction_type">{{ __('Transaction type') }}</label>
+              <info-popover
+                icon="fa-lock"
+                :subject="__('Transaction type')"
+                :content="
+                  __(
+                    'These settings cannot be changed after saving the transaction.',
+                  )
+                "
+              ></info-popover>
+            </div>
+          </div>
+          <div class="card-body d-flex flex-column">
             <select
               id="transaction_type"
               :value="form.transaction_type"
-              class="form-select w-auto"
+              class="form-select"
               :disabled="!isBaseSettingsEditsAllowed"
               @change="transactionTypeChanged($event)"
             >
@@ -32,7 +45,7 @@
                 {{ item.name }}
               </option>
             </select>
-            <div v-if="!simplified">
+            <div v-if="!simplified" class="border-top mt-3 mt-xl-auto pt-3">
               <input
                 id="checkbox-investment-transaction-schedule"
                 v-model="form.schedule"
@@ -43,7 +56,7 @@
                 value="1"
               />
               <label
-                class="btn btn-outline-primary"
+                class="btn btn-outline-primary w-100 text-xl-start"
                 dusk="checkbox-transaction-schedule"
                 for="checkbox-investment-transaction-schedule"
                 :title="
@@ -55,129 +68,132 @@
                 "
                 :data-bs-toggle="action === 'replace' ? 'tooltip' : ''"
               >
-                <span class="fa-solid fa-arrows-rotate me-1"></span>
+                <span class="fa-solid fa-fw fa-arrows-rotate me-1"></span>
                 {{ __('Scheduled') }}
               </label>
             </div>
-            <info-popover
-              :content="
-                __(
-                  'These settings cannot be changed after saving the transaction.',
-                )
-              "
-              :subject="__('Settings')"
-            ></info-popover>
-            <div v-if="!isTemplate" class="ms-auto">
-              <input
-                id="checkbox-investment-transaction-reconciled"
-                v-model="form.reconciled"
-                class="btn-check"
-                :disabled="form.schedule"
-                type="checkbox"
-                autocomplete="off"
-                value="1"
-              />
-              <label
-                class="btn btn-outline-success"
-                for="checkbox-investment-transaction-reconciled"
-              >
-                <span class="fa fa-check me-1"></span>
-                {{ __('Reconciled') }}
-              </label>
-            </div>
           </div>
+        </div>
 
-          <div v-if="selectDataError" class="alert alert-danger mb-3">
-            {{ __('Could not load the account and investment lists.') }}
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-danger ms-2"
-              @click="retrySelectData"
-            >
-              {{ __('Retry') }}
-            </button>
+        <div
+          id="transaction-properties-card"
+          class="card mb-3 flex-grow-1 properties-card"
+        >
+          <div class="card-header">
+            <div class="card-title">{{ __('Properties') }}</div>
           </div>
-          <div class="row g-3">
-            <div class="col-12 col-md-4">
-              <label for="account" class="form-label">
-                {{ __('Account') }}
-              </label>
-              <select id="account" class="form-select"></select>
+          <div class="card-body">
+            <div v-if="selectDataError" class="alert alert-danger mb-3">
+              {{ __('Could not load the account and investment lists.') }}
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger ms-2"
+                @click="retrySelectData"
+              >
+                {{ __('Retry') }}
+              </button>
             </div>
-            <div class="col-12 col-md-5">
-              <label for="investment" class="form-label">
-                {{ __('Investment') }}
-              </label>
-              <info-popover
-                :subject="__('Investment')"
-                :content="
-                  __(
-                    'The currency of the account and the investment must be the same. This will limit the account and investment options available in the dropdowns.',
-                  )
-                "
-              ></info-popover>
-              <select id="investment" class="form-select"></select>
-            </div>
-            <div
-              v-if="!isTemplate"
-              class="col-12 col-md-3"
-              :class="form.errors.has('date') ? 'has-error' : ''"
-            >
-              <label class="form-label" for="investment-date">
-                {{ __('Date') }}
-                <small v-if="form.schedule" class="text-muted fw-normal">
-                  {{ __('Set by the schedule') }}
-                </small>
-              </label>
-              <input
-                id="investment-date"
-                v-model="dateInput"
-                type="date"
-                max="9999-12-31"
-                class="form-control"
-                :disabled="form.schedule"
-              />
-              <catch-up-schedule-option
-                v-if="action === 'enter'"
-                id="checkbox-investment-catch-up-schedule"
-                v-model="form.catch_up_schedule"
-                class="mt-2"
-                :may-close="catchUpMayCloseSchedule"
-              ></catch-up-schedule-option>
-            </div>
-            <div
-              class="col-12"
-              :class="form.errors.has('comment') ? 'has-error' : ''"
-            >
-              <label for="investment-comment" class="form-label">
-                {{ __('Comment') }}
-              </label>
-              <input
-                id="investment-comment"
-                v-model="form.comment"
-                class="form-control"
-                maxlength="255"
-                type="text"
-              />
-            </div>
-            <div v-if="reactivated.length > 0" class="col-12">
-              <div class="form-check">
+            <div class="row g-3">
+              <div class="col-12 col-md">
+                <label for="account" class="form-label">
+                  {{ __('Account') }}
+                </label>
+                <select id="account" class="form-select"></select>
+              </div>
+              <div class="col-12 col-md">
+                <label for="investment" class="form-label">
+                  {{ __('Investment') }}
+                </label>
+                <info-popover
+                  :subject="__('Investment')"
+                  :content="
+                    __(
+                      'The currency of the account and the investment must be the same. This will limit the account and investment options available in the dropdowns.',
+                    )
+                  "
+                ></info-popover>
+                <select id="investment" class="form-select"></select>
+              </div>
+              <div
+                v-if="!isTemplate"
+                class="col-12 col-md-4 col-xl-3"
+                :class="form.errors.has('date') ? 'has-error' : ''"
+              >
+                <label class="form-label" for="investment-date">
+                  {{ __('Date') }}
+                  <small v-if="form.schedule" class="text-muted fw-normal">
+                    {{ __('Set by the schedule') }}
+                  </small>
+                </label>
                 <input
-                  id="checkbox-deactivate-reactivated"
-                  v-model="deactivateAfterSave"
-                  class="form-check-input"
+                  id="investment-date"
+                  v-model="dateInput"
+                  type="date"
+                  max="9999-12-31"
+                  class="form-control"
+                  :disabled="form.schedule"
+                />
+                <catch-up-schedule-option
+                  v-if="action === 'enter'"
+                  id="checkbox-investment-catch-up-schedule"
+                  v-model="form.catch_up_schedule"
+                  class="mt-2"
+                  :may-close="catchUpMayCloseSchedule"
+                ></catch-up-schedule-option>
+              </div>
+              <div class="w-100 m-0"></div>
+              <div
+                class="col-12 col-md"
+                :class="form.errors.has('comment') ? 'has-error' : ''"
+              >
+                <label for="investment-comment" class="form-label">
+                  {{ __('Comment') }}
+                </label>
+                <input
+                  id="investment-comment"
+                  v-model="form.comment"
+                  class="form-control"
+                  maxlength="255"
+                  type="text"
+                />
+              </div>
+              <div v-if="!isTemplate" class="col-12 col-md-auto align-self-end">
+                <input
+                  id="checkbox-investment-transaction-reconciled"
+                  v-model="form.reconciled"
+                  class="btn-check"
+                  :disabled="form.schedule"
                   type="checkbox"
+                  autocomplete="off"
+                  value="1"
                 />
                 <label
-                  class="form-check-label"
-                  for="checkbox-deactivate-reactivated"
+                  class="btn btn-outline-success w-100"
+                  for="checkbox-investment-transaction-reconciled"
                 >
-                  {{
-                    reactivated.length === 1
-                      ? __('One-time use: keep item inactive')
-                      : __('One-time use: keep items inactive')
-                  }}
+                  <span class="fa fa-check me-1"></span>
+                  {{ __('Reconciled') }}
                 </label>
+              </div>
+              <div v-if="reactivated.length > 0" class="col-12">
+                <div class="form-check">
+                  <input
+                    id="checkbox-deactivate-reactivated"
+                    v-model="deactivateAfterSave"
+                    class="form-check-input"
+                    type="checkbox"
+                  />
+                  <label
+                    class="form-check-label"
+                    for="checkbox-deactivate-reactivated"
+                  >
+                    {{
+                      reactivated.length === 1
+                        ? __('One-time use: keep item inactive')
+                        : __('One-time use: keep items inactive')
+                    }}
+                  </label>
+                </div>
               </div>
             </div>
           </div>
@@ -205,7 +221,7 @@
         @update:schedule="Object.assign(form.original_schedule_config, $event)"
       ></transaction-schedule>
 
-      <div class="card mb-3">
+      <div id="transaction-amounts-card" class="card mb-3">
         <div class="card-header">
           <div class="card-title">
             {{ __('Amounts') }}
@@ -292,7 +308,7 @@
                 </div>
               </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-4 mb-3">
               <div class="form-group">
                 <label for="transaction_dividend" class="form-label">
                   {{ __('Dividend') }}
@@ -358,13 +374,13 @@
         :show-callback="!fromModal && !isTemplate"
         @cancel="onCancel"
       >
-        <div class="d-flex flex-wrap column-gap-3">
-          <span>{{ __('Total cash flow value') }}</span>
-          <span v-if="currency" class="fw-bold" dusk="transaction-total-value">
+        <section class="transaction-form-check">
+          <div class="fw-bold">{{ __('Total cash flow value') }}</div>
+          <span v-if="currency" dusk="transaction-total-value">
             {{ toFormattedCurrency(total, locale, currency) }}
           </span>
-          <span v-else class="fw-bold">{{ total }}</span>
-        </div>
+          <span v-else>{{ total }}</span>
+        </section>
       </transaction-form-footer>
     </form>
   </div>
@@ -1601,3 +1617,16 @@
     },
   };
 </script>
+
+<style scoped>
+  /* Next to the properties the type is as narrow as its buttons, above them on smaller screens */
+  @media (min-width: 1200px) {
+    .type-card {
+      flex: 0 0 15rem;
+    }
+
+    .properties-card {
+      min-width: 0;
+    }
+  }
+</style>

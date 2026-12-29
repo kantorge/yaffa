@@ -579,3 +579,35 @@ button[type="submit"] .spinner-border {
   --cui-popover-arrow-border: var(--cui-emphasis-color);
   --cui-popover-max-width: min(20rem, calc(100vw - 2rem));
 }
+
+$transaction-form-width: 90rem;
+
+// Transaction form page: the form does not grow past a comfortable width and is centered. The onboarding card
+// is on its left when there is room for both (96rem), and above it otherwise.
+.transaction-form-page {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  column-gap: 1rem;
+
+  > * {
+    flex: 1000 1 75rem;
+    min-width: 0;
+    max-width: $transaction-form-width;
+  }
+
+  > .transaction-form-onboarding {
+    flex: 1 1 20rem;
+    max-width: max(20rem, (96rem - 100%) * 999);
+    // Use the free space beside the centered form, so that the form does not move when the card appears
+    margin-left: clamp(-21rem, 111rem - 100%, 0rem);
+  }
+}
+
+// The transaction forms are as wide in a dialog as on their own page (plus the padding of the dialog)
+.modal-xxl {
+  @media (min-width: 992px) {
+    --cui-modal-width: calc(#{$transaction-form-width} + 2 * var(--cui-modal-padding) + 2px);
+  }
+}

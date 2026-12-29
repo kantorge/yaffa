@@ -809,6 +809,7 @@ $('#create-standard-transaction-button').on('click', function () {
     detail: {
       transaction: transaction,
       type: 'standard',
+      action: 'create',
     },
   });
   window.dispatchEvent(event);
@@ -837,6 +838,7 @@ $('#create-investment-transaction-button').on('click', function () {
     detail: {
       transaction: transaction,
       type: 'investment',
+      action: 'create',
     },
   });
   window.dispatchEvent(event);

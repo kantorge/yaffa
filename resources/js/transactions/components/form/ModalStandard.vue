@@ -244,8 +244,8 @@
 
         this.modal.show();
       },
-      onInitiateCreateDraft(transaction) {
-        this.action = 'finalize';
+      onInitiateCreateDraft(transaction, action) {
+        this.action = action;
         this.transactionData = transaction;
 
         this.modal.show();
@@ -266,21 +266,12 @@
 
         this.templateId = event.detail.templateId ?? null;
         this.draftAiDocumentId = event.detail.aiDocumentId ?? null;
-        this.onInitiateCreateDraft(event.detail.transaction);
+        // A plain new transaction with some preset values asks for 'create'
+        this.onInitiateCreateDraft(
+          event.detail.transaction,
+          event.detail.action ?? 'finalize',
+        );
       },
     },
   };
 </script>
-
-<style scoped>
-  @media (min-width: 992px) {
-    .modal-xxl {
-      --cui-modal-width: 1400px;
-    }
-  }
-  @media (min-width: 1200px) {
-    .modal-xxl {
-      --cui-modal-width: 1800px;
-    }
-  }
-</style>
