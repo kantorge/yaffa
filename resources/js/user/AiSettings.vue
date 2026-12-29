@@ -161,6 +161,10 @@
     methods: {
       async loadProvidersAndTasks() {
         const run = ++this.loadRun;
+        // Only when retrying: after a change, the cards stay visible and keep the focus
+        if (this.loadFailed) {
+          this.loading = true;
+        }
 
         try {
           const [providers, tasks] = await Promise.all([
@@ -181,7 +185,9 @@
             this.loadFailed = true;
           }
         } finally {
-          this.loading = false;
+          if (run === this.loadRun) {
+            this.loading = false;
+          }
         }
       },
       loadAiSettingsState() {

@@ -464,8 +464,14 @@
                   aiProviderConfig: this.config.id,
                 }),
               );
-        } catch {
-          // Shown by the form
+        } catch (error) {
+          // The form shows validation errors only
+          if (error.response?.status !== 422) {
+            this.form.errors.clear();
+            toastHelpers.showErrorToast(
+              __('An error occurred. Please try again later.'),
+            );
+          }
           return;
         }
 

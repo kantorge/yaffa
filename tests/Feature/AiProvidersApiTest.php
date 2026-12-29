@@ -103,6 +103,29 @@ it('locks the user before changing a provider, like every other change', functio
     expect($lock)->toBeInt()->and($update)->toBeInt()->toBeGreaterThan($lock);
 });
 
+it('never pairs a key with another URL when two updates overlap', function (array $stored, array $overlapping, array $payload, ?string $expectedKey) {
+    $config = ($this->makeCompatible)($stored);
+    $overlapping = AiProviderConfig::factory()->make($overlapping)->getAttributes();
+    $overlapping = array_intersect_key($overlapping, ['base_url' => 1, 'api_key' => 1]);
+
+    // The other update finishes while this one, which has already loaded the provider, waits for the lock
+    $done = false;
+    DB::listen(function ($query) use (&$done, $config, $overlapping) {
+        if (! $done && str_contains($query->sql, '`users`') && str_ends_with($query->sql, 'for update')) {
+            $done = true;
+            DB::table('ai_provider_configs')->where('id', $config->id)->update($overlapping);
+        }
+    });
+
+    $this->patchJson(route('api.v1.ai.providers.update', $config), $payload)->assertOk();
+
+    expect($done)->toBeTrue()
+        ->and($config->fresh())->base_url->toBe($payload['base_url'])->api_key->toBe($expectedKey);
+})->with([
+    'key added for the old URL' => [['api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => STORED_KEY], ['base_url' => OTHER_URL], null],
+    'URL changed under a new key' => [[], ['base_url' => OTHER_URL, 'api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => 'sk-new-1234567890'], 'sk-new-1234567890'],
+]);
+
 it('deletes the default provider only when it is the last one', function () {
     $default = ($this->makeProvider)();
     $other = ($this->makeProvider)();

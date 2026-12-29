@@ -89,7 +89,7 @@ AI Document Processing helps users turn receipts, invoices, email confirmations,
 - Users do not directly switch document status; statuses change through processing, review, reprocessing, and finalization.
 - A failed document cannot be finalized as-is; it must be reprocessed or handled separately.
 - A task without a provider of its own uses the default provider. This lets users keep sensitive steps on their own server, or use a cheaper model for simple steps.
-- Images are read by Tesseract first, then by the default provider. If the user chooses one engine for this task, only that one is used, and the document fails if it fails. Choosing Tesseract therefore guarantees that images never leave the server.
+- Images are read by Tesseract first, then by the default provider. If the user chooses one engine for this task, only that one is used, and the document fails if it fails. Choosing Tesseract therefore guarantees that images are never sent to an AI provider. They stay on the server as long as Tesseract itself runs there: with `TESSERACT_MODE=http`, they are sent to `TESSERACT_HTTP_HOST`.
 - Matching steps never see the full document or its amounts, only what they need to decide.
 - AI suggestions assist the user, but the final transaction is only created after human review and save.
 - Learning improves from accepted outcomes, not from unreviewed guesses.

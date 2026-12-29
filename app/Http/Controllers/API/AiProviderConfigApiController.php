@@ -119,13 +119,18 @@ class AiProviderConfigApiController extends Controller
 
         if (! $request->usesStoredApiKey()) {
             $attributes['api_key'] = $request->newApiKey();
-        }
 
-        if ($request->newApiKey() !== null) {
-            // The dirty check would decrypt the old stored key, which fails (and blocks
-            // replacing it) if it was encrypted with a different APP_KEY.
+            // Blank the known values, so that the dirty check never skips any of these columns: a key must
+            // always be written together with what it belongs to, or an overlapping request could pair it with
+            // another URL. The old key must not be compared with a new one, as decrypting it fails if it was
+            // encrypted with a different APP_KEY.
             $aiProviderConfig->setRawAttributes(
-                array_merge($aiProviderConfig->getAttributes(), ['api_key' => null]),
+                array_merge($aiProviderConfig->getAttributes(), [
+                    'provider' => '',
+                    'model' => '',
+                    'base_url' => '',
+                    'api_key' => $attributes['api_key'] === null ? '' : null,
+                ]),
                 true
             );
         }

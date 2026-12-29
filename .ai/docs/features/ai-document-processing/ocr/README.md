@@ -113,4 +113,4 @@ Return extracted text for further processing
 
 If Tesseract is unavailable, extraction falls back to the default AI provider when it can read images; otherwise processing fails with a clear OCR-related error.
 
-If the user chose Tesseract or a provider for the "Read images" AI task, there is no fallback: only that engine is used, and the document fails if it fails. With Tesseract chosen, images never leave the server.
+If the user chose Tesseract or a provider for the "Read images" AI task, there is no fallback: only that engine is used, and the document fails if it fails. With Tesseract chosen, images are never sent to an AI provider. They stay on the server as long as Tesseract itself runs there: with `TESSERACT_MODE=http`, they are sent to `TESSERACT_HTTP_HOST`.

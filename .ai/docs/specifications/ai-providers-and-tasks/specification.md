@@ -26,7 +26,7 @@ How it works today:
    | `category_matching` | Matching line items to categories | Default |
    | `import_profile_suggestion` | CSV profile suggestion | Default |
 
-3. **OCR is automatic or strict.** Choosing Tesseract or a provider uses only that one. Choosing Tesseract guarantees that images stay on the server.
+3. **OCR is automatic or strict.** Choosing Tesseract or a provider uses only that one. Choosing Tesseract guarantees that images are never sent to an AI provider (they stay on the server if Tesseract runs there).
 4. **YAFFA defines what each step receives**, in one place, the same for every provider (see Step context). The user's prompt history setting is removed.
 5. **AI hints go to all three document steps.** The user never picks a step.
 6. **New `/ai/providers` routes; `/ai/config` stays**, deprecated.

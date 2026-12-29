@@ -112,3 +112,48 @@ it('shows a failed connection test and a rejected key in the form', function () 
 
     expect(AiProviderConfig::where('user_id', $this->user->id)->exists())->toBeFalse();
 })->group('extended');
+
+it('blocks edits while saving, and reports a save that failed without validation errors', function () {
+    AiProviderConfig::factory()->for($this->user)->create(['name' => 'Old name', 'provider' => 'openai', 'model' => 'gpt-5.6-luna']);
+
+    $page = visit(route('user.ai-settings'));
+    $this->waitForTextIn($page, '#aiProviderSettings li', 'Old name');
+
+    // Hold the save back until the test lets it fail, without a response
+    $page->script("() => { window.axios.interceptors.request.use((config) => config.method === 'patch'
+        ? new Promise((resolve, reject) => { window.failSave = () => reject(new Error('Network Error')); })
+        : config); }");
+
+    $page->click('[dusk="button-edit-ai-provider"]')
+        ->fill('#aiProviderModal-name', 'New name')
+        ->click('#aiProviderModal button[type="submit"]');
+    $this->waitUntil($page, "window.failSave && document.querySelector('#aiProviderModal-name').matches(':disabled')");
+
+    $page->script('() => window.failSave()');
+    $this->waitForTextIn($page, 'body', 'An error occurred. Please try again later.');
+    $this->waitUntil($page, "document.querySelector('#aiProviderModal-name').matches(':enabled')");
+    $page->assertValue('#aiProviderModal-name', 'New name');
+})->group('extended');
+
+it('shows the loading state when loading the providers is retried', function () {
+    AiProviderConfig::factory()->for($this->user)->create(['name' => 'Old name', 'provider' => 'openai', 'model' => 'gpt-5.6-luna']);
+
+    $page = visit(route('user.ai-settings'));
+    $this->waitForTextIn($page, '#aiProviderSettings li', 'Old name');
+
+    // Fail the reload that follows a save, then never answer the retry
+    $page->script("() => { window.failLoad = true;
+        window.axios.interceptors.request.use((config) => config.method !== 'get' ? config : (window.failLoad
+            ? Promise.reject(new Error('Network Error'))
+            : new Promise(() => {}))); }");
+    $page->click('[dusk="button-edit-ai-provider"]')
+        ->fill('#aiProviderModal-name', 'New name')
+        ->click('#aiProviderModal button[type="submit"]');
+    $this->waitForTextIn($page, '#aiProviderSettings', 'Could not load the AI providers.');
+    $this->waitUntil($page, "!document.querySelector('.modal-backdrop')");
+
+    $page->script('() => { window.failLoad = false; }');
+    $page->click('#aiProviderSettings .alert-danger button');
+    $this->waitForTextIn($page, '#aiProviderSettings', 'Loading settings…');
+    $this->waitForTextIn($page, '#aiTaskSettings', 'Loading settings…');
+})->group('extended');

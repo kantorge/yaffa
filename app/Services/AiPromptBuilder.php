@@ -5,6 +5,25 @@ namespace App\Services;
 use App\Enums\AiTask;
 use Illuminate\Support\Str;
 
+/**
+ * Which step receives which field is decided by STEP_CONTEXT. The `mixed` fields come from the AI's extraction
+ * result, so their types are not guaranteed. Other fields may be present, but are ignored.
+ *
+ * @phpstan-type StepContext array{
+ *     document_language?: string|null,
+ *     note?: string|null,
+ *     hints?: array<int, string>,
+ *     transaction_type?: string,
+ *     document_kind?: mixed,
+ *     currency?: mixed,
+ *     payee?: mixed,
+ *     account?: mixed,
+ *     account_from?: mixed,
+ *     account_to?: mixed,
+ *     investment?: mixed,
+ *     ...
+ * }
+ */
 class AiPromptBuilder
 {
     /**
@@ -35,7 +54,7 @@ class AiPromptBuilder
     /**
      * Render the parts of the context the step may receive. Ends with an empty line, unless there are none.
      *
-     * @param  array<string, mixed>  $context  `hints` are rendered user-defined hint texts; the other fields are texts
+     * @param  StepContext  $context
      */
     private function renderContext(AiTask $task, array $context): string
     {
@@ -83,7 +102,7 @@ class AiPromptBuilder
     }
 
     /**
-     * @param  array<string, mixed>  $context  see renderContext()
+     * @param  StepContext  $context
      */
     public function buildAccountMatchingPrompt(string $accountsList, string $accountName, array $context = []): string
     {
@@ -107,7 +126,7 @@ EOF;
     }
 
     /**
-     * @param  array<string, mixed>  $context  see renderContext()
+     * @param  StepContext  $context
      */
     public function buildPayeeMatchingPrompt(string $payeesList, string $payeeName, array $context = []): string
     {
@@ -133,7 +152,7 @@ EOF;
     }
 
     /**
-     * @param  array<string, mixed>  $context  see renderContext()
+     * @param  StepContext  $context
      */
     public function buildInvestmentMatchingPrompt(string $investmentsList, string $investmentName, array $context = []): string
     {
@@ -158,7 +177,7 @@ EOF;
     }
 
     /**
-     * @param  array<string, mixed>  $context  see renderContext()
+     * @param  StepContext  $context
      */
     public function buildCategoryMatchingPrompt(
         array $items,
@@ -336,7 +355,7 @@ EOF;
     }
 
     /**
-     * @param  array<string, mixed>  $context  see renderContext()
+     * @param  StepContext  $context
      */
     public function buildMainExtractionPrompt(string $text, array $context = []): string
     {

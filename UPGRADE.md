@@ -22,7 +22,7 @@ What changes for users:
 
 - **Matching no longer sees the full document.** The requests that match accounts, payees, investments and categories used to repeat all earlier prompts, including the text of the document. Now they only get what they need, such as the name to match, the transaction type and the user's note. The "prompt history" setting that controlled this is removed, and users' choices for it are deleted.
 - **AI hints are now used for matching too**, not only for extracting data. As matching does not see the document, a condition about its text belongs in the trigger text of the hint, not in the hint itself.
-- If a user chooses Tesseract or a provider for reading images, only that one is used. If it fails, the document fails too. Without a choice, Tesseract is still tried first, then the default provider.
+- If a user chooses Tesseract or a provider for reading images, only that one is used. If it fails, the document fails too. Without a choice, Tesseract is still tried first, then the default provider if it can read images (its model supports it, and Vision AI is enabled for it). Otherwise the document fails.
 - The API key is optional for OpenAI-compatible servers.
 
 What changes for API clients (all of these routes need the `settings` ability):
