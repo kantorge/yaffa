@@ -1,22 +1,26 @@
 name: Composer Security Audit
 
+# Advisories are published independently of any change, so feature PRs are not audited.
+# - audit: checks develop daily, and PRs into main (the release PR).
+# - fix: updates the affected packages daily, in one PR into develop.
+# npm packages are covered by Dependabot security updates.
 on:
   pull_request:
-    branches-ignore:
+    branches:
       - main
-    paths:
-      - 'composer.json'
-      - 'composer.lock'
 
   workflow_dispatch:
 
   schedule:
-    # Run daily at 00:00 UTC to check for new vulnerabilities
-    - cron: '0 0 * * *'
+    # Run daily to check for new vulnerabilities
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   audit:
@@ -28,25 +32,82 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, dom, fileinfo, mysql
-        env:
-          fail-fast: true
+          coverage: none
 
       - name: Checkout code
         uses: actions/checkout@v6
-
-      - name: Get composer cache directory
-        run: echo "COMPOSER_CACHE_DIR=$(composer config cache-files-dir)" >> $GITHUB_ENV
-
-      - name: Cache composer dependencies
-        uses: actions/cache@v5
         with:
-          path: ${{ env.COMPOSER_CACHE_DIR }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
-          restore-keys: ${{ runner.os }}-composer-
-
-      - name: Install composer dependencies
-        run: composer install --prefer-dist --no-ansi --no-interaction --no-progress --no-scripts
+          persist-credentials: false
 
       - name: Run Composer Audit (Fail on High/Critical)
         run: composer audit --locked --format=table --ignore-severity=low --ignore-severity=medium
+
+  fix:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    name: Open a PR with Security Fixes
+    permissions:
+      contents: write # push the fix branch
+      pull-requests: write # open the fix PR
+      actions: write # start the test workflows on the fix branch
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FIX_BRANCH: fix/composer-security-updates
+
+    steps:
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, mysql
+          coverage: none
+
+      - name: Checkout develop
+        uses: actions/checkout@v6
+        with:
+          ref: develop
+
+      # Only the lock file changes: no package code may run next to the write token.
+      # One package at a time, so that one without a fix does not block the others.
+      - name: Update affected packages
+        run: |
+          composer audit --locked --format=json --no-plugins --no-interaction > "$RUNNER_TEMP/audit.json" || true
+          jq -e '.advisories' "$RUNNER_TEMP/audit.json" > /dev/null
+          for package in $(jq -r '.advisories | keys[]' "$RUNNER_TEMP/audit.json"); do
+            composer update "$package" --with-all-dependencies --no-install --no-scripts --no-plugins --no-interaction --no-progress \
+              || echo "::warning::Could not update $package"
+          done
+
+      - name: Open or refresh the fix PR
+        run: |
+          if git diff --quiet -- composer.lock; then
+            echo "No fixes available."
+            exit 0
+          fi
+
+          pushed=false
+          if git fetch --depth=1 origin "$FIX_BRANCH" && git diff --quiet FETCH_HEAD -- composer.lock; then
+            echo "$FIX_BRANCH already has these updates."
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git checkout -B "$FIX_BRANCH"
+            git commit -m "fix: update vulnerable Composer packages" -- composer.lock
+            git push --force origin "$FIX_BRANCH"
+            pushed=true
+          fi
+
+          # Checked even without a push, in case an earlier run failed at this point.
+          if [ "$(gh pr list --head "$FIX_BRANCH" --base develop --state open --json number --jq length)" = 0 ]; then
+            gh pr create --base develop --head "$FIX_BRANCH" --label dependencies \
+              --title "fix: update vulnerable Composer packages" \
+              --body "Updates the Composer packages with known security advisories (\`composer.lock\` only). Opened by the daily [Composer Security Audit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID), which overwrites this branch when newer fixes appear."
+            pushed=true
+          fi
+
+          # A PR opened with GITHUB_TOKEN does not trigger workflows, so start them here.
+          if [ "$pushed" = true ]; then
+            for workflow in ci-phpstan test-unit test-feature test-e2e test-dusk-critical openapi-spec; do
+              gh workflow run "$workflow.yml" --ref "$FIX_BRANCH"
+            done
+          fi
