@@ -24,7 +24,6 @@ class ProcessingHistoryRecorderTest extends TestCase
             'main_extraction',
             'Prompt content',
             '{"ok":true}',
-            true,
         );
 
         $document->refresh();
@@ -34,11 +33,11 @@ class ProcessingHistoryRecorderTest extends TestCase
         $this->assertSame('main_extraction', $document->ai_chat_history[0]['step']);
         $this->assertSame('Prompt content', $document->ai_chat_history[0]['prompt']);
         $this->assertSame('{"ok":true}', $document->ai_chat_history[0]['response']);
-        $this->assertArrayNotHasKey('include_in_prompt_history', $document->ai_chat_history[0]);
+        $this->assertArrayNotHasKey('mode', $document->ai_chat_history[0]);
         $this->assertArrayHasKey('timestamp', $document->ai_chat_history[0]);
     }
 
-    public function test_append_ai_fallback_history_after_failure_records_non_prompt_history_entry(): void
+    public function test_append_ai_fallback_history_after_failure_records_a_fallback_entry(): void
     {
         $user = User::factory()->create();
         $document = AiDocument::factory()->for($user)->create();
@@ -56,7 +55,7 @@ class ProcessingHistoryRecorderTest extends TestCase
         $this->assertIsArray($document->ai_chat_history);
         $this->assertCount(1, $document->ai_chat_history);
         $this->assertSame('category_batch_matching', $document->ai_chat_history[0]['step']);
-        $this->assertFalse($document->ai_chat_history[0]['include_in_prompt_history']);
+        $this->assertSame('fallback', $document->ai_chat_history[0]['mode']);
         $this->assertStringContainsString('fallback (AI call failed)', $document->ai_chat_history[0]['prompt']);
         $this->assertStringContainsString('Operation timed out', $document->ai_chat_history[0]['prompt']);
         $this->assertStringContainsString('- Recommended Category Id: N/A', $document->ai_chat_history[0]['response']);

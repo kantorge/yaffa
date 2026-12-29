@@ -187,7 +187,7 @@ it("sends none of the operator's OpenAI credentials to a server without a key", 
     config(['prism.providers.openai.api_key' => 'sk-operator', 'prism.providers.openai.organization' => 'org', 'prism.providers.openai.project' => 'proj']);
     $config = ($this->makeCompatible)(['api_key' => null]);
 
-    app(AiStepGateway::class)->matchPayeeId($config, AiDocument::factory()->for($this->user)->create(), 'Prompt', false);
+    app(AiStepGateway::class)->matchPayeeId($config, AiDocument::factory()->for($this->user)->create(), 'Prompt');
     $this->postJson(route('api.v1.ai.providers.test'), compatiblePayload())->assertOk();
 
     Http::assertSentCount(2);

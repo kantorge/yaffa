@@ -7,7 +7,6 @@ use App\Exceptions\AiResponseParseException;
 use App\Models\AiDocument;
 use App\Models\AiProviderConfig;
 use App\Models\User;
-use App\Services\AiPromptBuilder;
 use App\Services\AiStepGateway;
 use App\Services\ProcessingHistoryRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,12 +27,10 @@ class AiStepGatewayTest extends TestCase
         ]);
         $document = AiDocument::factory()->for($user)->create();
 
-        $gateway = new class (new AiPromptBuilder(), new ProcessingHistoryRecorder()) extends AiStepGateway {
+        $gateway = new class (new ProcessingHistoryRecorder()) extends AiStepGateway {
             protected function executeStructuredRequest(
                 AiProviderConfig $config,
-                AiDocument $document,
                 string $prompt,
-                bool $promptChatHistoryEnabled,
                 ObjectSchema $schema,
             ): array {
                 return [
@@ -59,7 +56,7 @@ class AiStepGatewayTest extends TestCase
             }
         };
 
-        $result = $gateway->extractMainData($config, $document, 'Prompt', true);
+        $result = $gateway->extractMainData($config, $document, 'Prompt');
 
         $this->assertSame('withdrawal', $result['transaction_type']);
 
@@ -78,12 +75,10 @@ class AiStepGatewayTest extends TestCase
         ]);
         $document = AiDocument::factory()->for($user)->create();
 
-        $gateway = new class (new AiPromptBuilder(), new ProcessingHistoryRecorder()) extends AiStepGateway {
+        $gateway = new class (new ProcessingHistoryRecorder()) extends AiStepGateway {
             protected function executeStructuredRequest(
                 AiProviderConfig $config,
-                AiDocument $document,
                 string $prompt,
-                bool $promptChatHistoryEnabled,
                 ObjectSchema $schema,
             ): array {
                 return [
@@ -101,7 +96,7 @@ class AiStepGatewayTest extends TestCase
             }
         };
 
-        $result = $gateway->matchCategoriesBatch($config, $document, 'Prompt', true);
+        $result = $gateway->matchCategoriesBatch($config, $document, 'Prompt');
 
         $this->assertCount(1, $result);
         $this->assertSame(12, $result[0]['recommended_category_id']);
@@ -121,19 +116,17 @@ class AiStepGatewayTest extends TestCase
         ]);
         $document = AiDocument::factory()->for($user)->create();
 
-        $gateway = new class (new AiPromptBuilder(), new ProcessingHistoryRecorder()) extends AiStepGateway {
+        $gateway = new class (new ProcessingHistoryRecorder()) extends AiStepGateway {
             protected function executeTextRequest(
                 AiProviderConfig $config,
-                AiDocument $document,
                 string $prompt,
-                bool $promptChatHistoryEnabled,
             ): string {
                 throw new RuntimeException('cURL error 28: Operation timed out after 30001 milliseconds with 0 bytes received');
             }
         };
 
         try {
-            $gateway->matchAccountId($config, $document, 'Prompt', true);
+            $gateway->matchAccountId($config, $document, 'Prompt');
             $this->fail('Expected AiProviderFailureException was not thrown.');
         } catch (AiProviderFailureException $exception) {
             $this->assertSame('account_matching', $exception->step());
@@ -153,12 +146,10 @@ class AiStepGatewayTest extends TestCase
         ]);
         $document = AiDocument::factory()->for($user)->create();
 
-        $gateway = new class (new AiPromptBuilder(), new ProcessingHistoryRecorder()) extends AiStepGateway {
+        $gateway = new class (new ProcessingHistoryRecorder()) extends AiStepGateway {
             protected function executeStructuredRequest(
                 AiProviderConfig $config,
-                AiDocument $document,
                 string $prompt,
-                bool $promptChatHistoryEnabled,
                 ObjectSchema $schema,
             ): array {
                 return [
@@ -173,6 +164,6 @@ class AiStepGatewayTest extends TestCase
         $this->expectException(AiResponseParseException::class);
         $this->expectExceptionMessageIsOrContains('matches array');
 
-        $gateway->matchCategoriesBatch($config, $document, 'Prompt', true);
+        $gateway->matchCategoriesBatch($config, $document, 'Prompt');
     }
 }

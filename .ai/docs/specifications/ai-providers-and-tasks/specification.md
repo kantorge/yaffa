@@ -1,6 +1,6 @@
 # Multiple AI providers and task assignment — specification
 
-Pre-implementation design. Nothing here is built yet. When the feature is built, the as-built docs in `.ai/docs/features/ai-document-processing/` take precedence where they differ from this spec. Reviewed against `develop` at `7ea76281`.
+Pre-implementation design. Phases 0 to 3 (the backend) are built, phases 4 and 5 are not. When the feature is built, the as-built docs in `.ai/docs/features/ai-document-processing/` take precedence where they differ from this spec. Reviewed against `develop` at `7ea76281`.
 
 ## Context
 
@@ -152,7 +152,7 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - A failed "Tesseract only" document, and one without any usable OCR, now also names the cause instead of the generic message.
 - The processing history doesn't record which provider a step used. Phase 5 can check it in Telescope, or this must be added.
 
-### Phase 3: Step context and hints
+### Phase 3: Step context and hints (done)
 
 **Role:** `laravel-backend.agent.md`. **Depends on:** phase 2.
 **Files:** `AiPromptBuilder`, `AiStepGateway`, `ProcessDocumentService`, `ProcessingHistoryRecorder`, `AiUserSettings` with its resolver, request, resource and factory, migration.
@@ -163,6 +163,15 @@ One constant map in `AiPromptBuilder` (task to fields) and one method that rende
 - Drop `prompt_chat_history_enabled` from the settings API and database (approved by the owner). `down()` restores the column with its default. The switch on the page is removed in phase 4; until then the API ignores it.
 
 **Done when:** tests prove that each prompt has only its allowed fields, matching prompts never contain the document text, hints are in all three, and unlisted IDs are rejected. Results on synthetic receipts, bank notifications and an investment document are compared before and after with a real provider, and reported in the handoff. **This is the main quality risk**, and automated tests can't show it because they stub the AI.
+
+**As built:**
+
+- `AiPromptBuilder::STEP_CONTEXT` is the map and `renderContext()` the only renderer. `ProcessDocumentService` hands all it knows to every step, and the builder filters it. For transfers, "extracted account" means the source and the destination account.
+- The document language and the user's note moved into this shared block in the extraction prompt too, with one wording for all steps.
+- Extracted values are put on one line, so that a text from the document can't pose as an instruction.
+- Compared with Gemini before and after, twice, on six synthetic documents (two receipts, a card notification, a receipt with a note, a transfer, an investment) and on one real image. All results were the same, except that a note naming the account is now followed in matching.
+- Known limit, also present before: a hint whose condition is only in the document text ("orders shipped by courier are from…") can't be judged in the matching steps, which don't see that text. Hints with a trigger text are safer. Consider saying so on the AI hints page in phase 4.
+- `prompt_chat_history_enabled` is gone from the API. It is ignored if sent.
 
 ### Phase 4: Settings page
 

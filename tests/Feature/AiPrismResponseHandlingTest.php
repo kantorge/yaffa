@@ -74,7 +74,7 @@ it('uses JSON mode for OpenAI-compatible servers and a JSON schema for OpenAI', 
     Http::fake(['*' => Http::response(openAiAnswer('{"matches": [], "column_mappings": []}'))]);
 
     foreach ([($this->makeCompatibleConfig)('https://93.184.216.34/v1'), ($this->makeConfig)('openai', 'gpt-5.6-luna')] as $config) {
-        app(AiStepGateway::class)->matchCategoriesBatch($config, $this->document, 'Prompt', false);
+        app(AiStepGateway::class)->matchCategoriesBatch($config, $this->document, 'Prompt');
         app(AiImportProfileSuggestionService::class)->suggest($config, "Date,Amount\n2026-01-01,10");
     }
 
@@ -87,9 +87,9 @@ it('treats an unusable answer as a provider failure in matching and extraction',
     $config = ($this->makeConfig)($provider, $model);
     $gateway = app(AiStepGateway::class);
 
-    expect(fn () => $gateway->matchPayeeId($config, $this->document, 'Prompt', false))
+    expect(fn () => $gateway->matchPayeeId($config, $this->document, 'Prompt'))
         ->toThrow(AiProviderFailureException::class, 'did not complete the response')
-        ->and(fn () => $gateway->extractMainData($config, $this->document, 'Prompt', false))
+        ->and(fn () => $gateway->extractMainData($config, $this->document, 'Prompt'))
         ->toThrow(AiProviderFailureException::class, 'did not complete the response')
         ->and(json_encode($this->document->fresh()->ai_chat_history))->not->toContain('Leftover text');
 })->with('unusable answers');
@@ -133,7 +133,7 @@ it('refuses redirects and pins the connection to the validated address', functio
     });
     $config = ($this->makeCompatibleConfig)('http://localhost:11434/v1');
 
-    expect(fn () => app(AiStepGateway::class)->matchPayeeId($config, $this->document, 'Prompt', false))
+    expect(fn () => app(AiStepGateway::class)->matchPayeeId($config, $this->document, 'Prompt'))
         ->toThrow(AiProviderFailureException::class)
         ->and($sent)->toHaveCount(1)
         ->and($sent[0]['url'])->toBe('http://localhost:11434/v1/responses')

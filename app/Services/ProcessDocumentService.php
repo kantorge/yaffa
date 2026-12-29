@@ -48,8 +48,6 @@ class ProcessDocumentService
 
     private AiTaskProviderResolver $aiTaskProviderResolver;
 
-    private bool $promptChatHistoryEnabled = true;
-
     public function __construct(
         private TextExtractionService $textExtractor,
         private CategoryLearningService $categoryLearningService,
@@ -89,7 +87,6 @@ class ProcessDocumentService
             $categoryConfig = $this->availableProviderFor($user, AiTask::CategoryMatching);
 
             $resolvedSettings = $this->resolveAiUserSettings($user);
-            $this->promptChatHistoryEnabled = (bool) ($resolvedSettings['prompt_chat_history_enabled'] ?? true);
             $autoAcceptThreshold = (float) ($resolvedSettings['match_auto_accept_threshold'] ?? self::SIMILARITY_THRESHOLD_TO_ACCEPT_MATCH);
 
             // Update status to processing
@@ -102,19 +99,23 @@ class ProcessDocumentService
                 throw new Exception('No text could be extracted from document files');
             }
 
+            // The same hints go to every step, selected once against the text of the document
+            $context = [
+                'document_language' => data_get($resolvedSettings, 'generic_document_language'),
+                'note' => $document->note,
+                'hints' => $this->aiHintService->hintsForText($user, $extractedText),
+            ];
+
             // Step 2: Extract core transaction data
-            $rawData = $this->extractTransactionData(
-                $extractionConfig,
-                $document,
-                $extractedText,
-                $document->note,
-                data_get($resolvedSettings, 'generic_document_language'),
-            );
+            $rawData = $this->extractTransactionData($extractionConfig, $document, $extractedText, $context);
 
             Log::debug('AI extracted raw transaction data', ['raw_data' => $rawData]);
 
             // Step 3: Determine transaction type
             $transactionType = Str::lower($rawData['transaction_type'] ?? 'withdrawal');
+
+            // AiPromptBuilder decides which of these a step receives
+            $context = [...$rawData, ...$context, 'transaction_type' => $transactionType];
 
             // Step 4: Match assets based on transaction type
             $accountId = null;
@@ -127,36 +128,36 @@ class ProcessDocumentService
             if (in_array($transactionType, TransactionTypeEnum::investmentTypeValues())) {
                 // Investment transaction: match account and investment
                 if (!empty($rawData['account'])) {
-                    $accountId = $this->matchAccount($matchingConfig, $document, $user, $rawData['account']);
+                    $accountId = $this->matchAccount($matchingConfig, $document, $user, $context, $rawData['account']);
                 }
                 if (!empty($rawData['investment'])) {
-                    $investmentId = $this->matchInvestment($matchingConfig, $document, $user, $rawData['investment'], $autoAcceptThreshold);
+                    $investmentId = $this->matchInvestment($matchingConfig, $document, $user, $context, $rawData['investment'], $autoAcceptThreshold);
                 }
             } elseif ($transactionType === 'transfer') {
                 // Transfer: match two accounts
                 if (!empty($rawData['account_from'])) {
-                    $accountFromId = $this->matchAccount($matchingConfig, $document, $user, $rawData['account_from']);
+                    $accountFromId = $this->matchAccount($matchingConfig, $document, $user, $context, $rawData['account_from']);
                 }
                 if (!empty($rawData['account_to'])) {
-                    $accountToId = $this->matchAccount($matchingConfig, $document, $user, $rawData['account_to']);
+                    $accountToId = $this->matchAccount($matchingConfig, $document, $user, $context, $rawData['account_to']);
                 }
             } elseif ($transactionType === 'withdrawal') {
                 // Withdrawal: match account (from) and payee (to)
                 if (!empty($rawData['account']) || $cardDigits !== null) {
-                    $accountFromId = $this->matchAccount($matchingConfig, $document, $user, (string) ($rawData['account'] ?? ''), $cardDigits);
+                    $accountFromId = $this->matchAccount($matchingConfig, $document, $user, $context, (string) ($rawData['account'] ?? ''), $cardDigits);
                 }
                 if (!empty($rawData['payee'])) {
-                    $accountToId = $this->matchPayee($matchingConfig, $document, $user, $rawData['payee']);
+                    $accountToId = $this->matchPayee($matchingConfig, $document, $user, $context, $rawData['payee']);
                     $matchedPayeeId = $accountToId;
                 }
             } elseif ($transactionType === 'deposit') {
                 // Deposit: match payee (from) and account (to)
                 if (!empty($rawData['payee'])) {
-                    $accountFromId = $this->matchPayee($matchingConfig, $document, $user, $rawData['payee']);
+                    $accountFromId = $this->matchPayee($matchingConfig, $document, $user, $context, $rawData['payee']);
                     $matchedPayeeId = $accountFromId;
                 }
                 if (!empty($rawData['account']) || $cardDigits !== null) {
-                    $accountToId = $this->matchAccount($matchingConfig, $document, $user, (string) ($rawData['account'] ?? ''), $cardDigits);
+                    $accountToId = $this->matchAccount($matchingConfig, $document, $user, $context, (string) ($rawData['account'] ?? ''), $cardDigits);
                 }
             }
 
@@ -180,6 +181,7 @@ class ProcessDocumentService
                 $user,
                 $categoryConfig,
                 $document,
+                $context,
             );
 
             // Step 5: Store processed data and update document
@@ -434,16 +436,16 @@ class ProcessDocumentService
 
     /**
      * Extract basic transaction data from text using AI
+     *
+     * @param  array<string, mixed>  $context
      */
     protected function extractTransactionData(
         AiProviderConfig $config,
         AiDocument $document,
         string $text,
-        ?string $customPrompt = null,
-        ?string $genericDocumentLanguage = null,
+        array $context = [],
     ): array {
-        $hints = $this->aiHintService->hintsForText($document->user, $text);
-        $prompt = $this->aiPromptBuilder->buildMainExtractionPrompt($text, $customPrompt, $genericDocumentLanguage, $hints);
+        $prompt = $this->aiPromptBuilder->buildMainExtractionPrompt($text, $context);
         try {
             $data = $this->requestMainExtractionPayload($config, $document, $prompt);
             $data = $this->normalizeMainExtractionPayload($data);
@@ -551,8 +553,10 @@ class ProcessDocumentService
     /**
      * Match account name (and card ending) to user's accounts. A certain match is taken without asking the AI,
      * and is the only kind the auto-record gates accept: see AssetMatchingService::certainMatch().
+     *
+     * @param  array<string, mixed>  $context
      */
-    private function matchAccount(AiProviderConfig $config, AiDocument $document, User $user, string $accountName, ?string $cardDigits = null): ?int
+    private function matchAccount(AiProviderConfig $config, AiDocument $document, User $user, array $context, string $accountName, ?string $cardDigits = null): ?int
     {
         // Create service instance with user context
         $matchingService = new AssetMatchingService($user);
@@ -609,7 +613,7 @@ class ProcessDocumentService
             ->map(fn ($match) => "{$match['id']}: {$match['name']}")
             ->join("\n");
 
-        $prompt = $this->aiPromptBuilder->buildAccountMatchingPrompt($accountsList, $accountName);
+        $prompt = $this->aiPromptBuilder->buildAccountMatchingPrompt($accountsList, $accountName, $context);
 
         $response = $this->requestAccountMatchResult($config, $document, $prompt);
 
@@ -621,14 +625,16 @@ class ProcessDocumentService
             'result' => $result
         ]);
 
-        return $result !== 'N/A' && is_numeric($result) ? (int) $result : null;
+        return $this->listedId($result, $similarAccounts);
     }
 
     /**
      * Match payee name to user's payees. A certain match is taken without asking the AI, and is the only kind
      * the auto-record gates accept: see AssetMatchingService::certainMatch().
+     *
+     * @param  array<string, mixed>  $context
      */
-    private function matchPayee(AiProviderConfig $config, AiDocument $document, User $user, string $payeeName): ?int
+    private function matchPayee(AiProviderConfig $config, AiDocument $document, User $user, array $context, string $payeeName): ?int
     {
         // Create service instance with user context
         $matchingService = new AssetMatchingService($user);
@@ -680,7 +686,7 @@ class ProcessDocumentService
             ->map(fn ($match) => "{$match['id']}: {$match['name']}")
             ->join("\n");
 
-        $prompt = $this->aiPromptBuilder->buildPayeeMatchingPrompt($payeesList, $payeeName);
+        $prompt = $this->aiPromptBuilder->buildPayeeMatchingPrompt($payeesList, $payeeName, $context);
 
         $response = $this->requestPayeeMatchResult($config, $document, $prompt);
 
@@ -692,13 +698,15 @@ class ProcessDocumentService
             'result' => $result
         ]);
 
-        return $result !== 'N/A' && is_numeric($result) ? (int) $result : null;
+        return $this->listedId($result, $similarPayees);
     }
 
     /**
      * Match investment name to user's investments
+     *
+     * @param  array<string, mixed>  $context
      */
-    private function matchInvestment(AiProviderConfig $config, AiDocument $document, User $user, string $investmentName, float $autoAcceptThreshold): ?int
+    private function matchInvestment(AiProviderConfig $config, AiDocument $document, User $user, array $context, string $investmentName, float $autoAcceptThreshold): ?int
     {
         // Create service instance with user context
         $matchingService = new AssetMatchingService($user);
@@ -757,7 +765,7 @@ class ProcessDocumentService
             ->map(fn ($match) => "{$match['id']}: {$match['name']}")
             ->join("\n");
 
-        $prompt = $this->aiPromptBuilder->buildInvestmentMatchingPrompt($investmentsList, $investmentName);
+        $prompt = $this->aiPromptBuilder->buildInvestmentMatchingPrompt($investmentsList, $investmentName, $context);
 
         $response = $this->requestInvestmentMatchResult($config, $document, $prompt);
 
@@ -769,11 +777,33 @@ class ProcessDocumentService
             'result' => $result
         ]);
 
-        return $result !== 'N/A' && is_numeric($result) ? (int) $result : null;
+        return $this->listedId($result, $similarInvestments);
+    }
+
+    /**
+     * The ID answered by the AI, if it is one of the candidates it was given.
+     *
+     * @param  array<int, array{id: int, name: string, similarity: float}>  $candidates
+     */
+    private function listedId(string $result, array $candidates): ?int
+    {
+        if (! is_numeric($result)) {
+            return null;
+        }
+
+        if (! in_array((int) $result, array_column($candidates, 'id'), true)) {
+            Log::warning('AI returned an ID that is not in the list it was given', ['result' => $result]);
+
+            return null;
+        }
+
+        return (int) $result;
     }
 
     /**
      * Build final transaction data structure
+     *
+     * @param  array<string, mixed>  $context
      */
     private function buildTransactionData(
         array $rawData,
@@ -786,6 +816,7 @@ class ProcessDocumentService
         User $user,
         AiProviderConfig $config,
         AiDocument $document,
+        array $context,
     ): array {
         $isInvestment = in_array($transactionType, TransactionTypeEnum::investmentTypeValues());
 
@@ -833,7 +864,7 @@ class ProcessDocumentService
 
         // Build transaction_items array with category learning (batch AI matching)
         if (! $isInvestment && isset($rawData['transaction_items']) && is_array($rawData['transaction_items'])) {
-            $data['transaction_items'] = $this->matchCategoriesForItems($rawData['transaction_items'], $user, $config, $document);
+            $data['transaction_items'] = $this->matchCategoriesForItems($rawData['transaction_items'], $user, $config, $document, $context);
         }
 
         return $data;
@@ -950,9 +981,10 @@ class ProcessDocumentService
      * Match categories for multiple items (batch processing with AI)
      *
      * @param  array  $items  Raw items from AI extraction
+     * @param  array<string, mixed>  $context
      * @return array Enriched items with recommended_category_id, match_type, confidence_score
      */
-    protected function matchCategoriesForItems(array $items, User $user, AiProviderConfig $config, AiDocument $document): array
+    protected function matchCategoriesForItems(array $items, User $user, AiProviderConfig $config, AiDocument $document, array $context = []): array
     {
         $enrichedItems = [];
         $itemsNeedingAi = [];
@@ -1015,7 +1047,7 @@ class ProcessDocumentService
 
         // Second pass: AI matching for items without exact matches
         try {
-            $aiMatches = $this->matchCategoriesBatch($itemsNeedingAi, $user, $config, $document);
+            $aiMatches = $this->matchCategoriesBatch($itemsNeedingAi, $user, $config, $document, $context);
 
             // Merge AI results back into enriched items
             // All recommendations (exact or AI) populate recommended_category_id
@@ -1053,9 +1085,10 @@ class ProcessDocumentService
      * Match categories using AI for multiple items in a single batch call
      *
      * @param  array  $items  Items needing AI matching (indexed by original position)
+     * @param  array<string, mixed>  $context
      * @return array AI match results indexed by original position
      */
-    protected function matchCategoriesBatch(array $items, User $user, AiProviderConfig $config, AiDocument $document): array
+    protected function matchCategoriesBatch(array $items, User $user, AiProviderConfig $config, AiDocument $document, array $context): array
     {
         if (empty($items)) {
             return [];
@@ -1085,7 +1118,7 @@ class ProcessDocumentService
             $categoryPromptContext['categories_list'],
             $categoryPromptContext['applied_category_matching_mode'],
             $categoryPromptContext['categories'],
-            data_get($resolvedSettings, 'generic_document_language'),
+            $context,
         );
 
         $aiResults = $this->requestCategoryBatchMatches($config, $document, $prompt);
@@ -1137,7 +1170,7 @@ class ProcessDocumentService
 
     protected function requestMainExtractionPayload(AiProviderConfig $config, AiDocument $document, string $prompt): array
     {
-        return $this->aiStepGateway->extractMainData($config, $document, $prompt, $this->promptChatHistoryEnabled);
+        return $this->aiStepGateway->extractMainData($config, $document, $prompt);
     }
 
     /**
@@ -1145,22 +1178,22 @@ class ProcessDocumentService
      */
     protected function requestCategoryBatchMatches(AiProviderConfig $config, AiDocument $document, string $prompt): array
     {
-        return $this->aiStepGateway->matchCategoriesBatch($config, $document, $prompt, $this->promptChatHistoryEnabled);
+        return $this->aiStepGateway->matchCategoriesBatch($config, $document, $prompt);
     }
 
     protected function requestAccountMatchResult(AiProviderConfig $config, AiDocument $document, string $prompt): string
     {
-        return $this->aiStepGateway->matchAccountId($config, $document, $prompt, $this->promptChatHistoryEnabled);
+        return $this->aiStepGateway->matchAccountId($config, $document, $prompt);
     }
 
     protected function requestPayeeMatchResult(AiProviderConfig $config, AiDocument $document, string $prompt): string
     {
-        return $this->aiStepGateway->matchPayeeId($config, $document, $prompt, $this->promptChatHistoryEnabled);
+        return $this->aiStepGateway->matchPayeeId($config, $document, $prompt);
     }
 
     protected function requestInvestmentMatchResult(AiProviderConfig $config, AiDocument $document, string $prompt): string
     {
-        return $this->aiStepGateway->matchInvestmentId($config, $document, $prompt, $this->promptChatHistoryEnabled);
+        return $this->aiStepGateway->matchInvestmentId($config, $document, $prompt);
     }
 
     private function appendAiFallbackHistoryAfterFailure(AiDocument $document, string $step, string $prompt, Exception $exception): void
@@ -1183,7 +1216,6 @@ class ProcessDocumentService
         string $step,
         string $prompt,
         string $response,
-        bool $includeInPromptHistory = true,
         ?string $mode = null,
     ): void {
         $this->processingHistoryRecorder->appendProcessingHistory(
@@ -1191,7 +1223,6 @@ class ProcessDocumentService
             $step,
             $prompt,
             $response,
-            $includeInPromptHistory,
             $mode,
         );
     }

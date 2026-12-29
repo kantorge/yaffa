@@ -17,7 +17,6 @@ use Prism\Prism\Schema\StringSchema;
 class AiStepGateway
 {
     public function __construct(
-        private AiPromptBuilder $aiPromptBuilder,
         private ProcessingHistoryRecorder $processingHistoryRecorder,
     ) {
     }
@@ -29,16 +28,13 @@ class AiStepGateway
         AiProviderConfig $config,
         AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
     ): array {
         $step = 'main_extraction';
 
         try {
             $response = $this->executeStructuredRequest(
                 config: $config,
-                document: $document,
                 prompt: $prompt,
-                promptChatHistoryEnabled: $promptChatHistoryEnabled,
                 schema: $this->buildMainExtractionSchema(),
             );
 
@@ -73,16 +69,13 @@ class AiStepGateway
         AiProviderConfig $config,
         AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
     ): array {
         $step = 'category_batch_matching';
 
         try {
             $response = $this->executeStructuredRequest(
                 config: $config,
-                document: $document,
                 prompt: $prompt,
-                promptChatHistoryEnabled: $promptChatHistoryEnabled,
                 schema: $this->buildCategoryMatchingSchema(),
             );
 
@@ -119,34 +112,29 @@ class AiStepGateway
         AiProviderConfig $config,
         AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
     ): string {
-        return $this->requestTextStep('account_matching', $config, $document, $prompt, $promptChatHistoryEnabled);
+        return $this->requestTextStep('account_matching', $config, $document, $prompt);
     }
 
     public function matchPayeeId(
         AiProviderConfig $config,
         AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
     ): string {
-        return $this->requestTextStep('payee_matching', $config, $document, $prompt, $promptChatHistoryEnabled);
+        return $this->requestTextStep('payee_matching', $config, $document, $prompt);
     }
 
     public function matchInvestmentId(
         AiProviderConfig $config,
         AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
     ): string {
-        return $this->requestTextStep('investment_matching', $config, $document, $prompt, $promptChatHistoryEnabled);
+        return $this->requestTextStep('investment_matching', $config, $document, $prompt);
     }
 
     protected function executeStructuredRequest(
         AiProviderConfig $config,
-        AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
         ObjectSchema $schema,
     ): array {
         $pendingRequest = Prism::structured()
@@ -164,13 +152,7 @@ class AiStepGateway
             ]);
         }
 
-        $response = $promptChatHistoryEnabled
-            ? $pendingRequest
-                ->withMessages($this->aiPromptBuilder->buildPromptMessageChain($prompt, $document->ai_chat_history))
-                ->asStructured()
-            : $pendingRequest
-                ->withPrompt($prompt)
-                ->asStructured();
+        $response = $pendingRequest->withPrompt($prompt)->asStructured();
 
         AiProviderConfig::assertPrismResponseUsable($response->finishReason);
 
@@ -182,22 +164,14 @@ class AiStepGateway
 
     protected function executeTextRequest(
         AiProviderConfig $config,
-        AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
     ): string {
-        $pendingRequest = Prism::text()
+        $response = Prism::text()
             ->using($config->prismProvider(), $config->model)
             ->usingProviderConfig($config->prismConfig())
-            ->withClientOptions($config->prismClientOptions());
-
-        $response = $promptChatHistoryEnabled
-            ? $pendingRequest
-                ->withMessages($this->aiPromptBuilder->buildPromptMessageChain($prompt, $document->ai_chat_history))
-                ->asText()
-            : $pendingRequest
-                ->withPrompt($prompt)
-                ->asText();
+            ->withClientOptions($config->prismClientOptions())
+            ->withPrompt($prompt)
+            ->asText();
 
         AiProviderConfig::assertPrismResponseUsable($response->finishReason);
 
@@ -209,10 +183,9 @@ class AiStepGateway
         AiProviderConfig $config,
         AiDocument $document,
         string $prompt,
-        bool $promptChatHistoryEnabled,
     ): string {
         try {
-            $textResponse = $this->executeTextRequest($config, $document, $prompt, $promptChatHistoryEnabled);
+            $textResponse = $this->executeTextRequest($config, $prompt);
             $this->processingHistoryRecorder->appendProcessingHistory($document, $step, $prompt, $textResponse);
 
             return $textResponse;

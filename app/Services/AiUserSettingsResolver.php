@@ -12,8 +12,6 @@ class AiUserSettingsResolver
 
     private const bool DEFAULT_AI_ENABLED = false;
 
-    private const bool DEFAULT_PROMPT_CHAT_HISTORY_ENABLED = true;
-
     private const string DEFAULT_OCR_LANGUAGE = 'eng';
 
     private const int DEFAULT_IMAGE_QUALITY_VISION = 85;
@@ -120,10 +118,6 @@ class AiUserSettingsResolver
 
         return [
             'ai_enabled' => (bool) $this->resolveSettingValue($settings->ai_enabled, self::DEFAULT_AI_ENABLED),
-            'prompt_chat_history_enabled' => (bool) $this->resolveSettingValue(
-                $settings->prompt_chat_history_enabled,
-                self::DEFAULT_PROMPT_CHAT_HISTORY_ENABLED
-            ),
             'ocr_language' => (string) $this->resolveSettingValue($settings->ocr_language, self::DEFAULT_OCR_LANGUAGE),
             'generic_document_language' => $this->resolveSettingValue($settings->generic_document_language, null),
             'image_max_width_vision' => $this->resolveSettingValue($settings->image_max_width_vision, null),
@@ -209,7 +203,6 @@ class AiUserSettingsResolver
     {
         return [
             'ai_enabled' => (bool) $this->resolveSettingValue(null, self::DEFAULT_AI_ENABLED),
-            'prompt_chat_history_enabled' => (bool) $this->resolveSettingValue(null, self::DEFAULT_PROMPT_CHAT_HISTORY_ENABLED),
             'ocr_language' => (string) $this->resolveSettingValue(null, self::DEFAULT_OCR_LANGUAGE),
             'generic_document_language' => $this->resolveSettingValue(null, null),
             'image_max_width_vision' => $this->resolveSettingValue(null, null),
