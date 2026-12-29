@@ -117,7 +117,7 @@ class AiProviderConfigApiController extends Controller
         $attributes = Arr::only($validated, ['name', 'provider', 'model', 'vision_enabled']);
         $attributes['base_url'] = $validated['base_url'] ?? null;
 
-        if (! $request->usesStoredApiKey()) {
+        if (! $request->usesStoredApiKey() && ! $request->keepsStoredConnection()) {
             $attributes['api_key'] = $request->newApiKey();
 
             // Blank the known values, so that the dirty check never skips any of these columns: a key must

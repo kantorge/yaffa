@@ -120,10 +120,12 @@ it('never pairs a key with another URL when two updates overlap', function (arra
     $this->patchJson(route('api.v1.ai.providers.update', $config), $payload)->assertOk();
 
     expect($done)->toBeTrue()
-        ->and($config->fresh())->base_url->toBe($payload['base_url'])->api_key->toBe($expectedKey);
+        ->and($config->fresh())->base_url->toBe($payload['base_url'] ?? $overlapping['base_url'])->api_key->toBe($expectedKey);
 })->with([
     'key added for the old URL' => [['api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => STORED_KEY], ['base_url' => OTHER_URL], null],
     'URL changed under a new key' => [[], ['base_url' => OTHER_URL, 'api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => 'sk-new-1234567890'], 'sk-new-1234567890'],
+    'URL and key changed under a new name' => [['api_key' => null], ['base_url' => OTHER_URL, 'api_key' => STORED_KEY], ['name' => 'Renamed'], STORED_KEY],
+    'URL and key changed under a new model' => [['api_key' => null], ['base_url' => OTHER_URL, 'api_key' => STORED_KEY], ['model' => 'other-model'], STORED_KEY],
 ]);
 
 it('deletes the default provider only when it is the last one', function () {
