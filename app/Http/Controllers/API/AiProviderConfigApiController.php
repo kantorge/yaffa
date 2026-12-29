@@ -129,6 +129,8 @@ class AiProviderConfigApiController extends Controller
         }
 
         DB::transaction(function () use ($aiProviderConfig, $attributes, $validated): void {
+            // Before the update, in the same order as every other change, or two requests could deadlock
+            AiProviderConfig::lockForUser($aiProviderConfig->user_id);
             $aiProviderConfig->update($attributes);
 
             if (isset($validated['is_default'])) {

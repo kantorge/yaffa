@@ -60,12 +60,6 @@ TextExtractionService (Main Orchestrator)
 **File:** `app/Services/TextExtractionService.php`
 
 ```php
-extractFromDocument(AiDocument $document, ?AiProviderConfig $visionConfig): string
-```
-
-Extract text from stored document. Handles file path resolution and type detection.
-
-```php
 extractFromFile(string $filePath, string $fileType, ?AiProviderConfig $visionConfig): string
 ```
 

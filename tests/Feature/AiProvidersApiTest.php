@@ -90,6 +90,19 @@ it('moves the default with a partial update and refuses to unset it', function (
         ->and($foreign->fresh()->is_default)->toBeTrue();
 });
 
+it('locks the user before changing a provider, like every other change', function () {
+    ($this->makeProvider)();
+    $second = ($this->makeProvider)();
+    DB::enableQueryLog();
+
+    $this->patchJson(route('api.v1.ai.providers.update', $second), ['name' => 'Renamed', 'is_default' => true])->assertOk();
+
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    $lock = $queries->search(fn (string $query) => str_contains($query, '`users`') && str_ends_with($query, 'for update'));
+    $update = $queries->search(fn (string $query) => str_starts_with($query, 'update `ai_provider_configs`'));
+    expect($lock)->toBeInt()->and($update)->toBeInt()->toBeGreaterThan($lock);
+});
+
 it('deletes the default provider only when it is the last one', function () {
     $default = ($this->makeProvider)();
     $other = ($this->makeProvider)();

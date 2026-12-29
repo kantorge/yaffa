@@ -88,6 +88,7 @@ class AiPromptBuilder
     public function buildAccountMatchingPrompt(string $accountsList, string $accountName, array $context = []): string
     {
         $contextSection = $this->renderContext(AiTask::RecordMatching, $context);
+        $accountName = Str::squish($accountName); // on one line, see renderContext()
 
         return <<<EOF
 I will provide you a list of accounts and their IDs in the following format: "ID: Account name (optional aliases for this account)"
@@ -111,6 +112,7 @@ EOF;
     public function buildPayeeMatchingPrompt(string $payeesList, string $payeeName, array $context = []): string
     {
         $contextSection = $this->renderContext(AiTask::RecordMatching, $context);
+        $payeeName = Str::squish($payeeName); // on one line, see renderContext()
 
         return <<<EOF
 I will provide you a list of payees and their IDs in the following format: "ID: Payee name (optional aliases for this payee)"
@@ -136,6 +138,7 @@ EOF;
     public function buildInvestmentMatchingPrompt(string $investmentsList, string $investmentName, array $context = []): string
     {
         $contextSection = $this->renderContext(AiTask::RecordMatching, $context);
+        $investmentName = Str::squish($investmentName); // on one line, see renderContext()
 
         return <<<EOF
 I will provide you a list of investments and their IDs in the following format: "ID: Investment name (optional symbol and ISIN for this investment)"
