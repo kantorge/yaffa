@@ -48,6 +48,12 @@ If Telescope's client request watcher was on, Telescope could store users' Gemin
 
 New entries mask these keys, but existing ones don't change. If you used this watcher, delete the old entries with `php artisan telescope:clear` (this deletes all Telescope entries), and consider replacing the affected Gemini and Anthropic keys.
 
+### Investment price providers: API keys no longer appear in error messages
+
+When a price request to Alpha Vantage failed, the error message contained the full URL, including the user's API key. The same applied to the Custom API provider if a key was part of its endpoint URL or query. These messages were written to the application log and to Telescope, and stored with the investment or the provider settings. New messages contain only the HTTP status or the connection error.
+
+Existing messages are not changed. If such requests failed in the past, consider deleting old files in `storage/logs`, running `php artisan telescope:clear` and `php artisan queue:flush` (this deletes all failed jobs), and replacing the affected keys. The message stored with an investment is removed by its next successful price update.
+
 ### Transaction items can't exceed the transaction amount
 
 Saving a withdrawal or deposit is now refused if its items add up to more than its amount, both on the form and through the API (`422`, error key `items`). No migration or action is needed, and existing data is not changed, but such a transaction must be corrected the next time it is edited. To find them, run this query:
