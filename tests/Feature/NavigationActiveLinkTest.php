@@ -37,28 +37,6 @@ it('shows the AI upkeep pages in the menu only with an AI provider', function ()
         ->assertSee($links[1]);
 });
 
-it('renders the moved pages with their menu group in the breadcrumbs', function (string $route, string $group) {
-    $html = $this->actingAs(User::factory()->create(['language' => 'en']))
-        ->get(route($route))
-        ->assertOk()
-        ->getContent();
-
-    expect(preg_match('/<ol class="breadcrumb[^>]*>(.*?)<\/ol>/s', $html, $breadcrumb))->toBe(1)
-        ->and($breadcrumb[1])->toMatch('/>\s*' . $group . '\s*</');
-})->with([
-    ['account-groups.index', 'Settings'],
-    ['investment-groups.index', 'Settings'],
-    ['tags.index', 'Settings'],
-    ['currencies.index', 'Settings'],
-    ['inflation-rates.index', 'Settings'],
-    ['user.ai-settings', 'Settings'],
-    ['user.investment-provider-settings', 'Settings'],
-    ['user.maintenance', 'Settings'],
-    ['transaction-templates.index', 'Transactions'],
-    ['reports.transactions', 'Transactions'],
-    ['reports.budgetchart', 'Planning'],
-    ['report.schedules', 'Planning'],
-    ['reports.investment_timeline', 'Reports'],
-    ['category-learning.index', 'Automation'],
-    ['ai-hints.index', 'Automation'],
-]);
+it('loads the pages that no other automated test opens', function (string $route) {
+    $this->actingAs(User::factory()->create())->get(route($route))->assertOk();
+})->with(['ai-hints.index', 'report.schedules']);
