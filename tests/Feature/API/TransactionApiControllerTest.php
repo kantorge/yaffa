@@ -687,7 +687,7 @@ class TransactionApiControllerTest extends TestCase
     }
 
     /**
-     * Closes the TODO: an investment transaction's account and investment must share a
+     * An investment transaction's account and investment must share a
      * currency, since commission/tax/dividend are cast to the account's currency (MoneyCast)
      * while price is cast to the investment's - a mismatch would otherwise only surface as an
      * uncaught MoneyMismatchException from the post-commit TransactionCreated listener.

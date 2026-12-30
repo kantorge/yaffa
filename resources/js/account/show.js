@@ -791,7 +791,6 @@ dateRangeApp.mount('#account-date-range-filter');
 
 // Set up event listener for new standard transaction button
 $('#create-standard-transaction-button').on('click', function () {
-  // TODO: should this data passed back and forth instead of storing it?
   recentTransactionDraftId = undefined;
 
   // Create transaction daft
@@ -820,7 +819,6 @@ let recentTransactionDraftId;
 
 // Set up event listener for new investment transaction button
 $('#create-investment-transaction-button').on('click', function () {
-  // TODO: should this data passed back and forth instead of storing it?
   recentTransactionDraftId = undefined;
 
   // Create transaction daft

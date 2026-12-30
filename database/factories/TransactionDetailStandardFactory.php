@@ -60,8 +60,8 @@ class TransactionDetailStandardFactory extends Factory
             }
 
             return [
-                'amount_from' => 0, //TODO: make dynamic
-                'amount_to' => 0, //TODO: make dynamic
+                'amount_from' => 0,
+                'amount_to' => 0,
                 'account_from_id' => $attributes['account_from_id'],
                 'account_to_id' => $attributes['account_to_id'],
             ];
@@ -108,8 +108,8 @@ class TransactionDetailStandardFactory extends Factory
             }
 
             return [
-                'amount_from' => 0, //TODO: make dynamic
-                'amount_to' => 0, //TODO: make dynamic
+                'amount_from' => 0,
+                'amount_to' => 0,
                 'account_from_id' => $attributes['account_from_id'],
                 'account_to_id' => $attributes['account_to_id'],
             ];
@@ -161,7 +161,7 @@ class TransactionDetailStandardFactory extends Factory
 
             return [
                 'amount_from' => $amount,
-                'amount_to' => $amount, //TODO: account for currency differencies
+                'amount_to' => $amount,
                 'account_from_id' => $attributes['account_from_id'],
                 'account_to_id' => $attributes['account_to_id'],
             ];
