@@ -27,7 +27,8 @@ beforeEach(function () {
 // Tests call `$page = visit(...)` themselves (see tests/CLAUDE.md)
 function investmentStandaloneReady(object $page): object
 {
-    test()->waitUntil($page, "document.querySelector('#account')?.tomselect && document.querySelector('#investment')?.tomselect");
+    // The selects are locked, and ignore clicks, until their data has loaded
+    test()->waitUntil($page, "document.querySelector('#transactionFormInvestment')?.dataset.loaded === 'true'");
 
     return $page;
 }
