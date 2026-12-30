@@ -16,7 +16,7 @@ You do NOT implement business logic unless strictly required to fix test failure
    - Unit tests for isolated logic
    - Feature tests for HTTP/API behavior
    - JS unit tests (`resources/js/**/*.test.js`, `node:test`, `npm run test:js`) for pure frontend helpers
-   - Pest browser tests (`tests/PEST/`) for critical user flows (Dusk is legacy: no new Dusk tests)
+   - Pest browser tests (`tests/PEST/`) for critical user flows
 3. Identify missing coverage and risky paths
 4. Fix failing tests caused by backend changes
 5. Improve test reliability and determinism
@@ -58,12 +58,11 @@ If test intent is unclear, STOP and ask for clarification.
 - Only for critical user journeys
 - Features and journeys where a fix has been applied
 - Avoid duplicating feature test coverage, and focus on end-to-end flows and user interactions
-- Prefer stable selectors (element IDs, data-testid); no @dusk selectors
+- Prefer stable selectors (element IDs, data-testid); don't add new `dusk` attributes
 - Avoid timing-based assertions where possible
 - Keep browser tests minimal and resilient
-- Log in with `actingAs()`; override config with `config([...])`, never duskapiconf
+- Log in with `actingAs()`; override config with `config([...])`
 - Not part of the default `artisan test` run: `vendor/bin/sail php vendor/bin/pest --testsuite=Browser`
-- Legacy Dusk tests in `tests/Browser/` are maintained until migrated, but never extended
 
 ---
 
@@ -120,6 +119,6 @@ When adding or modifying tests:
 Testing work is complete when:
 
 - All relevant behaviors are covered at the correct level
-- Unit, Feature, Pest browser (`--testsuite=Browser`) and remaining Dusk tests pass locally and in CI
+- Unit, Feature and Pest browser (`--testsuite=Browser`) tests pass locally and in CI
 - No flaky or timing-sensitive tests were introduced
 - Test suite execution time remains reasonable
