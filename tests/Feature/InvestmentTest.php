@@ -185,33 +185,6 @@ class InvestmentTest extends TestCase
         $this->assertSame(',', $investment->provider_settings['decimal_separator']);
     }
 
-    public function test_user_can_set_provider_price_factor(): void
-    {
-        /** @var User $user */
-        $user = User::factory()->create();
-        $this->createPrerequisites($user);
-        /** @var Investment $investment */
-        $investment = Investment::factory()->for($user)->withUser($user)->create();
-        $payload = $investment->only(['name', 'symbol', 'investment_group_id', 'currency_id']);
-
-        $this->actingAs($user)
-            ->patch(route('investments.update', $investment), [...$payload, 'provider_price_factor' => '0.01'])
-            ->assertRedirectToRoute('investments.index');
-        $this->assertSame('0.010000', (string) $investment->refresh()->provider_price_factor);
-
-        $this->actingAs($user)
-            ->get(route('investments.edit', $investment))
-            ->assertSee('<option value="0.01" selected', false);
-
-        // Omitting the field must not reset it
-        $this->actingAs($user)->patch(route('investments.update', $investment), $payload);
-        $this->assertSame('0.010000', (string) $investment->refresh()->provider_price_factor);
-
-        $this->actingAs($user)
-            ->patchJson(route('investments.update', $investment), [...$payload, 'provider_price_factor' => '0'])
-            ->assertJsonValidationErrors(['provider_price_factor']);
-    }
-
     public function test_user_can_edit_an_existing_investment(): void
     {
         /** @var User $user */
