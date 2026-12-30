@@ -64,6 +64,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * @property-read \Illuminate\Database\Eloquent\Relations\Pivot|null $pivot
  * @method static Builder<static>|Category childCategory()
  * @method static Builder<static>|Category parentCategory()
+ * @method static Builder<static>|Category requiringTag()
  * @method static Builder<static>|Category whereDefaultAggregation($value)
  * @mixin \Eloquent
  */
@@ -132,6 +133,15 @@ class Category extends Model
     protected function childCategory(Builder $query): Builder
     {
         return $query->whereNotNull('parent_id');
+    }
+
+    /**
+     * Scope a query to only include categories whose items need a tag.
+     */
+    #[Scope]
+    protected function requiringTag(Builder $query): Builder
+    {
+        return $query->where('tag_requirement', '!=', CategoryTagRequirement::NONE->value);
     }
 
     public function user(): BelongsTo

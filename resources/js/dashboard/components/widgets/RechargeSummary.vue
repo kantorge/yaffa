@@ -1,26 +1,20 @@
 <template>
-  <div v-if="state !== 'hidden'" id="widgetRechargeSummary" class="card mb-4">
-    <div class="card-header">
-      <div class="card-title">
-        {{ __('Recharges') }}
-      </div>
-    </div>
-    <ul v-if="state === 'loading'" class="list-group list-group-flush">
-      <li
-        v-for="i in 2"
-        :key="i"
-        aria-hidden="true"
-        class="list-group-item placeholder-glow"
+  <widget-card
+    id="widgetRechargeSummary"
+    :title="__('Recharges')"
+    :state="state"
+    :message="state === 'empty' ? __('widget.rechargeSummary.empty') : null"
+  >
+    <template #empty-action>
+      <a
+        :href="route('categories.index')"
+        class="btn btn-sm btn-outline-primary"
       >
-        <span class="placeholder col-12"></span>
-      </li>
-    </ul>
-    <ul v-if="state === 'error'" class="list-group list-group-flush">
-      <li class="list-group-item list-group-item-danger">
-        {{ __('Error while loading recharge data') }}
-      </li>
-    </ul>
-    <ul v-if="state === 'data-available'" class="list-group list-group-flush">
+        {{ __('Categories') }}
+      </a>
+    </template>
+
+    <ul class="list-group list-group-flush">
       <li
         class="list-group-item d-flex justify-content-between align-items-center"
       >
@@ -65,23 +59,31 @@
         >
           {{ __('Settled tags to deactivate') }}
         </a>
-        <span class="badge rounded-pill bg-success">
+        <span
+          class="badge rounded-pill bg-success"
+          data-testid="recharge-settled-count"
+        >
           {{ summary.settled_active_tags }}
         </span>
       </li>
     </ul>
-  </div>
+  </widget-card>
 </template>
 
 <script>
   import { __ } from '@/shared/lib/i18n';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
 
   export default {
     name: 'RechargeSummary',
 
+    components: {
+      WidgetCard,
+    },
+
     data() {
       return {
-        // Expected values: loading, data-available, error, hidden
+        // State of WidgetCard
         state: 'loading',
         summary: {
           untagged_items: 0,
@@ -95,14 +97,14 @@
       axios
         .get(window.route('api.v1.reports.recharges.summary'))
         .then((response) => {
-          // Hidden until a category requires a tag
+          // No category requires a tag (any more)
           if (!response.data.enabled) {
-            this.state = 'hidden';
+            this.state = 'empty';
             return;
           }
 
           this.summary = response.data;
-          this.state = 'data-available';
+          this.state = 'ready';
         })
         .catch(() => {
           this.state = 'error';

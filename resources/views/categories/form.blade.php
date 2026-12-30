@@ -206,11 +206,21 @@
                     @php
                         $currentTagRequirement = old('tag_requirement', isset($category) ? $category->tag_requirement->value : 'none');
                     @endphp
-                    <select class="form-control" id="tag_requirement" name="tag_requirement">
+                    <select class="form-select" id="tag_requirement" name="tag_requirement" aria-describedby="tag_requirement_help">
                         <option value="none" @selected($currentTagRequirement === 'none')>{{ __('No tag required') }}</option>
-                        <option value="required" @selected($currentTagRequirement === 'required')>{{ __('Requires a tag') }}</option>
-                        <option value="required_nil" @selected($currentTagRequirement === 'required_nil')>{{ __('Requires a tag - expect nil') }}</option>
+                        <option value="required" @selected($currentTagRequirement === 'required')>{{ __('Remind me to tag') }}</option>
+                        <option value="required_nil" @selected($currentTagRequirement === 'required_nil')>{{ __('Tag as a claim (should balance to zero)') }}</option>
                     </select>
+                    <div class="form-text" id="tag_requirement_help">
+                        <div>
+                            <strong>{{ __('Remind me to tag') }}:</strong>
+                            {{ __('For extra context, such as the name of a trip. The tag does not have to balance to zero.') }}
+                        </div>
+                        <div>
+                            <strong>{{ __('Tag as a claim (should balance to zero)') }}:</strong>
+                            {{ __('For spending you expect to get back, such as a work expense or a family loan. Only these tags are listed on the "Open recharge tags" report.') }}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

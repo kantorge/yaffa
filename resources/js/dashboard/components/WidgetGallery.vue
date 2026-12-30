@@ -23,7 +23,7 @@
         <div class="modal-body p-0">
           <ul class="list-group list-group-flush">
             <li
-              v-for="(widget, type) in WIDGETS"
+              v-for="(widget, type) in offeredWidgets"
               :key="type"
               class="list-group-item d-flex align-items-center"
               :data-gallery-widget="type"
@@ -68,6 +68,7 @@
 
 <script>
   import { __ } from '@/shared/lib/i18n';
+  import { isAvailable } from '../layout';
   import { heightLabel, WIDGETS } from '../widgets';
 
   export default {
@@ -92,8 +93,15 @@
       };
     },
 
-    created() {
-      this.WIDGETS = WIDGETS;
+    computed: {
+      offeredWidgets() {
+        return Object.fromEntries(
+          Object.entries(WIDGETS).filter(
+            ([type, widget]) =>
+              isAvailable(widget) || this.addedTypes.includes(type),
+          ),
+        );
+      },
     },
 
     mounted() {

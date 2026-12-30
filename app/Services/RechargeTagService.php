@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Recharges: purchases made on behalf of someone else, booked to a category that expects a tag
- * (e.g. a claim number). Lists items that miss their tag, and the balance of each tag used in an
- * "expect nil" category, so open claims can be followed up and settled ones deactivated.
+ * (e.g. a claim number). Lists items that miss their tag, and the balance of each tag used in a
+ * "Tag as a claim" category (`required_nil`), so open claims can be followed up and settled ones deactivated.
  *
  * The user's recharge tracking start date (`users.recharge_start_date`) hides older activity:
  * untagged items dated before it, and tags whose latest item is before it. A tag still active
@@ -32,16 +32,19 @@ class RechargeTagService
 {
     use CurrencyTrait;
 
-    /** A tag whose balance is within this amount (base currency) of zero is settled. */
-    public const string SETTLED_TOLERANCE = '0.01';
-
     private const int SCALE = 4;
+
+    /**
+     * A tag whose balance is within this amount (base currency) of zero is settled.
+     */
+    public function tolerance(User $user): BigDecimal
+    {
+        return $this->getBaseCurrency($user->id)?->rechargeTolerance() ?? BigDecimal::of('0.01');
+    }
 
     public function hasTagRequiredCategories(User $user): bool
     {
-        return $user->categories()
-            ->where('tag_requirement', '!=', CategoryTagRequirement::NONE->value)
-            ->exists();
+        return $user->categories()->requiringTag()->exists();
     }
 
     /**
@@ -69,7 +72,7 @@ class RechargeTagService
     }
 
     /**
-     * Every tag used on at least one item in an "expect nil" category, with its balance in the base
+     * Every tag used on at least one item in a "Tag as a claim" category, with its balance in the base
      * currency: the sum of all standard items carrying the tag (in any category), deposits counted
      * positive and withdrawals negative.
      *
@@ -132,7 +135,7 @@ class RechargeTagService
         $baseCurrency = $this->getBaseCurrency($user->id);
         // CurrencyTrait resolves the user through auth(); the pages are only reachable by the owner.
         $ratesMap = $baseCurrency && auth()->id() === $user->id ? $this->allCurrencyRatesByMonth() : [];
-        $tolerance = BigDecimal::of(self::SETTLED_TOLERANCE);
+        $tolerance = $this->tolerance($user);
         $startDate = $user->recharge_start_date?->format('Y-m-d');
 
         return Tag::query()
@@ -243,9 +246,7 @@ class RechargeTagService
                 ->where('user_id', $user->id)
                 ->where('schedule', false)
                 ->when($startDate !== null, fn (Builder $query) => $query->whereDate('date', '>=', $startDate)))
-            ->whereHas('category', fn (Builder $query) => $query
-                ->where('user_id', $user->id)
-                ->where('tag_requirement', '!=', CategoryTagRequirement::NONE->value))
+            ->whereIn('category_id', $user->categories()->requiringTag()->select('id'))
             ->whereDoesntHave('tags');
     }
 }

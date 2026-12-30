@@ -118,6 +118,30 @@
                     >
                 </div>
             </div>
+
+            <div class="row mb-3">
+                <label for="recharge_tolerance" class="col-form-label col-sm-3">
+                    {{ __('Recharge tolerance') }}
+                </label>
+                <div class="col-sm-9">
+                    <input
+                        class="form-control"
+                        id="recharge_tolerance"
+                        name="recharge_tolerance"
+                        type="number"
+                        min="0"
+                        max="99999999.9999"
+                        step="0.0001"
+                        aria-describedby="recharge_tolerance_help"
+                        @isset($currency) placeholder="{{ $currency->defaultRechargeTolerance() }}" @endisset
+                        value="{{ old('recharge_tolerance', isset($currency->recharge_tolerance) ? $currency->rechargeTolerance() : '') }}"
+                    >
+                    <div class="form-text" id="recharge_tolerance_help">
+                        {{ __('A claim is settled when the balance of its tag is within this amount of zero. Only the value of the base currency is used. Leave empty to derive it from the decimal precision, e.g. 0.01 with two decimals.') }}
+                        {{ __('Set it higher if you have claims in foreign currencies, as exchange rates can change between spending and reimbursement.') }}
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="card-footer text-end">
             @csrf

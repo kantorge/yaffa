@@ -161,10 +161,10 @@ window.table = $(dataTableSelector).DataTable({
           return data;
         }
         if (data === 'required') {
-          return `<span class="badge bg-info">${__('Requires a tag')}</span>`;
+          return `<span class="badge bg-info">${__('Remind me to tag')}</span>`;
         }
         if (data === 'required_nil') {
-          return `<span class="badge bg-info">${__('Requires a tag - expect nil')}</span>`;
+          return `<span class="badge bg-info">${__('Tag as a claim (should balance to zero)')}</span>`;
         }
         return '';
       },

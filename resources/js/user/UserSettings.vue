@@ -176,32 +176,27 @@
           </div>
         </div>
         <div class="row">
-          <label for="recharge_start_date" class="col-form-label col-sm-3">
-            {{ __('Recharge tracking start date') }}
-          </label>
-          <div class="col-sm-9">
-            <div class="input-group">
-              <input
-                id="recharge_start_date"
-                v-model="rechargeStartDateInput"
-                class="form-control"
-                type="date"
-                name="recharge_start_date"
-                data-testid="user-settings-recharge-start-date"
-              />
-              <span
-                class="input-group-text btn btn-outline-input-info"
-                data-coreui-toggle="tooltip"
-                data-coreui-placement="top"
-                :title="
-                  __(
-                    'Recharge activity before this date is hidden from the recharge reports. Leave empty to show everything.',
-                  )
-                "
-              >
-                <i class="fa fa-info-circle"></i>
-              </span>
-            </div>
+          <field-label
+            for="recharge_start_date"
+            class="col-form-label col-sm-6"
+            :text="__('Recharge tracking start date')"
+            :help="
+              __(
+                'Hides older untagged items, and claims with no activity since this date, from the recharge reports. A tag with activity on or after this date still counts its full balance, including older items. Leave empty to show everything.',
+              )
+            "
+          ></field-label>
+          <div class="col-sm-6">
+            <input
+              id="recharge_start_date"
+              v-model="rechargeStartDateInput"
+              aria-describedby="recharge_start_date-help"
+              class="form-control"
+              type="date"
+              max="9999-12-31"
+              name="recharge_start_date"
+              data-testid="user-settings-recharge-start-date"
+            />
             <HasError field="recharge_start_date" :form="form" />
           </div>
         </div>

@@ -100,6 +100,7 @@ it('passes the dashboard settings to the page', function () {
         'layout' => $layout,
         'onboardingDismissed' => true,
         'hasAiProvider' => false,
+        'hasTagRequiredCategories' => false,
         'seenWidgets' => ['thisMonth'],
     ]);
 });

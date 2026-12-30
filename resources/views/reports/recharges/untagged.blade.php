@@ -10,7 +10,7 @@
     @if ($startDate)
         <div class="alert alert-info py-2" dusk="recharges-start-date-note">
             <i class="fa fa-filter"></i>
-            {{ __('Activity before the recharge tracking start date (:date) is hidden.', ['date' => $startDate->format('Y-m-d')]) }}
+            {{ __('Untagged items before the recharge tracking start date (:date) are hidden.', ['date' => $startDate->format('Y-m-d')]) }}
             <a href="{{ route('user.settings') }}">{{ __('Change') }}</a>
         </div>
     @endif

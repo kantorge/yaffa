@@ -65,6 +65,7 @@ The currency index page is not just a static settings list: it also surfaces the
 
 - **Name**: required; unique per user
 - **ISO code**: required, exactly 3 letters (A–Z); normalized to uppercase; unique per user. Letters only, because amounts are formatted with `Intl.NumberFormat`, which rejects other codes. Amounts of a code saved before this rule are shown as a number followed by the code
+- **Recharge tolerance**: optional amount, up to 4 decimals. How far from zero the balance of a settled claim may be. Only the base currency's value is used; if empty, it is derived from the decimal precision. See [`features/recharge-categories/`](../../features/recharge-categories/architecture.md)
 - **Automatic update**: boolean flag controlling whether related exchange rates should be refreshed automatically
 
 ### System-provided

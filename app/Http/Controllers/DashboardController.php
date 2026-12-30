@@ -29,6 +29,7 @@ class DashboardController extends Controller
                 'layout' => $user->dashboard_layout,
                 'onboardingDismissed' => $user->hasFlag('dismissOnboardingWidgetDashboard'),
                 'hasAiProvider' => $user->aiProviderConfigs()->exists(),
+                'hasTagRequiredCategories' => $user->categories()->requiringTag()->exists(),
                 'seenWidgets' => $user->flags()
                     ->where('name', 'like', self::SEEN_WIDGET_FLAG_PREFIX . '%')
                     ->pluck('name')

@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 /**
  * Follow-up pages for recharges: items in a tag-requiring category without a tag, and the
- * balance of every tag used in an "expect nil" category.
+ * balance of every tag used in a "Tag as a claim" category.
  */
 class RechargeController extends Controller implements HasMiddleware
 {
@@ -58,7 +58,7 @@ class RechargeController extends Controller implements HasMiddleware
             'openTags' => $balances->where('settled', false)->values(),
             'settledTags' => $balances->filter(fn (array $row) => $row['settled'] && $row['active'])->values(),
             'baseCurrency' => $request->user()->baseCurrency(),
-            'tolerance' => RechargeTagService::SETTLED_TOLERANCE,
+            'tolerance' => $this->rechargeTagService->tolerance($request->user()),
             'startDate' => $request->user()->recharge_start_date,
         ]);
     }

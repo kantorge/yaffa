@@ -126,3 +126,12 @@ test('newWidgetTypes lists announced widgets that were not seen', () => {
   assert.deepEqual(newWidgetTypes(widgets, []), ['calendar']);
   assert.deepEqual(newWidgetTypes(widgets, ['calendar']), []);
 });
+
+test('newWidgetTypes leaves out widgets that are not available to the user', () => {
+  const registry = (available) => ({
+    recharges: { minW: 3, announce: true, available: () => available },
+  });
+
+  assert.deepEqual(newWidgetTypes(registry(false), []), []);
+  assert.deepEqual(newWidgetTypes(registry(true), []), ['recharges']);
+});

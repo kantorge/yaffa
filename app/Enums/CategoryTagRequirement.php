@@ -9,7 +9,11 @@ namespace App\Enums;
 enum CategoryTagRequirement: string
 {
     case NONE = 'none';
+
+    /** "Remind me to tag": the tag only adds context, so its balance does not matter. */
     case REQUIRED = 'required';
+
+    /** "Tag as a claim": the tag links spending to its reimbursement, so it should balance to zero. */
     case REQUIRED_NIL = 'required_nil';
 
     public function requiresTag(): bool

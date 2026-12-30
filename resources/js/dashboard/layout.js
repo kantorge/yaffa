@@ -166,10 +166,21 @@ export function applyKey(layout, type, { key, shiftKey }, minW) {
 }
 
 /**
- * Types of the widgets to mark as new: announced ones that the user has not seen in the gallery yet.
+ * Whether the gallery offers a widget to this user.
+ */
+export function isAvailable(widget) {
+  return widget.available?.() ?? true;
+}
+
+/**
+ * Types of the widgets to mark as new: announced and available ones that the user has not seen in
+ * the gallery yet.
  */
 export function newWidgetTypes(widgets, seen) {
   return Object.keys(widgets).filter(
-    (type) => widgets[type].announce && !seen.includes(type),
+    (type) =>
+      widgets[type].announce &&
+      isAvailable(widgets[type]) &&
+      !seen.includes(type),
   );
 }

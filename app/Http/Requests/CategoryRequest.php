@@ -45,7 +45,7 @@ class CategoryRequest extends FormRequest
                 'required',
                 Rule::in(['month', 'quarter', 'year']),
             ],
-            // Absent while recharge tags are disabled for the user: the stored value is kept
+            // Absent if the client does not know the field: the stored value is kept
             'tag_requirement' => [
                 'sometimes',
                 'required',

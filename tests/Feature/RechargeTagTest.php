@@ -150,8 +150,9 @@ it('accepts a transaction with an untagged item in a tag-requiring category thro
     expect(app(RechargeTagService::class)->untaggedItems($user)->pluck('id')->all())->toBe([$item->id]);
 });
 
-it('balances a tag across all standard items, settling within 0.01', function () {
+it('balances a tag across all standard items, settling within the tolerance', function () {
     $user = rechargeUser();
+    $user->currencies()->sole()->update(['generic_decimal_precision' => 2]);
     $recharge = Category::factory()->for($user)->create(['tag_requirement' => 'required_nil']);
     $income = Category::factory()->for($user)->create(['tag_requirement' => 'none']);
     $settled = Tag::factory()->for($user)->create(['name' => 'Claim 1']);
@@ -164,7 +165,7 @@ it('balances a tag across all standard items, settling within 0.01', function ()
     // Claim 2: paid 40, reimbursed 25
     rechargeItem($user, 'withdrawal', $recharge, '40', [$open->id]);
     rechargeItem($user, 'deposit', $recharge, '25', [$open->id]);
-    // A tag never used in an "expect nil" category is not a recharge tag
+    // A tag never used in a claim category is not a recharge tag
     rechargeItem($user, 'withdrawal', $income, '30', [$unrelated->id]);
 
     $this->actingAs($user);
@@ -261,15 +262,124 @@ it('exposes the tag requirement in reference data for the transaction form', fun
         ->assertJsonFragment(['id' => $recharge->id, 'tag_requirement' => 'required']);
 });
 
-it('opens the recharge reports and menu links for every user, with nothing to switch on', function () {
+it('shows the recharge report menu links only once a category requires a tag', function (string $requirement, bool $visible) {
+    $user = rechargeUser();
+    Category::factory()->for($user)->create(['tag_requirement' => $requirement]);
+    // Another user's category makes no difference
+    Category::factory()->for(rechargeUser())->create(['tag_requirement' => 'required']);
+
+    $response = $this->actingAs($user)->get(route('categories.create'))->assertOk();
+
+    foreach (['reports.recharges.untagged', 'reports.recharges.open'] as $route) {
+        $visible
+            ? $response->assertSee('href="' . route($route) . '"', false)
+            : $response->assertDontSee('href="' . route($route) . '"', false);
+    }
+})->with([
+    'no requirement' => ['none', false],
+    'reminder' => ['required', true],
+    'claim' => ['required_nil', true],
+]);
+
+it('keeps the recharge reports reachable by URL when no category requires a tag', function () {
     $user = rechargeUser();
 
     $this->actingAs($user)->get(route('reports.recharges.untagged'))->assertOk();
-    $this->actingAs($user)->get(route('reports.recharges.open'))
-        ->assertOk()
-        ->assertSee('href="' . route('reports.recharges.untagged') . '"', false)
-        ->assertSee('href="' . route('reports.recharges.open') . '"', false);
+    $this->actingAs($user)->get(route('reports.recharges.open'))->assertOk();
 });
+
+it('tells the dashboard whether the recharge widget is available', function () {
+    $user = rechargeUser();
+
+    $this->actingAs($user)->get(route('home'))->assertOk()->assertSee('"hasTagRequiredCategories":false', false);
+
+    Category::factory()->for($user)->create(['tag_requirement' => 'required']);
+
+    $this->actingAs($user)->get(route('home'))->assertOk()->assertSee('"hasTagRequiredCategories":true', false);
+});
+
+it('leaves the tags of reminder categories out of the open tags', function () {
+    $user = rechargeUser();
+    $reminder = Category::factory()->for($user)->create(['tag_requirement' => 'required']);
+    rechargeItem($user, 'withdrawal', $reminder, '20', [Tag::factory()->for($user)->create()->id]);
+
+    $this->actingAs($user);
+    expect(app(RechargeTagService::class)->tagBalances($user))->toBeEmpty();
+});
+
+it('derives the recharge tolerance from the decimal precision of the currency', function (string $isoCode, ?int $precision, string $expected) {
+    $currency = Currency::factory()->for(User::factory()->create())->create([
+        'iso_code' => $isoCode,
+        'generic_decimal_precision' => $precision,
+    ]);
+
+    expect((string) $currency->rechargeTolerance())->toBe($expected);
+})->with([
+    'two decimals' => ['EUR', 2, '0.01'],
+    'no decimals' => ['EUR', 0, '1'],
+    'as precise as stored amounts' => ['EUR', 4, '0.0001'],
+    'not set, two decimals are usual' => ['EUR', null, '0.01'],
+    'not set, no decimals are usual' => ['JPY', null, '1'],
+    'not set, unknown currency' => ['QQQ', null, '0.01'],
+]);
+
+it('settles claims within the recharge tolerance of the base currency', function (?string $tolerance, bool $settled) {
+    $user = rechargeUser();
+    $user->currencies()->sole()->update(['generic_decimal_precision' => 2, 'recharge_tolerance' => $tolerance]);
+    // The value of any other currency is not used
+    Currency::factory()->for($user)->create(['recharge_tolerance' => '1000']);
+    $recharge = Category::factory()->for($user)->create(['tag_requirement' => 'required_nil']);
+    $tag = Tag::factory()->for($user)->create();
+    rechargeItem($user, 'withdrawal', $recharge, '100', [$tag->id]);
+    rechargeItem($user, 'deposit', $recharge, '97.5', [$tag->id]);
+
+    $this->actingAs($user);
+    expect(app(RechargeTagService::class)->tagBalances($user)->sole()['settled'])->toBe($settled);
+
+    $this->get(route('reports.recharges.open'))
+        ->assertOk()
+        ->assertSee('data-decimal="' . ($tolerance ?? '0.01') . '"', false);
+})->with([
+    'empty' => [null, false],
+    'below the difference' => ['2.49', false],
+    'equal to the difference' => ['2.5', true],
+    'zero, i.e. exact' => ['0', false],
+]);
+
+it('saves the recharge tolerance from the currency form', function (string $input, ?string $stored) {
+    $user = rechargeUser();
+    $currency = $user->currencies()->sole();
+    $currency->update(['recharge_tolerance' => '3']);
+
+    $this->actingAs($user)
+        ->patch(route('currencies.update', $currency), [
+            'name' => $currency->name,
+            'iso_code' => $currency->iso_code,
+            'recharge_tolerance' => $input,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('currencies.index'));
+
+    expect($currency->fresh()->getRawOriginal('recharge_tolerance'))->toBe($stored);
+
+    $this->get(route('currencies.edit', $currency))->assertOk();
+})->with([
+    'a value' => ['7.5', '7.5000'],
+    'emptied' => ['', null],
+]);
+
+it('rejects an invalid recharge tolerance', function (string $input) {
+    $user = rechargeUser();
+    $currency = $user->currencies()->sole();
+
+    $this->actingAs($user)
+        ->patch(route('currencies.update', $currency), [
+            'name' => $currency->name,
+            'iso_code' => $currency->iso_code,
+            'recharge_tolerance' => $input,
+        ])
+        ->assertSessionHasErrors('recharge_tolerance');
+})->with(['-1', '0.00001', '100000000', 'abc']);
 
 it('shows the tag requirement field on the category form', function () {
     $this->actingAs(rechargeUser())

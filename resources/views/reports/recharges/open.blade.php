@@ -10,22 +10,33 @@
     @if ($startDate)
         <div class="alert alert-info py-2" dusk="recharges-start-date-note">
             <i class="fa fa-filter"></i>
-            {{ __('Activity before the recharge tracking start date (:date) is hidden.', ['date' => $startDate->format('Y-m-d')]) }}
+            {{ __('Claims with no activity since the recharge tracking start date (:date) are hidden. The others count their full balance.', ['date' => $startDate->format('Y-m-d')]) }}
             <a href="{{ route('user.settings') }}">{{ __('Change') }}</a>
         </div>
     @endif
     <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
             <div class="card-title">
-                {{ __('Tags in an "expect nil" category that are not settled') }}
+                {{ __('Claims that do not balance to zero yet') }}
             </div>
             <a class="btn btn-sm btn-outline-primary" href="{{ route('reports.recharges.untagged') }}">
                 {{ __('Missing recharge tags') }}
             </a>
         </div>
         <div class="card-body">
-            <p class="text-muted small mb-3">
-                {{ __('The balance counts every item with the tag, in any category: deposits add, withdrawals subtract. Amounts are converted to the base currency. A tag within :tolerance of zero is settled.', ['tolerance' => $tolerance]) }}
+            <p class="text-muted small mb-1">
+                {{ __('Only tags used in a category set to ":option" are listed.', ['option' => __('Tag as a claim (should balance to zero)')]) }}
+                {{ __('The balance counts every item with the tag, in any category: deposits add, withdrawals subtract. Amounts are converted to the base currency. A tag is settled when its balance is within the tolerance.') }}
+            </p>
+            <p class="small mb-3" dusk="recharges-tolerance">
+                {{ __('Recharge tolerance') }}:
+                <strong><span data-decimal="{{ $tolerance }}">{{ $tolerance }}</span> {{ $baseCurrency?->iso_code }}</strong>
+                @if ($baseCurrency)
+                    @if ($baseCurrency->recharge_tolerance === null)
+                        ({{ __('derived from the decimal precision of the currency') }})
+                    @endif
+                    <a href="{{ route('currencies.edit', $baseCurrency) }}">{{ __('Change') }}</a>
+                @endif
             </p>
             @if ($openTags->isEmpty())
                 <div class="text-success" dusk="recharges-open-empty">

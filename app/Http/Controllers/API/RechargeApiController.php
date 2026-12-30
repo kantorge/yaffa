@@ -22,8 +22,8 @@ class RechargeApiController extends Controller
      * Recharge summary
      *
      * `enabled` is false while no category requires a tag. Otherwise returns the number of items in a
-     * tag-requiring category without a tag, the number of tags in an "expect nil" category whose
-     * balance (base currency) is not within 0.01 of zero, and the settled tags that are still active.
+     * tag-requiring category without a tag, the number of tags in a "Tag as a claim" category whose
+     * balance (base currency) is not within the recharge tolerance of that currency, and the settled tags that are still active.
      */
     public function summary(Request $request): JsonResponse
     {

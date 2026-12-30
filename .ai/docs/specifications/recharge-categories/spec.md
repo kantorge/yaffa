@@ -22,6 +22,12 @@ category that requires a tag (e.g. a claim number).
 - (Added) A per-user "Recharge tracking start date" that hides older activity from both reports.
 - (Changed 2026-11-30, maintainer review on PR #607) No per-user on/off switch: the feature is
   available to everyone and stays out of the way until a category requires a tag.
+- (Changed 2026-12-30, maintainer review on PR #607) This replaces the decisions above where they differ:
+  - The report menu links follow the same rule as the dashboard widget: hidden until a category requires a tag.
+    The widget is not in the default layout. The gallery offers it once a category requires a tag.
+  - Labels: `required` = "Remind me to tag", `required_nil` = "Tag as a claim (should balance to zero)".
+  - The tolerance is an optional field of the currency instead of a fixed 0.01. The base currency's value is used, and
+    the default comes from its decimal precision.
 
 ## Status
 

@@ -114,7 +114,7 @@ Across YAFFA, categories influence how money is entered, suggested, reviewed, co
 
 ## Tag Requirement (Recharges)
 
-- A category can require a tag on its items (`required`), optionally expecting each tag's balance to net to nil (`required_nil`), e.g. purchases made on someone else's behalf and reimbursed later.
+- A category can ask for a tag on its items: `required` ("Remind me to tag") for extra context, or `required_nil` ("Tag as a claim") for purchases that are reimbursed later, where the balance of each tag should be zero in the end.
 - It is a reminder, never a block. See [`features/recharge-categories/`](../../features/recharge-categories/architecture.md).
 
 ## Category Detail Page

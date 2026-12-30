@@ -54,11 +54,11 @@
         >
           <dt class="col-6">{{ __('Tag requirement') }}</dt>
           <dd class="col-6">
-            <span class="badge bg-info">
+            <span class="badge bg-info text-wrap">
               {{
                 category.tag_requirement === 'required_nil'
-                  ? __('Requires a tag - expect nil')
-                  : __('Requires a tag')
+                  ? __('Tag as a claim (should balance to zero)')
+                  : __('Remind me to tag')
               }}
             </span>
           </dd>

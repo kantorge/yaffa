@@ -8,6 +8,7 @@ import InvestmentPortfolio from './components/widgets/InvestmentPortfolio.vue';
 import OnboardingCard from './components/widgets/OnboardingCard.vue';
 import PortfolioBreakdown from './components/widgets/PortfolioBreakdown.vue';
 import PayeeCategoryRecommendation from './components/widgets/PayeeCategoryRecommendation.vue';
+import RechargeSummary from './components/widgets/RechargeSummary.vue';
 import ScheduleCalendar from './components/widgets/ScheduleCalendar.vue';
 import TransactionTemplates from './components/widgets/TransactionTemplates.vue';
 
@@ -21,6 +22,8 @@ import TransactionTemplates from './components/widgets/TransactionTemplates.vue'
  * - grows: set it if the height depends on how much data the user has
  * - announce: set it on widgets added later, to mark them as new until the user has seen them in
  *   the gallery
+ * - available: function, set it on widgets that only make sense for some users. While it returns
+ *   false, the gallery does not offer the widget and it is not marked as new.
  */
 export const WIDGETS = {
   onboarding: {
@@ -163,6 +166,18 @@ export const WIDGETS = {
     usualHeight: 155,
     grows: true,
     announce: true,
+  },
+  rechargeSummary: {
+    component: RechargeSummary,
+    title: () => __('Recharges'),
+    description: () => __('widget.rechargeSummary.description'),
+    icon: 'fa-hand-holding-dollar',
+    minW: 3,
+    defaultW: 5,
+    usualHeight: 175,
+    announce: true,
+    // Set by DashboardController
+    available: () => window.dashboard.hasTagRequiredCategories,
   },
 };
 
