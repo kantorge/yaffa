@@ -4,7 +4,10 @@ import 'datatables-contextual-actions';
 import { createApp } from 'vue';
 import PayeeForm from './components/PayeeForm.vue';
 
-import { booleanToTableIcon } from '@/shared/lib/datatable';
+import {
+  booleanToTableIcon,
+  initializeActiveFilter,
+} from '@/shared/lib/datatable';
 import { escapeHtml, escapeHtmlWithLineBreaks } from '@/shared/lib/helpers';
 import {
   __,
@@ -256,8 +259,11 @@ const vueApp = createApp({
           button.removeClass('busy').prop('disabled', false);
         });
     },
-    resetPayeeTableFilters() {
-      $('input[name=table_filter_active][value=""]').prop('checked', true);
+    // Back to the default of active payees, or to all of them if the payee to show is inactive
+    resetPayeeTableFilters(isPayeeActive) {
+      $(`#table_filter_active_${isPayeeActive ? 'yes' : 'any'}`)
+        .prop('checked', true)
+        .trigger('change');
       $('input[name=table_filter_default_category][value=""]').prop(
         'checked',
         true,
@@ -268,7 +274,6 @@ const vueApp = createApp({
       );
       $('#table_filter_search_text').val('');
 
-      window.table.column(1).search('');
       window.table.column(7).search('');
       window.table.column(8).search('');
       window.table.search('');
@@ -289,7 +294,10 @@ const vueApp = createApp({
       let filtersWereReset = false;
 
       if (!isVisibleInFilteredRows) {
-        this.resetPayeeTableFilters();
+        const payee = window.payees.find(
+          (item) => toNumericId(item.id) === normalizedPayeeId,
+        );
+        this.resetPayeeTableFilters(Boolean(payee?.active));
 
         if (payeeName) {
           $('#table_filter_search_text').val(payeeName);
@@ -732,9 +740,7 @@ window.table.contextualActions({
 });
 
 // Listeners for filters
-$('input[name=table_filter_active]').on('change', function () {
-  window.table.column(1).search(this.value).draw();
-});
+initializeActiveFilter(window.table, 1);
 
 $('input[name=table_filter_default_category]').on('change', function () {
   window.table.column(7).search(this.value).draw();

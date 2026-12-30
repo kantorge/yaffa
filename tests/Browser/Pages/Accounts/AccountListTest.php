@@ -63,9 +63,9 @@ class AccountListTest extends DuskTestCase
                 // Check that the account list is visible
                 ->assertPresent('@table-accounts');
 
-            // Get the number of accounts in the table using JavaScript
+            // Only active accounts are listed by default
             $this->assertEquals(
-                $user->accounts()->count(),
+                $user->accounts()->where('active', true)->count(),
                 $this->getTableRowCount($browser, TABLE_SELECTOR)
             );
 

@@ -220,7 +220,7 @@ There is no separate payee create/edit page; the modal on the payees list is the
 
 ### Payees Index Page
 
-- Lists all payees with sidebar filters: Active / Has default category / Has category suggestion / Name search
+- Lists all payees with sidebar filters: Active (on by default; `?active=any` or `?active=no` for the others) / Has default category / Has category suggestion / Name search
 - Columns: Name, Active, Default category (with suggestion indicator), transaction count (links to transaction report), first and last transaction dates, Import alias
 - Context menu per row: Edit, Show transactions, Merge into another payee, Delete (only available if payee has never been used)
 - Active flag can be toggled directly in the list without opening the edit form

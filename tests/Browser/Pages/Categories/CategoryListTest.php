@@ -54,9 +54,9 @@ class CategoryListTest extends DuskTestCase
                 // Check that the category list is visible
                 ->assertPresent('@table-categories');
 
-            // Get the number of categories in the table using JavaScript
+            // Only active categories are listed by default
             $this->assertEquals(
-                $user->categories()->count(),
+                $user->categories()->where('active', true)->count(),
                 $this->getTableRowCount($browser, TABLE_SELECTOR)
             );
 
@@ -193,8 +193,8 @@ class CategoryListTest extends DuskTestCase
             $browser
                 // Acting as the main user
                 ->loginAs($user)
-                // Load the category list
-                ->visitRoute('categories.index')
+                // Load the category list, including the inactive ones
+                ->visitRoute('categories.index', ['active' => 'any'])
                 // Wait for the table to load
                 ->waitFor('@table-categories')
                 // Check that the category list is visible
