@@ -40,7 +40,8 @@ it('lists the contributing budget and schedule rows, and opens the budget quick 
     ]);
 
     $page = visit(route('reports.budgetchart'));
-    $this->waitUntil($page, "document.querySelector('#all') && document.querySelector('#reload:not([disabled])')");
+    // #reload is enabled until the category tree is ready, so it doesn't show that there is something to select
+    $this->waitUntil($page, "document.querySelector('#all') && document.querySelector('#categoryTree .jstree-node')");
     $page->click('#all');
     $this->waitUntil($page, "document.querySelector('#reload:not([disabled])')");
     $page->click('#reload');
