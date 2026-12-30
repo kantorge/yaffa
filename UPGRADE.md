@@ -27,6 +27,27 @@ A background job that ran for more than 90 seconds could be started a second tim
 
 - **Source code users:** run `php artisan config:cache` if you cache the configuration, then `php artisan queue:restart`.
 
+### Investment prices: clear old update locks
+
+If a background worker was killed while it updated an investment's price, that investment stayed locked and its price was never updated again. New locks expire after 330 seconds, but locks from before the upgrade never do. Clear them once, after stopping the old workers and before starting the new ones. The command prints the number of removed locks; 0 is fine.
+
+Don't use `php artisan cache:clear --locks` for this: with the default Redis setup it also deletes all queued jobs.
+
+- **Docker users**, in the directory of your `docker-compose.yml`:
+
+  ```bash
+  docker compose pull
+  docker compose stop app scheduler
+  docker compose exec redis redis-cli EVAL "local n = 0 for _, k in ipairs(redis.call('KEYS', ARGV[1])) do n = n + redis.call('DEL', k) end return n" 0 '*laravel-queue-overlap:*:investment-price:*'
+  docker compose up -d
+  ```
+
+- **Source code users:** stop your queue workers, update the code as usual, run the command below, then start the workers. Add your Redis host, port, password (`-h`, `-p`, `-a`) and database number (`-n`, the value of `REDIS_DB`) if they differ from the defaults.
+
+  ```bash
+  redis-cli EVAL "local n = 0 for _, k in ipairs(redis.call('KEYS', ARGV[1])) do n = n + redis.call('DEL', k) end return n" 0 '*laravel-queue-overlap:*:investment-price:*'
+  ```
+
 ### Investment transactions: summaries updated after a date or type change
 
 Changing only the date or the type of an investment transaction did not update the account's monthly summaries until the nightly run. They are now updated right away. No action is needed.
