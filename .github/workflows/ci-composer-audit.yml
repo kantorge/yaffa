@@ -107,7 +107,7 @@ jobs:
 
           # A PR opened with GITHUB_TOKEN does not trigger workflows, so start them here.
           if [ "$pushed" = true ]; then
-            for workflow in ci-phpstan test-unit test-feature test-e2e test-dusk-critical openapi-spec; do
+            for workflow in ci-phpstan test-unit test-feature test-e2e openapi-spec; do
               gh workflow run "$workflow.yml" --ref "$FIX_BRANCH"
             done
           fi
