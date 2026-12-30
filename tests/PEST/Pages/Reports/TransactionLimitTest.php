@@ -31,6 +31,14 @@ it('asks before loading too many transactions', function (string $name, bool $ha
     $table = $hasTabs ? "$('#tab-transaction-list .dt-scroll-body table')" : "$('#historyTable')";
     $rows = "{$table}.DataTable().rows().count()";
     $noticeShown = "document.querySelector('#transactionsNotLoaded')?.offsetParent != null";
+    $loadRange = function (object $page, string $preset) use ($name) {
+        $page->select($name === 'account' ? '#accountDatePresets' : '#dateRangeFilterPresets', $preset);
+        if ($name === 'find transactions') {
+            $page->click('button[name=reload]');
+        } elseif ($name === 'account') {
+            $page->click('#accountDateUpdate');
+        }
+    };
 
     $page = visit($this->urls[$name]);
     if (in_array($name, ['payee', 'category'])) {
@@ -44,20 +52,31 @@ it('asks before loading too many transactions', function (string $name, bool $ha
     $page->click('.swal2-cancel');
     $this->waitUntil($page, $noticeShown);
     $page->assertScript($rows, 0);
+    if ($hasTabs) {
+        $page->assertMissing('#tab-summary table');
+    }
+
+    // A broken response is an error, not an empty result: the notice stays
+    $page->script("() => { window.realGet = axios.get; axios.get = () => Promise.resolve({ data: '{\"data\":[{' }); }");
+    $loadRange($page, 'previous180Days');
+    $this->waitForTextIn($page, '.toast-body', 'Invalid response');
+    $page->assertScript($noticeShown, true);
+    if ($hasTabs) {
+        $page->assertMissing('#tab-summary table');
+    }
+    $page->script('() => { axios.get = window.realGet; }');
 
     // Accepted on the next request
-    $page->select($name === 'account' ? '#accountDatePresets' : '#dateRangeFilterPresets', 'previous365Days');
-    if ($name === 'find transactions') {
-        $page->click('button[name=reload]');
-    } elseif ($name === 'account') {
-        $page->click('#accountDateUpdate');
-    }
+    $loadRange($page, 'previous365Days');
     $this->confirmSwal($page);
     $this->waitUntil($page, "{$rows} > 1", 30_000);
     $page->assertScript($noticeShown, false)->assertNoJavaScriptErrors();
+    if ($hasTabs) {
+        $page->assertVisible('#tab-summary table');
+    }
 })->with([
     'find transactions' => ['find transactions', true],
     'payee' => ['payee', true],
     'category' => ['category', true],
     'account' => ['account', false],
-]);
+])->group('extended');

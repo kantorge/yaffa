@@ -70,10 +70,14 @@ class TransactionSearchService
             [$investmentIds, $this->loadInvestment(...)],
         ];
 
+        // Read once: a cache refresh between two chunks must not mix rates within one search
+        $baseCurrency = $this->getBaseCurrency($user->id);
+        $allRatesMap = $this->allCurrencyRatesByMonth($user->id);
+
         foreach ($loaders as [$allIds, $load]) {
             foreach ($allIds->chunk(self::CHUNK_SIZE) as $ids) {
                 $transactions = $load($ids);
-                $this->addBaseCurrencyAmounts($transactions, $user);
+                $this->addBaseCurrencyAmounts($transactions, $baseCurrency, $allRatesMap);
 
                 // Keep the order of the search query
                 $transactions = $transactions->keyBy('id');
@@ -210,12 +214,10 @@ class TransactionSearchService
      * transactions, their config and their items.
      *
      * @param Collection<int, Transaction> $transactions
+     * @param array<int, array<string, string>> $allRatesMap
      */
-    private function addBaseCurrencyAmounts(Collection $transactions, User $user): void
+    private function addBaseCurrencyAmounts(Collection $transactions, Currency $baseCurrency, array $allRatesMap): void
     {
-        $baseCurrency = $this->getBaseCurrency($user->id);
-        $allRatesMap = $this->allCurrencyRatesByMonth($user->id);
-
         foreach ($transactions as $transaction) {
             // Keep the exact decimal rate for Money arithmetic below; currencyRateToBase
             // itself stays a plain numeric API field, as it always has been.

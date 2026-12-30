@@ -11,6 +11,8 @@ use App\Models\Transaction;
 use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
 use App\Models\User;
+use App\Services\TransactionSearchService;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 
 /*
@@ -215,6 +217,22 @@ it('adds the base-currency rate and amounts', function () {
     $buyOther = $data[$this->world['transactions']['buyOther']];
     expect($buyOther['currencyRateToBase'])->toEqual(2)
         ->and($buyOther['config'])->not->toHaveKey('amount_from_base');
+});
+
+it('uses the same rates for all chunks of a search', function () {
+    // Standard and investment transactions are loaded in separate chunks
+    $found = app(TransactionSearchService::class)->find($this->user, ['accounts' => [$this->world['ids']['euro']]]);
+    expect($found->current()->config_type)->toBe('standard');
+
+    CurrencyRate::where('from_id', $this->user->currencies()->where('iso_code', 'EUR')->value('id'))->update(['rate' => 3]);
+    Cache::flush();
+
+    $rates = [];
+    for (; $found->valid(); $found->next()) {
+        $rates[$found->current()->id] = $found->current()->currencyRateToBase;
+    }
+    expect($rates[$this->world['transactions']['euroMeal']])->toEqual(2)
+        ->and($rates[$this->world['transactions']['buyOther']])->toEqual(2);
 });
 
 it('includes the relations the frontend reads', function () {

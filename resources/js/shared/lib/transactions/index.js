@@ -3,6 +3,16 @@ import { __, toFormattedNumber } from '@/shared/lib/i18n';
 
 const URL = '/api/v1/transactions';
 
+// The response is streamed: if the server fails halfway, it is a broken JSON with status 200, which axios
+// returns as a string
+async function requestTransactions(params) {
+  const response = await window.axios.get(URL, { params });
+  if (!Array.isArray(response.data?.data)) {
+    throw new Error('Invalid response');
+  }
+  return response.data.data;
+}
+
 /**
  * Load the transactions matching the filters. Above its limit the API returns an error with the number of
  * matches instead of transactions: ask the user whether to load all of them anyway.
@@ -13,8 +23,7 @@ const URL = '/api/v1/transactions';
  */
 export async function fetchTransactions(params, isCurrent = () => true) {
   try {
-    const response = await window.axios.get(URL, { params });
-    return response.data.data;
+    return await requestTransactions(params);
   } catch (error) {
     const details = error.response?.data?.error;
     if (details?.code !== 'TOO_MANY_TRANSACTIONS') {
@@ -40,9 +49,6 @@ export async function fetchTransactions(params, isCurrent = () => true) {
       return null;
     }
 
-    const response = await window.axios.get(URL, {
-      params: { ...params, unlimited: 1 },
-    });
-    return response.data.data;
+    return requestTransactions({ ...params, unlimited: 1 });
   }
 }
