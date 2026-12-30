@@ -51,7 +51,8 @@ class GetInvestmentPrices implements ShouldQueue
     public function middleware(): array
     {
         return [
-            (new WithoutOverlapping('investment-price:' . $this->investment->id))->releaseAfter(30),
+            // Expires after the worker timeout (300 seconds), so a killed run can't hold the lock forever
+            (new WithoutOverlapping('investment-price:' . $this->investment->id))->releaseAfter(30)->expireAfter(330),
             new SkipWhenRateLimited('investment-price-provider'),
         ];
     }
