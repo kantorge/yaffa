@@ -86,19 +86,6 @@
                             <i class="fa-solid fa-user me-2"></i>
                             {{ __('User settings') }}
                         </a>
-                        <a class="dropdown-item" href="{{ route('user.ai-settings') }}">
-                            <i class="fa-solid fa-sliders me-2"></i>
-                            {{ __('AI provider settings') }}
-                        </a>
-                        <a class="dropdown-item" href="{{ route('user.investment-provider-settings') }}">
-                            <i class="fa-solid fa-chart-line me-2"></i>
-                            {{ __('Investment provider settings') }}
-                        </a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{{ route('user.maintenance') }}">
-                            <i class="fa-solid fa-wrench me-2"></i>
-                            {{ __('maintenance.title') }}
-                        </a>
                         <div class="dropdown-divider"></div>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf

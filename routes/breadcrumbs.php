@@ -15,6 +15,7 @@ Breadcrumbs::for('home', function (BreadcrumbTrail $trail) {
 // Account group resource views (index, create, edit)
 Breadcrumbs::for('account-groups.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
+    $trail->push(__('Settings'));
     $trail->push(__('Account groups'), route('account-groups.index'));
 });
 Breadcrumbs::for('account-groups.create', function (BreadcrumbTrail $trail) {
@@ -95,24 +96,26 @@ Breadcrumbs::for('categories.merge.form', function (BreadcrumbTrail $trail) {
 
 Breadcrumbs::for('category-learning.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Automations'));
+    $trail->push(__('Automation'));
     $trail->push(__('Learned categories'), route('category-learning.index'));
 });
 
 Breadcrumbs::for('ai-hints.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Automations'));
+    $trail->push(__('Automation'));
     $trail->push(__('AI hints'), route('ai-hints.index'));
 });
 
 Breadcrumbs::for('inflation-rates.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
+    $trail->push(__('Settings'));
     $trail->push(__('Historical inflation rates'), route('inflation-rates.index'));
 });
 
 // Currency resource views (index, create, edit)
 Breadcrumbs::for('currencies.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
+    $trail->push(__('Settings'));
     $trail->push(__('Currencies'), route('currencies.index'));
 });
 Breadcrumbs::for('currencies.create', function (BreadcrumbTrail $trail) {
@@ -126,14 +129,14 @@ Breadcrumbs::for('currencies.edit', function (BreadcrumbTrail $trail, $currency)
 
 // Currency rate, only index view
 Breadcrumbs::for('currency-rate.index', function (BreadcrumbTrail $trail) {
-    $trail->parent('home');
-    $trail->push(__('Currencies'), route('currencies.index'));
+    $trail->parent('currencies.index');
     $trail->push(__('Currency rates'));
 });
 
 // Investment group resource views (index, create, edit)
 Breadcrumbs::for('investment-groups.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
+    $trail->push(__('Settings'));
     $trail->push(__('Investment groups'), route('investment-groups.index'));
 });
 Breadcrumbs::for('investment-groups.create', function (BreadcrumbTrail $trail) {
@@ -183,6 +186,7 @@ Breadcrumbs::for('investment-price.list', function (BreadcrumbTrail $trail, Inve
 // Tag resource views (index, create, edit)
 Breadcrumbs::for('tags.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
+    $trail->push(__('Settings'));
     $trail->push(__('Tags'), route('tags.index'));
 });
 Breadcrumbs::for('tags.create', function (BreadcrumbTrail $trail) {
@@ -215,6 +219,7 @@ Breadcrumbs::for('transaction.open', function (BreadcrumbTrail $trail, $transact
 // Transaction template views
 Breadcrumbs::for('transaction-templates.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
+    $trail->push(__('Transactions'));
     $trail->push(__('Transaction templates'), route('transaction-templates.index'));
 });
 Breadcrumbs::for('transaction-templates.create', function (BreadcrumbTrail $trail, $type) {
@@ -240,22 +245,22 @@ Breadcrumbs::for('reports.cash-plan', function (BreadcrumbTrail $trail) {
 });
 Breadcrumbs::for('reports.budgetchart', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Reports'));
+    $trail->push(__('Planning'));
     $trail->push(__('Budget chart'), route('reports.budgetchart'));
 });
 Breadcrumbs::for('report.schedules', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Reports'));
+    $trail->push(__('Planning'));
     $trail->push(__('Schedules and budgets'), route('report.schedules'));
 });
 Breadcrumbs::for('reports.transactions', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Reports'));
-    $trail->push(__('Transactions'), route('reports.transactions'));
+    $trail->push(__('Transactions'));
+    $trail->push(__('Find transactions'), route('reports.transactions'));
 });
 Breadcrumbs::for('reports.investment_timeline', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Investments'), route('investments.index'));
+    $trail->push(__('Reports'));
     $trail->push(__('Investment timeline'), route('reports.investment_timeline'));
 });
 
@@ -268,14 +273,14 @@ Breadcrumbs::for('search', function (BreadcrumbTrail $trail) {
 // Import CSV
 Breadcrumbs::for('import.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Automations'));
+    $trail->push(__('Automation'));
     $trail->push(__('Import transactions'), route('import.index'));
 });
 
 // AI documents
 Breadcrumbs::for('ai-documents.index', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('Automations'));
+    $trail->push(__('Automation'));
     $trail->push(__('AI documents'), route('ai-documents.index'));
 });
 Breadcrumbs::for('ai-documents.show', function (BreadcrumbTrail $trail, AiDocument $aiDocument) {
@@ -291,16 +296,16 @@ Breadcrumbs::for('user.settings', function (BreadcrumbTrail $trail) {
 });
 Breadcrumbs::for('user.ai-settings', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('User'));
+    $trail->push(__('Settings'));
     $trail->push(__('AI provider settings'), route('user.ai-settings'));
 });
 Breadcrumbs::for('user.investment-provider-settings', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('User'));
+    $trail->push(__('Settings'));
     $trail->push(__('Investment provider settings'), route('user.investment-provider-settings'));
 });
 Breadcrumbs::for('user.maintenance', function (BreadcrumbTrail $trail) {
     $trail->parent('home');
-    $trail->push(__('User'));
+    $trail->push(__('Settings'));
     $trail->push(__('maintenance.title'), route('user.maintenance'));
 });
