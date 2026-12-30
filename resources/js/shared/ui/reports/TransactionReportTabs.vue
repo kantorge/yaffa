@@ -24,7 +24,19 @@
     </div>
 
     <div class="card-body">
-      <div class="tab-content">
+      <div
+        v-if="notLoaded"
+        id="transactionsNotLoaded"
+        class="alert alert-warning"
+      >
+        {{
+          __(
+            'Transactions not loaded: too many match the filters. Choose a shorter date range or other filters.',
+          )
+        }}
+      </div>
+      <!-- Hidden, but keeps its size for the charts and the table: totals of 0 would be misleading -->
+      <div class="tab-content" :class="{ invisible: notLoaded }">
         <div
           v-if="hasTab('summary')"
           id="tab-summary"
@@ -201,6 +213,8 @@
     props: {
       transactions: { type: Array, required: true },
       busy: { type: Boolean, required: true },
+      // Too many transactions matched, and the user chose not to load them
+      notLoaded: { type: Boolean, default: false },
       matchingItemsOnly: { type: Boolean, default: false },
       categoryIds: { type: Array, default: () => [] },
       tagIds: { type: Array, default: () => [] },

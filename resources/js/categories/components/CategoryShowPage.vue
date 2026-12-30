@@ -74,6 +74,7 @@
           :inflation-adjusted="inflationAdjusted"
           :transactions="transactions"
           :busy="busy"
+          :not-loaded="notLoaded"
           :tabs="tabs"
           :matching-items-only="true"
           :category-ids="categoryIds"
@@ -94,6 +95,7 @@
   import { __ } from '@/shared/lib/i18n';
   import { processTransaction } from '@/shared/lib/helpers';
   import { loadInflationAdjusted } from '@/shared/lib/inflation';
+  import { fetchTransactions } from '@/shared/lib/transactions';
   import * as toastHelpers from '@/shared/lib/toast';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
   import TableSearchListItem from '@/shared/ui/datatable/TableSearchListItem.vue';
@@ -129,6 +131,7 @@
         dateTo: null,
         busy: false,
         transactions: [],
+        notLoaded: false,
         inflationAdjusted: loadInflationAdjusted(),
         requestCounter: 0,
         activeTab: null,
@@ -206,18 +209,21 @@
         const requestId = ++this.requestCounter;
         this.busy = true;
 
-        window.axios
-          .get('/api/v1/transactions', {
-            params: {
-              categories: [this.category.id],
-              date_from: this.dateFrom,
-              date_to: this.dateTo,
-            },
-          })
-          .then((response) => {
-            // A newer range selection superseded this request
-            if (requestId === this.requestCounter) {
-              this.transactions = response.data.data.map(processTransaction);
+        // False once a newer range selection superseded this request
+        const isCurrent = () => requestId === this.requestCounter;
+
+        fetchTransactions(
+          {
+            categories: [this.category.id],
+            date_from: this.dateFrom,
+            date_to: this.dateTo,
+          },
+          isCurrent,
+        )
+          .then((transactions) => {
+            if (isCurrent()) {
+              this.notLoaded = transactions === null;
+              this.transactions = (transactions ?? []).map(processTransaction);
             }
           })
           .catch((error) => {
@@ -226,7 +232,7 @@
             );
           })
           .finally(() => {
-            if (requestId === this.requestCounter) {
+            if (isCurrent()) {
               this.busy = false;
             }
           });

@@ -140,7 +140,7 @@ The `account.history` route (`MainController::account_details`) loads all transa
 2. Account detail page loads (`account-entity.show`); balance panel shows spinners
 3. Balance is fetched asynchronously via `/api/v1/accounts/{id}/balance`; if a background job is running, spinners rotate for up to 5 seconds per retry until data arrives
 4. User selects a date range using the date range filter card (a Vue component)
-5. Transaction history table fetches matching transactions via `/api/v1/transactions`
+5. Transaction history table fetches matching transactions via `/api/v1/transactions`; above 5,000 matches the user is asked whether to load all of them
 6. Scheduled transactions are fetched separately from `/api/v1/transactions/scheduled-items`
 7. User can create new transactions inline (standard or investment) directly from this page
 8. User can reconcile/unreconcile individual transactions by clicking the reconcile icon

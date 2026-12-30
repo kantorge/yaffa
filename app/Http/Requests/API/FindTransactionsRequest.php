@@ -46,6 +46,8 @@ class FindTransactionsRequest extends FormRequest
             'investments'  => ['nullable', 'array'],
             'investments.*' => ['integer'],
             'only_count'   => ['nullable', 'boolean'],
+            // Skips the limit on the number of returned transactions (yaffa.transaction_search_limit)
+            'unlimited'    => ['nullable', 'boolean'],
         ];
     }
 }

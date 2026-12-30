@@ -192,6 +192,9 @@
                     </div>
                 </div>
                 <div class="card-body no-datatable-search">
+                    <div id="transactionsNotLoaded" class="alert alert-warning d-none">
+                        {{ __('Transactions not loaded: too many match the filters. Choose a shorter date range or other filters.') }}
+                    </div>
                     <table class="table table-bordered table-hover no-footer" id="historyTable"></table>
                 </div>
             </div>

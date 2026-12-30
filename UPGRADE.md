@@ -54,6 +54,10 @@ During the rebuild, for up to an hour, the cash plan and the cash flow report wi
 
 The rebuild also changes the current month's forecast: a budget now counts only what is left of it this month, so spending already recorded is no longer counted twice. Other months are unchanged.
 
+### API: `GET /api/v1/transactions` returns at most 5,000 transactions by default
+
+If more transactions match the filters, the API returns none of them, but a 422 response with `error.code` = `TOO_MANY_TRANSACTIONS`, `error.count` and `error.limit`. API clients should narrow the filters, or add `unlimited=1` to get all matches. `only_count=1` is not limited. In the app, the affected pages ask whether to load all transactions.
+
 ### Development setup: Mailpit replaces MailHog
 
 This affects only the Laravel Sail development setup. An optional MailHog service in your own copy of `docker/docker-compose.yml` keeps working.

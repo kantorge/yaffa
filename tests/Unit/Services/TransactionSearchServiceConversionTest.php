@@ -1,26 +1,26 @@
 <?php
 
-namespace Tests\Unit\Http\Controllers\API;
+namespace Tests\Unit\Services;
 
 use App\Casts\MoneyCast;
-use App\Http\Controllers\API\TransactionApiController;
 use App\Models\Currency;
+use App\Services\TransactionSearchService;
 use Brick\Money\Money;
 use ReflectionMethod;
 use Tests\TestCase;
 
 /**
- * Coverage for TransactionApiController::convertToBase(), the Money::convertedTo()-based
+ * Coverage for TransactionSearchService::convertToBase(), the Money::convertedTo()-based
  * replacement for the old `amount * rate` currency conversion (FR-5).
  */
-class TransactionApiControllerConversionTest extends TestCase
+class TransactionSearchServiceConversionTest extends TestCase
 {
     private function convertToBase(Money $amount, Currency $baseCurrency, float $rate): string
     {
-        $method = new ReflectionMethod(TransactionApiController::class, 'convertToBase');
+        $method = new ReflectionMethod(TransactionSearchService::class, 'convertToBase');
         $method->setAccessible(true);
 
-        return $method->invoke(app(TransactionApiController::class), $amount, $baseCurrency, $rate);
+        return $method->invoke(app(TransactionSearchService::class), $amount, $baseCurrency, $rate);
     }
 
     private function money(string $amount, string $isoCode, int $scale = 4): Money
