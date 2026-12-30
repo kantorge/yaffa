@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\AccountEntity;
+use App\Models\Investment;
+use App\Models\InvestmentPrice;
 use App\Models\Transaction;
 use App\Models\User;
 
@@ -136,4 +138,78 @@ it('clears the account and its currency when the next transaction has no account
     $this->searchTomSelect($page, 'investment', 'Test investment');
     $page->assertSeeIn('#investment-ts-dropdown', 'Test investment USD')
         ->assertSeeIn('#investment-ts-dropdown', 'Test investment EUR');
+})->group('extended');
+
+// Fill in a purchase on a date without a stored price, and turn on storing its price
+function investmentModalFillWithStoredPrice(object $page): Investment
+{
+    $investment = Investment::firstWhere('name', 'Test investment USD');
+    InvestmentPrice::where('investment_id', $investment->id)->delete();
+
+    test()->chooseTomSelectOption($page, 'investment', 'Test investment USD', 'Test investment USD (TIUSD)');
+    $page->type('#transaction_quantity', '10')
+        ->type('#transaction_price', '20');
+    test()->waitUntil($page, "document.querySelector('#store_price_checkbox')");
+    $page->click('label[for="store_price_checkbox"]');
+    test()->waitUntil($page, "document.querySelector('#store_price_checkbox').checked");
+
+    return $investment;
+}
+
+function investmentModalDiscard(object $page): void
+{
+    $page->click(INVESTMENT_MODAL . ' .modal-header .btn-close');
+    test()->confirmSwal($page);
+    // Showing the modal is ignored while it is still fading out
+    test()->waitUntil($page, "getComputedStyle(document.querySelector('" . INVESTMENT_MODAL . "')).display === 'none'");
+}
+
+it('does not store the price of the next transaction because it was turned on for a discarded one', function () {
+    $page = visit(route('account-entity.show', ['account_entity' => $this->account->id]));
+    investmentModalOpen($page, $this->account);
+    $investment = investmentModalFillWithStoredPrice($page);
+    investmentModalDiscard($page);
+
+    $page->script("() => window.dispatchEvent(new CustomEvent('initiateCreateFromDraft', { detail: {
+        type: 'investment', action: 'create', transaction: {
+            transaction_type: 'buy', date: '2026-01-10', schedule: false,
+            config: { account_id: {$this->account->id}, investment_id: {$investment->id}, quantity: 1, price: 2 },
+        },
+    } }))");
+    $this->waitUntil($page, "document.querySelector('" . INVESTMENT_MODAL . "').classList.contains('show')
+        && document.querySelector('#transactionFormInvestment').dataset.loaded === 'true'
+        && document.querySelector('#investment-date').value === '2026-01-10'
+        && document.querySelector('#store_price_checkbox')");
+    $page->assertScript("document.querySelector('#store_price_checkbox').checked", false);
+})->group('extended');
+
+it('stores the price of a transaction that is still being saved when the next one is opened', function () {
+    $page = visit(route('account-entity.show', ['account_entity' => $this->account->id]));
+    investmentModalOpen($page, $this->account);
+    // Holds the save back until window.release() is called
+    $page->script("() => {
+        const { open, send } = XMLHttpRequest.prototype;
+        const held = new Promise((resolve) => (window.release = resolve));
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+            this.isSave = method.toUpperCase() === 'POST' && /\\/transactions\\/(standard|investment)$/.test(url);
+            return open.call(this, method, url, ...rest);
+        };
+        XMLHttpRequest.prototype.send = function (body) {
+            if (!this.isSave) {
+                return send.call(this, body);
+            }
+            window.saving = true;
+            held.then(() => send.call(this, body));
+        };
+    }");
+    $investment = investmentModalFillWithStoredPrice($page);
+    $page->click('#transactionFormInvestment-Save');
+    $this->waitUntil($page, 'window.saving');
+    investmentModalDiscard($page);
+
+    investmentModalOpen($page, $this->account);
+    $page->script('() => window.release()');
+    $this->waitForTextIn($page, '.toast-container .toast.bg-success.show', 'Transaction added');
+
+    expect(InvestmentPrice::where('investment_id', $investment->id)->count())->toBe(1);
 })->group('extended');

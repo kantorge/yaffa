@@ -432,3 +432,56 @@ it('leaves a payee reactivated for a discarded transaction active when the next 
     $page->assertScript('window.activeChanges', [true]);
     expect($payee->fresh()->active)->toBeTrue();
 })->with(['already reactivated' => false, 'reactivation still in flight' => true])->group('extended');
+
+it('restores the payee of a transaction that is still being saved when the next one is opened', function () {
+    $create = fn (string $name) => AccountEntity::factory()->asPayee($this->user)->create(['name' => $name, 'active' => false]);
+    [$saved, $next] = [$create('Dormant Bakery'), $create('Dormant Butcher')];
+    $pick = function (object $page, AccountEntity $payee): void {
+        $this->searchTomSelect($page, 'account_to', $payee->name);
+        $page->click("#account_to-ts-dropdown [data-value=\"{$payee->id}\"]");
+        $this->waitUntil($page, "document.querySelector('#checkbox-deactivate-reactivated')");
+    };
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    // Holds the save back until window.release() is called
+    $page->script("() => {
+        const { open, send } = XMLHttpRequest.prototype;
+        const held = new Promise((resolve) => (window.release = resolve));
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+            this.isSave = method.toUpperCase() === 'POST' && /\\/transactions\\/(standard|investment)$/.test(url);
+            return open.call(this, method, url, ...rest);
+        };
+        XMLHttpRequest.prototype.send = function (body) {
+            if (!this.isSave) {
+                return send.call(this, body);
+            }
+            window.saving = true;
+            held.then(() => send.call(this, body));
+        };
+    }");
+    $page->script("() => {
+        window.deactivated = 0;
+        window.axios.interceptors.response.use((response) => {
+            window.deactivated += response.config.method === 'patch' && response.config.data === '{\"active\":false}' ? 1 : 0;
+            return response;
+        });
+    }");
+
+    $pick($page, $saved);
+    $page->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, 'window.saving');
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    standardModalOpen($page);
+    $pick($page, $next);
+    $page->script('() => window.release()');
+    $this->waitUntil($page, 'window.deactivated > 0');
+
+    expect($saved->fresh()->active)->toBeFalse()
+        ->and($next->fresh()->active)->toBeTrue();
+    // The next transaction still has its own payee to restore
+    $page->assertPresent('#checkbox-deactivate-reactivated');
+})->group('extended');

@@ -629,6 +629,7 @@
         this.formLoaded = false;
 
         this.resetForm();
+        this.storePriceEnabled = false;
 
         // Copy values of existing transaction into component form data
         this.initializeTransaction();
@@ -1101,12 +1102,18 @@
         };
       },
 
+      // Hook of onSubmit()
+      prepareSubmit() {
+        return { storePrice: this.storePriceEnabled };
+      },
+
       // Hook of onSubmit(): store the price of a new transaction, if enabled
-      async successDetails(response, isNew) {
+      async successDetails(response, isNew, { storePrice }) {
         return isNew
           ? {
               investmentPriceStoredResult: await this.storePriceIfEnabled(
                 response.data.transaction,
+                storePrice,
               ),
             }
           : {};
@@ -1178,8 +1185,8 @@
         }, 500);
       },
 
-      async storePriceIfEnabled(transaction) {
-        if (!this.storePriceEnabled || !transaction.config.price) {
+      async storePriceIfEnabled(transaction, enabled) {
+        if (!enabled || !transaction.config.price) {
           return;
         }
 

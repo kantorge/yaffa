@@ -245,14 +245,17 @@ export default {
       this.pendingActivations.push(activation);
     },
 
-    // Put back the entities reactivated for this transaction, once it is saved
-    restoreReactivated() {
-      if (this.deactivateAfterSave) {
-        this.reactivated.forEach(({ id, kind }) =>
+    // Put back the entities reactivated for a transaction, once it is saved
+    restoreReactivated(reactivated, deactivateAfterSave) {
+      if (deactivateAfterSave) {
+        reactivated.forEach(({ id, kind }) =>
           this.setActive(kind, id, false).catch(() => {}),
         );
       }
-      this.reactivated = [];
+      // Not the list of another transaction opened while this one was being saved
+      if (this.reactivated === reactivated) {
+        this.reactivated = [];
+      }
     },
 
     notifyReactivatedStayActive() {
@@ -295,13 +298,16 @@ export default {
       };
     },
 
+    // Its return value is passed to successDetails()
     prepareSubmit() {},
 
     async onSubmit() {
       // Let in-flight reactivations settle (they never reject; failures clear the selection)
       await Promise.all(this.pendingActivations);
 
-      this.prepareSubmit();
+      // Captured, because another transaction may be opened in the modal while this one is being saved
+      const { reactivated, deactivateAfterSave } = this;
+      const prepared = this.prepareSubmit();
 
       if (this.isTemplate) {
         this.saveTemplate(this.buildTemplateDraft());
@@ -332,9 +338,9 @@ export default {
             config_type: type,
           });
         }
-        this.restoreReactivated();
+        this.restoreReactivated(reactivated, deactivateAfterSave);
 
-        const details = await this.successDetails(response, isNew);
+        const details = await this.successDetails(response, isNew, prepared);
         this.$emit('success', processTransaction(response.data.transaction), {
           callback: this.callback,
           ...details,
