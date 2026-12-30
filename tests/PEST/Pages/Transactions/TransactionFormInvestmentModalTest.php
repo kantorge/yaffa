@@ -29,7 +29,7 @@ function investmentModalOpen(object $page, AccountEntity $account): object
         && document.querySelector('#investment').tomselect.getValue() === ''
         && document.querySelector('#account').tomselect.getValue() === '{$account->id}'");
 
-    return $page->assertSee('Finalize transaction draft')
+    return $page->assertSeeIn(INVESTMENT_MODAL . ' .modal-title', 'Add new transaction')
         ->assertSeeIn('#account + .ts-wrapper .ts-control', $account->name);
 }
 
@@ -45,7 +45,7 @@ it('loads the investment transaction form in a modal', function () {
     $page->assertVisible(INVESTMENT_MODAL)
         ->assertVisible('#transactionFormInvestment')
         ->assertVisible('#transactionFormInvestment-Save')
-        ->assertNotPresent('[dusk="action-after-save-desktop-button-group"]');
+        ->assertNotPresent('[dusk="action-after-save"]');
 })->group('critical');
 
 it('submits a buy transaction form in the modal and clears the investment for the next one', function () {

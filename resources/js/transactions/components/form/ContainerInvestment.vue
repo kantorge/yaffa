@@ -14,6 +14,7 @@
 </template>
 
 <script>
+  import { defaultCallback } from '@/transactions/lib/defaultCallback';
   import { storeToast } from '@/shared/lib/notifications/handleNotifications';
   import { processTransaction } from '@/shared/lib/helpers';
   import TransactionFormInvestment from './TransactionFormInvestment.vue';
@@ -70,8 +71,12 @@
       // axios response is. The `create` action's default prop above is already plain
       // JS values, so it's left untouched.
       let data = {
-        // Default callback is to create a new transaction
-        callback: urlParams.get('callback') || 'create',
+        callback: defaultCallback({
+          action: this.action,
+          search: window.location.search,
+          referrer: document.referrer,
+          origin: window.location.origin,
+        }),
         transactionData: this.transaction?.id
           ? processTransaction(JSON.parse(JSON.stringify(this.transaction)))
           : Object.assign({}, this.transaction),
