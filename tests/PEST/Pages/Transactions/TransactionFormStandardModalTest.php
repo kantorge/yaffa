@@ -485,3 +485,53 @@ it('restores the payee of a transaction that is still being saved when the next 
     // The next transaction still has its own payee to restore
     $page->assertPresent('#checkbox-deactivate-reactivated');
 })->group('extended');
+
+it('does not save the next transaction for a discarded one that was waiting for a reactivation', function () {
+    $payee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Dormant Bakery', 'active' => false]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    // Holds the reactivation back until window.release() is called, and counts the saves
+    $page->script("() => {
+        window.saves = 0;
+        const { open } = XMLHttpRequest.prototype;
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+            window.saves += method.toUpperCase() === 'POST' && /\\/transactions\\/standard$/.test(url) ? 1 : 0;
+            return open.call(this, method, url, ...rest);
+        };
+        const held = new Promise((resolve) => (window.release = resolve));
+        window.axios.interceptors.request.use(async (config) => {
+            if (config.method === 'patch') {
+                window.reactivating = true;
+                await held;
+            }
+            return config;
+        });
+        window.axios.interceptors.response.use((response) => {
+            if (response.config.method === 'patch') {
+                setTimeout(() => (window.reactivated = true), 200);
+            }
+            return response;
+        });
+    }");
+
+    $this->searchTomSelect($page, 'account_to', 'Dormant Bakery');
+    $page->click("#account_to-ts-dropdown [data-value=\"{$payee->id}\"]");
+    $this->waitUntil($page, 'window.reactivating');
+    $page->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save')
+        ->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    // Complete enough to be saved, but the user has not done so
+    standardModalOpen($page);
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->type('#transaction_amount_from', '20');
+    $page->script('() => window.release()');
+    $this->waitUntil($page, 'window.reactivated');
+    $page->assertScript('window.saves', 0);
+
+    $page->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, standardModalIsHidden());
+    $page->assertScript('window.saves', 1);
+})->group('extended');

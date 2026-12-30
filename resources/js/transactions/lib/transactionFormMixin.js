@@ -302,11 +302,18 @@ export default {
     prepareSubmit() {},
 
     async onSubmit() {
+      // Captured, because another transaction may be opened in the modal while this one is being saved
+      const { reactivated } = this;
+
       // Let in-flight reactivations settle (they never reject; failures clear the selection)
       await Promise.all(this.pendingActivations);
 
-      // Captured, because another transaction may be opened in the modal while this one is being saved
-      const { reactivated, deactivateAfterSave } = this;
+      // This transaction was discarded meanwhile: the form holds another one, see resetForm()
+      if (this.reactivated !== reactivated) {
+        return;
+      }
+
+      const { deactivateAfterSave } = this;
       const prepared = this.prepareSubmit();
 
       if (this.isTemplate) {
