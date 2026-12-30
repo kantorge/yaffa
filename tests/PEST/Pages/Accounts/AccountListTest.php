@@ -26,10 +26,11 @@ it('filters the account list by status and by name', function () {
     $page->click('label[for=table_filter_active_any]');
     $this->waitForTableRowCount($page, '#table', 8);
 
-    // These lists filter on keyup, which type() does not send
-    $page->clear($search)->typeSlowly($search, 'Searched account', 5);
+    $page->type($search, 'Searched account');
     $this->waitForTableRowCount($page, '#table', 1);
-    $page->clear($search)->typeSlowly($search, 'dummy', 5);
+    $page->type($search, 'dummy');
     $this->waitForTableRowCount($page, '#table', 0);
+    $page->click('#table_filter_search_text_clear');
+    $this->waitForTableRowCount($page, '#table', 8);
     $page->assertNoJavaScriptErrors();
 })->group('extended');

@@ -22,11 +22,12 @@ it('filters the tag list by status and by name', function () {
     $page->click('label[for=table_filter_active_any]');
     $this->waitForTableRowCount($page, '#table', $total);
 
-    // These lists filter on keyup, which type() does not send
-    $page->clear($search)->typeSlowly($search, $this->user->tags()->firstOrFail()->name, 5);
+    $page->type($search, $this->user->tags()->firstOrFail()->name);
     $this->waitForTableRowCount($page, '#table', 1);
-    $page->clear($search)->typeSlowly($search, 'dummy', 5);
+    $page->type($search, 'dummy');
     $this->waitForTableRowCount($page, '#table', 0);
+    $page->click('#table_filter_search_text_clear');
+    $this->waitForTableRowCount($page, '#table', $total);
     $page->assertNoJavaScriptErrors();
 })->group('extended');
 

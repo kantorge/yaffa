@@ -36,11 +36,12 @@ it('filters the category list by status, level and name', function () {
     $page->click('label[for=table_filter_category_level_any]');
     $this->waitForTableRowCount($page, '#table', $total);
 
-    // These lists filter on keyup, which type() does not send
-    $page->clear($search)->typeSlowly($search, 'Searched category', 5);
+    $page->type($search, 'Searched category');
     $this->waitForTableRowCount($page, '#table', 1);
-    $page->clear($search)->typeSlowly($search, 'dummy', 5);
+    $page->type($search, 'dummy');
     $this->waitForTableRowCount($page, '#table', 0);
+    $page->click('#table_filter_search_text_clear');
+    $this->waitForTableRowCount($page, '#table', $total);
     $page->assertNoJavaScriptErrors();
 })->group('extended');
 

@@ -171,7 +171,7 @@ document
   });
 document
   .getElementById('table_filter_search_text')
-  .addEventListener('keyup', filterData);
+  .addEventListener('input', filterData);
 
 // Initialize the "tree" for the investment group filter list
 const selectorTreeContainer = '#investment-group-tree-container';
