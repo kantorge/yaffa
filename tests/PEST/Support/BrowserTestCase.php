@@ -126,6 +126,16 @@ abstract class BrowserTestCase extends TestCase
     }
 
     /**
+     * Wait until the DataTable has exactly $count rows that match its current filters, on all of its pages.
+     */
+    public function waitForTableRowCount(object $page, string $selector, int $count): void
+    {
+        $table = $this->jsString($selector);
+        // $(...).DataTable() would initialize a table that is not ready yet, so check that first
+        $this->waitUntil($page, "$.fn.dataTable.isDataTable({$table}) && $({$table}).DataTable().rows({ search: 'applied' }).count() === {$count}");
+    }
+
+    /**
      * Return the id of the Tom Select-managed <select data-testid="$testId"> (Tom Select gives id-less selects one),
      * for use with the other Tom Select helpers.
      */

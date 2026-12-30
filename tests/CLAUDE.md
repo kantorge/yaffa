@@ -11,7 +11,6 @@ See [.ai/agents/testing.agent.md](../.ai/agents/testing.agent.md) for full testi
 | Feature        | `tests/Feature/` | HTTP endpoints, policies, validation, DB |
 | JS unit        | `resources/js/**/*.test.js` | Pure JS helpers (no DOM/Vue), `node:test` |
 | Browser (Pest) | `tests/PEST/`    | Critical E2E user journeys only          |
-| Browser (Dusk) | `tests/Browser/` | **Legacy** — no new Dusk tests           |
 
 Prefer Feature tests. Use browser tests sparingly — only when a full browser interaction is essential.
 
@@ -64,24 +63,16 @@ Colocated `*.test.js` files next to the module under test; no extra dependency. 
   seeding (`Tests\PEST\Support\BrowserTestCase::$seed`): migrate + `DatabaseSeeder` once per run, each
   test in a rolled-back transaction. Use the seeded demo user (`demo@yaffa.cc`)
 - Log in with `actingAs($user)`, not the login form (except for login tests)
-- Config overrides: `config([...])` — never `setConfig()`/duskapiconf
+- Config overrides: `config([...])`
 - Groups: `->group('critical')` / `->group('extended')`
-- Prefer IDs and `data-testid` selectors; no `sleep()`/`wait(n)`/`retry()` — wait on a condition
-- Mirror the Dusk layout (`tests/PEST/Pages/...`); shared helpers go in `tests/PEST/Support/`
+- Prefer IDs and `data-testid` selectors (existing `dusk="..."` attributes are plain attributes: select them with `[dusk="..."]`, but don't add new ones); no `sleep()`/`wait(n)`/`retry()` — wait on a condition
+- One folder per area in `tests/PEST/Pages/`; shared helpers go in `tests/PEST/Support/`
 - Each browser test's own closure must call `visit(` (the plugin scans the closure source for it to start
   Playwright and the in-process server). A helper may take the page, but must not be the only place `visit()` is called
-
-## Dusk-Specific (legacy)
-
-- Prefer `data-testid` selectors over CSS class or text selectors
-- No `sleep()` — use `waitFor` and `waitUntilMissing` instead
-- Focus on E2E journeys, not duplicating feature-level coverage
-- **`setConfig()`/`getConfig()` (via `alebatistella/duskapiconf`, `UsesDuskApiConfig` trait) persist overrides to `storage/app/duskapiconf_tmp.txt`.** The package's service provider re-applies that file's contents to `config()` on *every* non-production boot — any `artisan` command, not just Dusk runs — until the file is deleted; only an explicit `resetConfig()` call (or deleting the file) clears it. `tests/DuskTestCase.php::tearDown()` now deletes this file unconditionally after every Dusk test (survives assertion failures/exceptions, since `tearDown()` still runs), so this should no longer happen — but if a test run is killed outright (Ctrl+C, OOM), `tearDown()` never fires and the file can still leak. Symptom: a `config('yaffa.*')` value (e.g. `sandbox_mode`) is unexpectedly stuck at whatever a past Dusk test last set it to, in `artisan tinker`/`artisan test`/anywhere — not just within Dusk itself. Fix: `rm storage/app/duskapiconf_tmp.txt` (or check its contents first if you want to know what was overridden).
 
 ## Do NOT
 
 - Remove existing tests without explicit user approval
 - Weaken assertions to make tests pass
 - Introduce testing frameworks other than PHPUnit (legacy) and Pest 5
-- Write new Dusk tests
 - Add arbitrary delays or flaky environment-dependent behavior

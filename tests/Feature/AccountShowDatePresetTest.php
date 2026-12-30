@@ -14,7 +14,7 @@ use Tests\TestCase;
  * entirely server-side in AccountEntityController::show() and is handed to the page
  * as a `window.filters` JS variable (via JavaScriptFacade) for the Vue date filter
  * component to render - no client-side logic is involved, so this is covered here
- * instead of via Dusk.
+ * instead of in a browser test.
  */
 class AccountShowDatePresetTest extends TestCase
 {

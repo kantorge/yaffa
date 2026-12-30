@@ -6,6 +6,7 @@ import {
   renderDeleteAssetButton,
   initializeActiveFilter,
   initializeDeleteAssetButtonListener,
+  initializeStandardExternalSearch,
 } from '@/shared/lib/datatable';
 
 import {
@@ -331,9 +332,7 @@ initializeDeleteAssetButtonListener(
 
 // Listeners for filters
 initializeActiveFilter(table, 2);
-$('#table_filter_search_text').keyup(function () {
-  table.search($(this).val()).draw();
-});
+initializeStandardExternalSearch(table);
 
 $('input[name=table_filter_category_level]').on('change', function () {
   // If parents are needed, then exclude categories without parent

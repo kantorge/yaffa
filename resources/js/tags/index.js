@@ -3,6 +3,7 @@ import 'datatables.net-bs5';
 import {
   booleanToTableIcon,
   genericDataTablesActionButton,
+  initializeStandardExternalSearch,
 } from '@/shared/lib/datatable';
 import { getDataTablesLanguageOptions } from '@/shared/lib/i18n';
 import { confirmDelete } from '@/shared/lib/confirm';
@@ -140,6 +141,4 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
 $('input[name=table_filter_active]').on('change', function () {
   table.column(1).search(this.value).draw();
 });
-$('#table_filter_search_text').keyup(function () {
-  table.search($(this).val()).draw();
-});
+initializeStandardExternalSearch(table);
