@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesDatesWithOffset;
 use App\Casts\RecurrenceCountCast;
 use App\Models\Concerns\HasRecurrenceRule;
 use App\Services\RecurrenceRuleService;
@@ -89,6 +90,7 @@ class TransactionSchedule extends Model
 {
     use HasFactory;
     use HasRecurrenceRule;
+    use SerializesDatesWithOffset;
 
     protected function casts(): array
     {

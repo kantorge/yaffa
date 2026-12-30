@@ -13,6 +13,7 @@ use App\Models\AiDocument;
 use App\Models\AiDocumentFile;
 use App\Models\TransactionOrigin;
 use App\Models\User;
+use App\Services\AiDocumentDeletionService;
 use App\Services\DuplicateDetectionService;
 use App\Services\Import\ImportDuplicateDetectionService;
 use App\Services\Import\ImportNormalizationService;
@@ -208,10 +209,11 @@ class AiDocumentApiController extends Controller
     /**
      * Cleanup old AI documents
      *
-     * Queues the retention cleanup for the authenticated user. It deletes finalized AI documents older
-     * than the user's retention period (`document_retention_days`), together with their stored files and
-     * received emails, and emails a reminder about older documents that are not finalized. The
-     * transactions created from the documents are kept. Does nothing if no retention period is set.
+     * Queues the retention cleanup for the authenticated user. It deletes finalized, automatically
+     * recorded, duplicate and dismissed AI documents older than the user's retention period
+     * (`document_retention_days`), together with their stored files and received emails, and emails a
+     * reminder about older documents in any other status. The transactions created from the documents
+     * are kept. Does nothing if no retention period is set.
      */
     public function cleanupOldFiles(Request $request): JsonResponse
     {
@@ -263,8 +265,10 @@ class AiDocumentApiController extends Controller
             $query->where('updated_at', '>', Carbon::parse((string) $request->input('updated_since'))->setTimezone(config('app.timezone')));
         }
 
-        // Filter by status
-        if ($request->filled('status')) {
+        // Filter by status; 'unprocessed' is the "Any open" pseudo status: every status that is not terminal
+        if ($request->input('status') === 'unprocessed') {
+            $query->whereNotIn('status', AiDocumentStatus::terminal());
+        } elseif ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 
@@ -444,20 +448,9 @@ class AiDocumentApiController extends Controller
      * @throws AuthorizationException
      */
     #[Authorize('delete', 'aiDocument')]
-    public function destroy(AiDocument $aiDocument): JsonResponse
+    public function destroy(AiDocument $aiDocument, AiDocumentDeletionService $deletionService): JsonResponse
     {
-        // Delete stored files
-        foreach ($aiDocument->aiDocumentFiles as $file) {
-            /** @var AiDocumentFile $file */
-            Storage::disk('local')->delete($file->file_path);
-        }
-
-        // If linked to a received mail, delete it as well
-        if ($aiDocument->receivedMail) {
-            $aiDocument->receivedMail->delete();
-        }
-
-        $aiDocument->delete();
+        $deletionService->delete($aiDocument);
 
         return response()->json([], Response::HTTP_NO_CONTENT);
     }

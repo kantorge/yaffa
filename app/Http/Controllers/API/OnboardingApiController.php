@@ -80,6 +80,9 @@ class OnboardingApiController extends Controller
      * @uses onboardingTopicDataCategoryLearning
      * @uses onboardingTopicDataAiHints
      * @uses onboardingTopicDataImport
+     * @uses onboardingTopicDataInflationRates
+     * @uses onboardingTopicDataTransactionStandard
+     * @uses onboardingTopicDataTransactionInvestment
      */
     private function loadOnboardingSteps(string $topic): void
     {
@@ -219,5 +222,35 @@ class OnboardingApiController extends Controller
                 'icon' => 'fa fa-fw fa-info',
             ])
             ->completeIf(fn (User $model) => $model->hasFlag('viewProductTour-Import'));
+    }
+
+    private function onboardingTopicDataInflationRates(): void
+    {
+        Onboard::addStep(__('View the guided tour for this page'))
+            ->attributes([
+                'tour' => true,
+                'icon' => 'fa fa-fw fa-info',
+            ])
+            ->completeIf(fn (User $model) => $model->hasFlag('viewProductTour-InflationRates'));
+    }
+
+    private function onboardingTopicDataTransactionStandard(): void
+    {
+        Onboard::addStep(__('View the guided tour for this page'))
+            ->attributes([
+                'tour' => true,
+                'icon' => 'fa fa-fw fa-info',
+            ])
+            ->completeIf(fn (User $model) => $model->hasFlag('viewProductTour-TransactionStandard'));
+    }
+
+    private function onboardingTopicDataTransactionInvestment(): void
+    {
+        Onboard::addStep(__('View the guided tour for this page'))
+            ->attributes([
+                'tour' => true,
+                'icon' => 'fa fa-fw fa-info',
+            ])
+            ->completeIf(fn (User $model) => $model->hasFlag('viewProductTour-TransactionInvestment'));
     }
 }

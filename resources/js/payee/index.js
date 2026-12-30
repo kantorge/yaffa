@@ -247,7 +247,7 @@ const vueApp = createApp({
         })
         .catch(() => {
           toastHelpers.showErrorToast(
-            __('Error while updating default category'),
+            __('Could not update the default category'),
           );
         })
         .finally(() => {
@@ -333,7 +333,7 @@ const vueApp = createApp({
 
       ajaxIsBusy = true;
 
-      confirmDelete(__('Are you sure to want to delete this item?')).then(
+      confirmDelete(__('Are you sure you want to delete this item?')).then(
         (result) => {
           if (!result.isConfirmed) {
             ajaxIsBusy = false;
@@ -357,9 +357,7 @@ const vueApp = createApp({
               toastHelpers.showSuccessToast(__('Payee deleted'));
             })
             .catch(() => {
-              toastHelpers.showErrorToast(
-                __('Error while trying to delete payee'),
-              );
+              toastHelpers.showErrorToast(__('Could not delete the payee'));
             })
             .finally(() => {
               ajaxIsBusy = false;
@@ -631,7 +629,7 @@ window.table = $(dataTableSelector).DataTable({
         },
         error: function () {
           toastHelpers.showErrorToast(
-            __('Error while changing payee active state'),
+            __('Could not change the active state of the payee'),
           );
         },
         complete: function () {
@@ -693,7 +691,7 @@ window.table.contextualActions({
     },
     {
       type: 'option',
-      title: __('Merge into an other payee'),
+      title: __('Merge into another payee'),
       contextMenuClasses: ['text-primary'],
       iconClass: 'fa fa-random',
       action: function (selectedRows) {

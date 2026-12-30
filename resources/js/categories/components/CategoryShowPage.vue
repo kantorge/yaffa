@@ -6,6 +6,7 @@
           :category="category"
           :overview="overview"
           :base-currency="baseCurrency"
+          :inflation-adjusted="inflationAdjusted"
         ></category-overview-card>
 
         <div id="categoryActionsCard" class="card mb-3">
@@ -38,6 +39,14 @@
                 <i class="fa" :class="action.icon"></i>
               </a>
             </li>
+            <table-search-list-item
+              v-if="activeTab === 'transaction-list'"
+              v-model="listSearch"
+            ></table-search-list-item>
+            <inflation-switch
+              v-model="inflationAdjusted"
+              :earliest-year="earliestYear"
+            ></inflation-switch>
           </ul>
         </div>
 
@@ -62,12 +71,15 @@
 
       <div class="col-12 col-lg-9">
         <transaction-report-tabs
+          :inflation-adjusted="inflationAdjusted"
           :transactions="transactions"
           :busy="busy"
           :tabs="tabs"
           :matching-items-only="true"
           :category-ids="categoryIds"
           :use-breakdown-cache="false"
+          :list-search="listSearch"
+          @tab-shown="activeTab = $event"
           @drill-down="onDrillDown"
           @transaction-deleted="onTransactionDeleted"
         ></transaction-report-tabs>
@@ -81,8 +93,11 @@
 <script>
   import { __ } from '@/shared/lib/i18n';
   import { processTransaction } from '@/shared/lib/helpers';
+  import { loadInflationAdjusted } from '@/shared/lib/inflation';
   import * as toastHelpers from '@/shared/lib/toast';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
+  import TableSearchListItem from '@/shared/ui/datatable/TableSearchListItem.vue';
+  import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
   import TransactionReportTabs from '@/shared/ui/reports/TransactionReportTabs.vue';
   import TransactionShowModal from '@/transactions/components/display/Modal.vue';
   import CategoryBudgetsCard from './CategoryBudgetsCard.vue';
@@ -98,6 +113,8 @@
       CategoryRelatedCard,
       CategorySchedulesCard,
       DateRangeFilterCard,
+      InflationSwitch,
+      TableSearchListItem,
       TransactionReportTabs,
       TransactionShowModal,
     },
@@ -112,10 +129,17 @@
         dateTo: null,
         busy: false,
         transactions: [],
+        inflationAdjusted: loadInflationAdjusted(),
         requestCounter: 0,
+        activeTab: null,
+        listSearch: '',
       };
     },
     computed: {
+      // The lifetime totals can start earlier than the loaded transactions
+      earliestYear() {
+        return Number(this.overview.first_date?.slice(0, 4)) || null;
+      },
       // The category split and waterfall are meaningless for a single category
       tabs() {
         return [
@@ -147,7 +171,7 @@
           },
           {
             id: 'categoryMergeButton',
-            label: __('Merge into an other category'),
+            label: __('Merge into another category'),
             url: this.route('categories.merge.form', {
               categorySource: this.category.id,
             }),
@@ -198,7 +222,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Error getting transactions: :error', { error }),
+              __('Could not load the transactions: :error', { error }),
             );
           })
           .finally(() => {
@@ -225,9 +249,7 @@
             this.overview = response.data;
           })
           .catch(() => {
-            toastHelpers.showErrorToast(
-              __('Error while refreshing the overview'),
-            );
+            toastHelpers.showErrorToast(__('Could not refresh the overview'));
           });
       },
       // No in-page drill-down here: hand over to Find transactions

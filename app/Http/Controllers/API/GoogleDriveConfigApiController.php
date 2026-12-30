@@ -389,7 +389,7 @@ class GoogleDriveConfigApiController extends Controller
             return response()->json([
                 'error' => [
                     'code' => 'DRIVE_ERROR',
-                    'message' => __('Failed to list folders: :error', ['error' => $e->getMessage()]),
+                    'message' => __('Could not list the folders: :error', ['error' => $e->getMessage()]),
                 ],
             ], Response::HTTP_BAD_GATEWAY);
         } catch (Exception $e) {
@@ -401,7 +401,7 @@ class GoogleDriveConfigApiController extends Controller
             return response()->json([
                 'error' => [
                     'code' => 'UNKNOWN_ERROR',
-                    'message' => __('Failed to list folders: :error', ['error' => $e->getMessage()]),
+                    'message' => __('Could not list the folders: :error', ['error' => $e->getMessage()]),
                 ],
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -468,7 +468,7 @@ class GoogleDriveConfigApiController extends Controller
             return response()->json([
                 'error' => [
                     'code' => 'DRIVE_ERROR',
-                    'message' => __('Failed to list folders: :error', ['error' => $e->getMessage()]),
+                    'message' => __('Could not list the folders: :error', ['error' => $e->getMessage()]),
                 ],
             ], Response::HTTP_BAD_GATEWAY);
         } catch (Exception $e) {
@@ -479,7 +479,7 @@ class GoogleDriveConfigApiController extends Controller
             return response()->json([
                 'error' => [
                     'code' => 'UNKNOWN_ERROR',
-                    'message' => __('Failed to list folders: :error', ['error' => $e->getMessage()]),
+                    'message' => __('Could not list the folders: :error', ['error' => $e->getMessage()]),
                 ],
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }

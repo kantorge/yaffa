@@ -19,14 +19,18 @@
 </template>
 
 <script>
-  import * as am4core from '@amcharts/amcharts4/core';
-  import * as am4charts from '@amcharts/amcharts4/charts';
-  import am4themes_animated from '@amcharts/amcharts4/themes/animated';
+  import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import { applyAmChartsLocalization } from '@/shared/lib/i18n/amcharts';
   import {
     applyAmChartsColorTheme,
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
+
+  // Set by mounted() once amCharts is loaded
+  let am4core = null;
+  let am4charts = null;
+  let am4themes_animated = null;
+  let am4themes_dark = null;
 
   export default {
     name: 'QuantityHistoryCard',
@@ -60,16 +64,27 @@
         }
       },
     },
-    mounted() {
-      if (!this.hasData) return;
+    async mounted() {
+      const amCharts = await loadAmCharts();
+      if (!am4core) {
+        ({ am4core, am4charts, am4themes_animated, am4themes_dark } = amCharts);
+      }
+      // Unmounted while amCharts was loading
+      if (this.$.isUnmounted) {
+        return;
+      }
 
-      this.createChart();
+      // Registered even without data: the prices watcher creates the chart when data arrives
       this._colorModeHandler = () => {
         if (!this.hasData) return;
         if (this.chart) this.chart.dispose();
         this.createChart();
       };
       document.addEventListener(COLOR_MODE_EVENT, this._colorModeHandler);
+
+      if (!this.hasData) return;
+
+      this.createChart();
     },
     beforeUnmount() {
       document.removeEventListener(COLOR_MODE_EVENT, this._colorModeHandler);
@@ -79,8 +94,13 @@
     },
     methods: {
       createChart() {
+        // Called again by mounted() once amCharts is loaded
+        if (!am4core) {
+          return;
+        }
+
         am4core.useTheme(am4themes_animated);
-        applyAmChartsColorTheme(am4core);
+        applyAmChartsColorTheme(am4core, am4themes_dark);
 
         let chart = am4core.create(this.$refs.chartQuantity, am4charts.XYChart);
         applyAmChartsLocalization(

@@ -143,7 +143,7 @@ php artisan dusk                             # Run browser tests
 php artisan serve                           # Runs on http://localhost:8000
 
 # Or use Docker Compose (Laravel Sail)
-./vendor/bin/sail up                        # Full stack with MySQL, Mailhog, Selenium
+./vendor/bin/sail up                        # Full stack with MySQL, Mailpit, Selenium
 
 # Run development with live reload (uses concurrently)
 composer dev                                # Starts: server, queue, logs, vite

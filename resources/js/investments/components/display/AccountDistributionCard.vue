@@ -13,9 +13,7 @@
 
 <script>
   import Decimal from 'decimal.js';
-  import * as am4core from '@amcharts/amcharts4/core';
-  import * as am4charts from '@amcharts/amcharts4/charts';
-  import am4themes_animated from '@amcharts/amcharts4/themes/animated';
+  import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
     __,
     toFormattedCurrency,
@@ -25,6 +23,12 @@
     applyAmChartsColorTheme,
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
+
+  // Set by mounted() once amCharts is loaded
+  let am4core = null;
+  let am4charts = null;
+  let am4themes_animated = null;
+  let am4themes_dark = null;
 
   // The investment has a single price, so the share of quantity and of value is identical:
   // one chart covers both, the tooltip shows both figures.
@@ -72,7 +76,16 @@
         this.highlightSelected();
       },
     },
-    mounted() {
+    async mounted() {
+      const amCharts = await loadAmCharts();
+      if (!am4core) {
+        ({ am4core, am4charts, am4themes_animated, am4themes_dark } = amCharts);
+      }
+      // Unmounted while amCharts was loading
+      if (this.$.isUnmounted) {
+        return;
+      }
+
       this.rebuild();
       this._colorModeHandler = () => this.rebuild();
       document.addEventListener(COLOR_MODE_EVENT, this._colorModeHandler);
@@ -96,8 +109,13 @@
         });
       },
       createChart() {
+        // Called again by mounted() once amCharts is loaded
+        if (!am4core) {
+          return;
+        }
+
         am4core.useTheme(am4themes_animated);
-        applyAmChartsColorTheme(am4core);
+        applyAmChartsColorTheme(am4core, am4themes_dark);
 
         const chart = am4core.create(
           this.$refs.chartDistribution,

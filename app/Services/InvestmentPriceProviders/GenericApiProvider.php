@@ -187,10 +187,9 @@ class GenericApiProvider implements InvestmentPriceProvider
             );
         } catch (GuzzleException $exception) {
             throw new PriceProviderException(
-                "Generic API request failed: {$exception->getMessage()}",
+                'Generic API request failed: ' . PriceProviderException::describeHttpFailure($exception),
                 'generic_api',
-                $investment->symbol,
-                $exception
+                $investment->symbol
             );
         }
     }
@@ -263,7 +262,7 @@ class GenericApiProvider implements InvestmentPriceProvider
 
     public function getDisplayName(): string
     {
-        return __('Custom API (Advanced)');
+        return __('Custom API (advanced)');
     }
 
     public function getDescription(): string

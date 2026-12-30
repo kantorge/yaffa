@@ -1,10 +1,10 @@
 @extends('template.layouts.page')
 
-@section('title_postfix',  __('Account Groups'))
+@section('title_postfix',  __('Account groups'))
 
 @section('content_container_classes', 'container-lg')
 
-@section('content_header', __('Account Groups'))
+@section('content_header', __('Account groups'))
 
 @section('content')
     <div class="row">
@@ -39,6 +39,7 @@
 
             <div id="onboarding-card">
                 <onboarding-card
+                        class="mb-3"
                         card-title="{{ __('Guided tour') }}"
                         completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
                         topic="AccountGroups"

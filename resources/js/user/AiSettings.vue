@@ -2,25 +2,21 @@
   <div class="card border-info border-top-3 mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
       <div class="card-title">
-        {{ __('AI Processing Environment') }}
+        {{ __('AI processing environment') }}
       </div>
-      <div>
-        <span
-          class="fa fa-info-circle text-info"
-          :title="
-            __(
-              'These settings are provided by the system administrator, and displayed for informational purposes only.',
-            )
-          "
-          data-coreui-toggle="tooltip"
-          data-coreui-placement="top"
-        ></span>
-      </div>
+      <info-popover
+        :subject="__('AI processing environment')"
+        :content="
+          __(
+            'These settings are provided by the system administrator, and displayed for informational purposes only.',
+          )
+        "
+      ></info-popover>
     </div>
     <div class="card-body">
       <div class="row g-3">
         <div class="col-12 col-lg-6">
-          <h4 class="mb-2">{{ __('Store Incoming Emails') }}</h4>
+          <h4 class="mb-2">{{ __('Store incoming emails') }}</h4>
           <div class="mb-1">
             <strong>{{ __('Enabled') }}: </strong>
             <span
@@ -96,11 +92,12 @@
   import AiProviderSettings from './AiProviderSettings.vue';
   import GoogleDriveSettings from './GoogleDriveSettings.vue';
   import AiBehaviorSettings from './AiBehaviorSettings.vue';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
 
   export default {
     name: 'AiSettings',
     components: {
+      InfoPopover,
       'ai-provider-settings': AiProviderSettings,
       'google-drive-settings': GoogleDriveSettings,
       'ai-behavior-settings': AiBehaviorSettings,
@@ -130,7 +127,6 @@
     },
     mounted() {
       this.loadAiSettingsState();
-      initializeBootstrapTooltips();
     },
     methods: {
       loadAiSettingsState() {

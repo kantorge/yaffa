@@ -8,7 +8,7 @@
                     <div class="card-group d-block d-md-flex row">
                         <div class="card col-md-7 p-4 mb-0">
                             <div class="card-body">
-                                @include('template.components.flag-bar')
+                                @include('template.components.language-selector')
 
                                 <h1>
                                     {{ __('Login') }}
@@ -34,27 +34,27 @@
                                         </div>
                                         <div class="col-7 text-end">
                                             <a href="{{ route('password.request') }}" class="btn" role="button">
-                                                {{ __('Forgot Your Password?') }}
+                                                {{ __('Forgot your password?') }}
                                             </a>
                                         </div>
                                     </div>
                                 </form>
                             </div>
                         </div>
-                        <div class="card col-md-5 text-white bg-primary py-5">
+                        <div class="card col-md-5 auth-brand-panel py-5">
                             <div class="card-body text-center">
                                 <div>
                                     <h2>
-                                        <img src="{{ asset('images/logo-small.png')}}" alt="YAFFA Logo">
+                                        <img src="{{ asset('images/logo.png')}}" alt="YAFFA Logo">
                                         YAFFA
                                     </h2>
                                     <p>
                                         {{ __('YAFFA is an easy to use personal finance tracker.') }}
                                     </p>
-                                    <a href="{{ route('register') }}" class="btn btn-lg btn-light mt-3">
+                                    <a href="{{ route('register') }}" class="btn btn-outline-primary mt-3">
                                         {{ __('Register a new account') }}
                                     </a>
-                                    <a href="https://yaffa.cc/" target="_blank" class="btn btn-lg btn-link text-light mt-3">
+                                    <a href="https://yaffa.cc/" target="_blank" class="btn btn-link mt-3">
                                         {{ __('Learn more') }}
                                     </a>
                                 </div>

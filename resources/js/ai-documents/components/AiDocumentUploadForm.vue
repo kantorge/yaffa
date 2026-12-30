@@ -42,7 +42,7 @@
               <strong>{{ __('Important:') }}</strong>
               {{
                 __(
-                  'Once saved, this document cannot be modified and will be automatically processed. Please review your documents and custom instructions before submitting.',
+                  'Once saved, this document cannot be modified. It is processed automatically if AI processing is enabled. Please review your documents and custom instructions before submitting.',
                 )
               }}
               <button
@@ -154,9 +154,7 @@
                 rows="4"
                 maxlength="500"
               ></textarea>
-              <small class="form-text text-muted">
-                {{ form.note.length }}/500
-              </small>
+              <div class="form-text">{{ form.note.length }}/500</div>
             </div>
           </div>
           <div class="modal-footer">
@@ -183,7 +181,7 @@
               </span>
               <span v-else>
                 <i class="fa fa-upload me-2"></i>
-                {{ __('Upload and Process') }}
+                {{ __('Upload and process') }}
               </span>
             </button>
           </div>
@@ -326,7 +324,11 @@
         ) {
           this.errors.push(
             __(
-              `You can upload a maximum of ${this.maxFilesPerSubmission} files per submission. You currently have ${this.selectedFiles.length} files selected.`,
+              'You can upload a maximum of :max files per submission. You currently have :selected files selected.',
+              {
+                max: this.maxFilesPerSubmission,
+                selected: this.selectedFiles.length,
+              },
             ),
           );
           return;
@@ -339,7 +341,8 @@
           if (!allowedTypes.includes(extension)) {
             this.errors.push(
               __(
-                `File "${file.name}" has an unsupported format. Allowed formats: ${allowedTypes.join(', ')}`,
+                'File ":name" has an unsupported format. Allowed formats: :formats',
+                { formats: allowedTypes.join(', '), name: file.name },
               ),
             );
             continue;
@@ -348,16 +351,19 @@
           // Check file size
           if (file.size > this.maxFileSize * 1024 * 1024) {
             this.errors.push(
-              __(
-                `File "${file.name}" exceeds the maximum size of ${this.maxFileSize}MB`,
-              ),
+              __('File ":name" exceeds the maximum size of :size MB', {
+                size: this.maxFileSize,
+                name: file.name,
+              }),
             );
             continue;
           }
 
           // Check for duplicates
           if (this.selectedFiles.some((f) => f.name === file.name)) {
-            this.errors.push(__(`File "${file.name}" is already selected`));
+            this.errors.push(
+              __('File ":name" is already selected', { name: file.name }),
+            );
             continue;
           }
 
@@ -445,7 +451,7 @@
             }
           }
         } catch (error) {
-          this.errors.push(__('Network error: ' + error.message));
+          this.errors.push(__('Network error: ') + error.message);
         } finally {
           this.isSubmitting = false;
         }

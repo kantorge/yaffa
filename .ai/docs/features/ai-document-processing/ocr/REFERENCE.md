@@ -187,29 +187,23 @@ return [
 
 ### Test Coverage
 
-**24 tests across 5 files:**
+**15 tests across 4 files:**
 
-1. `tests/Unit/Helpers/OcrHelpersTest.php` - 5 tests
+1. `tests/Unit/Helpers/OcrHelpersTest.php` - 4 tests
    - Binary path validation
    - Availability checks
    - Version detection
 
-2. `tests/Unit/Helpers/OcrHelpersHttpTest.php` - 6 tests
-   - HTTP health checks
-   - Connection availability
-   - Timeout handling
+2. `tests/Unit/Helpers/OcrHelpersHttpTest.php` - 2 tests
+   - Unreachable HTTP service
+   - Invalid mode
 
-3. `tests/Feature/Services/OcrServiceHttpModeTest.php` - 3 tests
-    - Mode dispatching behavior
-    - HTTP mode availability path
-    - Binary mode switch behavior
-
-4. `tests/Feature/Services/PdfExtractionServiceTest.php` - 3 tests
+3. `tests/Feature/Services/PdfExtractionServiceTest.php` - 3 tests
     - Invalid PDF exception path
     - Empty/invalid extractable-text checks
     - Basic parser failure handling
 
-5. `tests/Feature/Services/TextExtractionServiceTest.php` - 7 tests
+4. `tests/Feature/Services/TextExtractionServiceTest.php` - 6 tests
    - File type routing
    - End-to-end extraction
 
@@ -220,7 +214,6 @@ return [
 vendor/bin/sail artisan test --filter Ocr --compact
 
 # Specific test classes
-vendor/bin/sail artisan test tests/Feature/Services/OcrServiceHttpModeTest.php
 vendor/bin/sail artisan test tests/Unit/Helpers/OcrHelpersTest.php
 
 # With coverage
@@ -362,7 +355,6 @@ tests/
 │       └── OcrHelpersHttpTest.php
 ├── Feature/
 │   └── Services/
-│       ├── OcrServiceHttpModeTest.php
 │       ├── PdfExtractionServiceTest.php
 │       └── TextExtractionServiceTest.php
 config/

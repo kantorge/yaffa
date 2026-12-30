@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Http\View\Composers\AccountGroupListComposer;
 use App\Http\View\Composers\AccountListComposer;
 use App\Http\View\Composers\CategoryParentListComposer;
 use App\Http\View\Composers\CurrencyListComposer;
@@ -38,15 +37,11 @@ class ViewServiceProvider extends ServiceProvider
         View::composer('template.layouts.page', JavaScriptVariablesComposer::class);
         View::composer('template.layouts.auth', JavaScriptVariablesComposer::class);
 
-        // Account form - all account groups
-        View::composer('accounts.form', AccountGroupListComposer::class);
-
         // Investment form - all investment groups
         View::composer('investments.form', InvestmentGroupListComposer::class);
 
-        // Investment form / Account form - all currencies
+        // Investment form - all currencies
         View::composer('investments.form', CurrencyListComposer::class);
-        View::composer('accounts.form', CurrencyListComposer::class);
 
         // Investment form - all price providers
         View::composer('investments.form', InvestmentPriceProviderListComposer::class);

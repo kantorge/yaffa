@@ -1,5 +1,7 @@
 @extends('template.layouts.page')
 
+@section('page_module', 'account/show')
+
 @section('title_postfix', __('Account details'))
 
 @section('content_container_classes', 'container-fluid')
@@ -21,22 +23,22 @@
             </div>
             <div class="collapse card-body show" aria-expanded="true" id="cardOverview">
                 <dl class="row mb-0">
-                    <dt class="col-8">{{ __('Active') }}</dt>
-                    <dd class="col-4">
+                    <dt class="col-6">{{ __('Active') }}</dt>
+                    <dd class="col-6">
                         @if ($account->active)
                             <i class="fa fa-check-square text-success" title="{{ __('Yes') }}"></i>
                         @else
                             <i class="fa fa-square text-danger" title="{{ __('No') }}"></i>
                         @endif
                     </dd>
-                    <dt class="col-8">{{ __('Currency') }}</dt>
-                    <dd class="col-4">{{ $account->config->currency->iso_code }}</dd>
-                    <dt class="col-8">{{ __('Opening balance') }}</dt>
-                    <dd class="col-4" id="overviewOpeningBalance"><i class="fa fa-spin fa-spinner"></i></dd>
-                    <dt class="col-8">{{ __('Current cash value') }}</dt>
-                    <dd class="col-4" id="overviewCurrentCash"><i class="fa fa-spin fa-spinner"></i></dd>
-                    <dt class="col-8">{{ __('Current balance with investments') }}</dt>
-                    <dd class="col-4" id="overviewCurrentBalance"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Currency') }}</dt>
+                    <dd class="col-6">{{ $account->config->currency->iso_code }}</dd>
+                    <dt class="col-6">{{ __('Opening balance') }}</dt>
+                    <dd class="col-6" id="overviewOpeningBalance"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Current cash value') }}</dt>
+                    <dd class="col-6" id="overviewCurrentCash"><i class="fa fa-spin fa-spinner"></i></dd>
+                    <dt class="col-6">{{ __('Current balance with investments') }}</dt>
+                    <dd class="col-6" id="overviewCurrentBalance"><i class="fa fa-spin fa-spinner"></i></dd>
                 </dl>
             </div>
         </div>
@@ -54,9 +56,9 @@
                     <span class="nav-link">
                         {{ __('Edit account') }}
                     </span>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('account-entity.edit', ['type' => 'account', 'account_entity' => $account->id]) }}">
+                    <button class="btn btn-sm btn-outline-primary" id="button-edit-account" type="button" title="{{ __('Edit account') }}">
                         <i class="fa-solid fa-edit"></i>
-                    </a>
+                    </button>
                 </li>
                 <li class="list-group-item d-flex justify-content-between">
                     <span class="nav-link">
@@ -70,7 +72,7 @@
                     <span class="nav-link">
                         {{ __('Show account cash flow') }}
                     </span>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('reports.cashflow', ['accountEntity' => $account->config->id]) }}">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('reports.cashflow', ['accountEntity' => $account->id]) }}">
                         <i class="fa-solid fa-chart-line"></i>
                     </a>
                 </li>
@@ -102,14 +104,17 @@
             </div>
         </div>
 
-        <h2>{{ __('Transaction filters') }}</h2>
-
         <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between">
-                <div class="card-title">
-                    {{ __('Reconciled') }}
+            <div class="card-header">
+                <div class="card-title collapse-control" data-coreui-toggle="collapse"
+                    data-coreui-target="#cardTransactionFilters">
+                    <i class="fa fa-angle-down"></i>
+                    {{ __('Transaction filters') }}
                 </div>
-                <div>
+            </div>
+            <ul class="list-group list-group-flush collapse show" aria-expanded="true" id="cardTransactionFilters">
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ __('Reconciled') }}</span>
                     <div class="btn-group" role="group" aria-label="Toggle button group for reconciled state">
                         <input type="radio" class="btn-check" name="reconciled" id="reconciled_yes"
                             value="{{ __('Reconciled') }}">
@@ -124,13 +129,21 @@
                         </label>
 
                         <input type="radio" class="btn-check" name="reconciled" id="reconciled_no"
-                            value="{{ __('Uncleared') }}">
-                        <label class="btn btn-sm btn-outline-primary" for="reconciled_no" title="{{ __('Uncleared') }}">
+                            value="{{ __('Unreconciled') }}">
+                        <label class="btn btn-sm btn-outline-primary" for="reconciled_no" title="{{ __('Unreconciled') }}">
                             <span class="fa fa-fw fa-close"></span>
                         </label>
                     </div>
-                </div>
-            </div>
+                </li>
+                <li class="list-group-item">
+                    <div class="input-group">
+                        <input type="text" id="accountSearch" class="form-control"
+                            placeholder="{{ __('Search…') }}" aria-label="{{ __('Search') }}" autocomplete="off">
+                        <button type="button" id="accountSearchClear" class="btn btn-outline-secondary"
+                            title="{{ __('Clear search') }}"><i class="fa fa-times"></i></button>
+                    </div>
+                </li>
+            </ul>
         </div>
         <div id="account-date-range-filter">
             <date-range-filter-card
@@ -178,7 +191,7 @@
                             title="{{ __('New investment transaction') }}"><i class="fa fa-line-chart"></i></button>
                     </div>
                 </div>
-                <div class="card-body">
+                <div class="card-body no-datatable-search">
                     <table class="table table-bordered table-hover no-footer" id="historyTable"></table>
                 </div>
             </div>
@@ -214,12 +227,16 @@
                     </a>
                 </div>
             </div>
-            <div class="card-body">
+            <div class="card-body no-datatable-search">
                 <table class="table table-bordered table-hover no-footer" id="scheduleTable"></table>
             </div>
         </div>
+
+        <div id="accountAiDocuments"></div>
     </div>
 </div>
+
+<div id="accountFormApp"></div>
 
 <div id="app">
     <transaction-show-modal></transaction-show-modal>

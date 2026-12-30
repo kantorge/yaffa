@@ -1,102 +1,58 @@
 <template>
   <div
     :id="'transaction_item_' + id"
-    class="list-group-item mb-2 transaction_item_row"
+    class="py-1 transaction_item_row"
+    :class="{ 'transaction-item-suggested': hasSuggestion }"
   >
-    <!-- Item description banner for AI recommendations -->
+    <!-- What the document says about this item, in line with the columns of the inputs below -->
     <div
-      v-if="recommended_category_id || description"
-      class="alert mb-2 py-2 px-3 d-flex justify-content-between align-items-center"
-      :class="aiAlertClass"
+      v-if="hasSuggestion"
+      class="row row-gap-2 align-items-center mb-2"
+      data-testid="item-suggestion"
     >
-      <div class="d-flex align-items-center gap-3">
-        <i class="fa fa-receipt me-2"></i>
-
-        <div class="d-inline-flex align-items-center">
-          <input
-            :id="learnRecommendationToggleId"
-            v-model="learnRecommendation"
-            type="checkbox"
-            class="btn-check"
-            :disabled="!categoryIdData"
-            :title="learnRecommendationTooltip"
-            :aria-label="learnRecommendationTooltip"
-            autocomplete="off"
-            value="1"
-            @change="onLearnRecommendationChange"
-          />
-          <label
-            class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-1"
-            :for="learnRecommendationToggleId"
-            :title="learnRecommendationTooltip"
-            :aria-label="learnRecommendationTooltip"
-          >
-            <i class="fa fa-database" aria-hidden="true"></i>
-          </label>
-        </div>
-
-        <div>
-          {{ description }}
-          <span v-if="showAddButton">
-            → {{ recommended_category_full_name }}
-          </span>
-        </div>
+      <div class="col-12 col-xl-4 d-flex align-items-center gap-2">
+        <input
+          :id="learnRecommendationToggleId"
+          v-model="learnRecommendation"
+          type="checkbox"
+          class="btn-check"
+          :disabled="!categoryIdData"
+          :title="learnRecommendationTooltip"
+          :aria-label="learnRecommendationTooltip"
+          autocomplete="off"
+          value="1"
+          @change="onLearnRecommendationChange"
+        />
+        <label
+          class="btn btn-outline-primary btn-sm"
+          :for="learnRecommendationToggleId"
+          :title="learnRecommendationTooltip"
+          :aria-label="learnRecommendationTooltip"
+        >
+          <i class="fa fa-database" aria-hidden="true"></i>
+        </label>
+        <span class="fw-semibold text-break">{{ description }}</span>
+        <button
+          type="button"
+          class="btn btn-sm btn-danger ms-auto d-xl-none"
+          :title="__('Remove transaction item')"
+          :aria-label="__('Remove transaction item')"
+          @click="removeItem"
+        >
+          <span class="fa fa-trash"></span>
+        </button>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <!-- Status badge for AI suggestions -->
-        <span
-          v-if="recommended_category_id && isRecommendationAccepted"
-          class="badge bg-success text-white ms-1"
-          :title="__('Using AI recommendation')"
-        >
-          <i class="fa fa-check me-1"></i>{{ __('AI suggested') }}
-        </span>
-        <span
-          v-else-if="recommended_category_id && !isRecommendationAccepted"
-          class="badge bg-warning text-dark ms-1"
-          :title="__('AI recommendation overridden')"
-        >
-          <i class="fa fa-edit me-1"></i>{{ __('Modified') }}
-        </span>
 
-        <!-- Confidence badge for AI suggestions -->
-        <span
-          v-if="match_type === 'ai' && confidence_score !== null"
-          class="badge"
-          :class="confidenceBadgeClass"
-          :title="__('AI confidence score')"
-        >
-          {{ formatConfidence }}%
-        </span>
-
-        <span
-          v-else-if="description !== null && confidence_score === null"
-          class="badge"
-          :class="'bg-danger'"
-          :title="__('No AI match found')"
-        >
-          {{ __('No AI match found') }}
-        </span>
-
-        <!-- Exact match badge -->
-        <span
-          v-else-if="match_type === 'exact'"
-          class="badge bg-success"
-          :title="__('Exact match from learning')"
-        >
-          <i class="fa fa-check me-1"></i>{{ __('Exact') }}
-        </span>
-
+      <div class="col-12 col-xl d-flex flex-wrap align-items-center gap-2">
         <!-- Remove button for high-confidence matches -->
         <button
           v-if="showRemoveButton"
           type="button"
-          class="btn btn-sm btn-outline-warning"
+          class="btn btn-sm btn-outline-primary"
           :title="__('Remove suggestion (will not learn)')"
-          style="white-space: nowrap"
           @click="removeSuggestion"
         >
-          <i class="fa fa-trash me-1"></i>{{ __('Remove') }}
+          <i class="fa fa-xmark me-1"></i>{{ __('Remove') }}
         </button>
 
         <!-- Add button for low-confidence or no match -->
@@ -105,31 +61,57 @@
           type="button"
           class="btn btn-sm btn-outline-success"
           :title="__('Accept suggestion')"
-          style="white-space: nowrap"
           @click="acceptSuggestion"
         >
           <i class="fa fa-check me-1"></i>{{ __('Add') }}
         </button>
+        <span v-if="showAddButton">{{ recommended_category_full_name }}</span>
+
+        <span
+          v-if="suggestionStatus"
+          class="badge text-wrap text-start"
+          :class="suggestionStatus.class"
+          :title="suggestionStatus.title"
+        >
+          <i
+            v-if="suggestionStatus.icon"
+            class="fa me-1"
+            :class="suggestionStatus.icon"
+            aria-hidden="true"
+          ></i
+          >{{ suggestionStatus.text }}
+        </span>
       </div>
     </div>
 
     <div class="row">
-      <div class="col-9 col-sm-4 order-first order-sm-0 form-group">
-        <span class="form-label">
+      <div
+        class="col-xl-4 order-first order-xl-0 mb-2 mb-xl-0 form-group"
+        :class="hasSuggestion ? 'col-12' : 'col-9'"
+      >
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-category-${id}`"
+        >
           {{ __('Category') }}
-        </span>
+        </label>
         <select
+          :id="`transaction-item-category-${id}`"
           class="form-select category"
           :data-testid="'transaction-item-category-' + id"
         ></select>
       </div>
-      <div class="col-12 col-sm-2 form-group">
-        <span class="form-label">
+      <div class="col-6 col-md-4 col-xl-2 mb-2 mb-md-0 form-group">
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-amount-${id}`"
+        >
           {{ __('Amount') }}
           <span v-if="currencySymbol">({{ currencySymbol }})</span>
-        </span>
+        </label>
         <div class="input-group">
           <MathInput
+            :id="`transaction-item-amount-${id}`"
             v-model="amountData"
             class="form-control transaction_item_amount"
           ></MathInput>
@@ -138,17 +120,22 @@
             type="button"
             class="btn btn-info load_remainder"
             :title="__('Assign remaining amount to this item')"
+            :aria-label="__('Assign remaining amount to this item')"
             @click="loadRemainder"
           >
             <span class="fa fa-copy"></span>
           </button>
         </div>
       </div>
-      <div class="col-12 col-sm-2 form-group">
-        <span class="form-label">
+      <div class="col-6 col-md-4 col-xl-2 mb-2 mb-md-0 form-group">
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-tags-${id}`"
+        >
           {{ __('Tags') }}
-        </span>
+        </label>
         <select
+          :id="`transaction-item-tags-${id}`"
           class="form-select tag"
           :data-testid="'transaction-item-tags-' + id"
         ></select>
@@ -161,11 +148,15 @@
           {{ __('This category expects a tag') }}
         </div>
       </div>
-      <div class="col-12 col-sm-3 form-group">
-        <span class="form-label">
+      <div class="col-12 col-md-4 col-xl form-group">
+        <label
+          class="form-label item-label"
+          :for="`transaction-item-comment-${id}`"
+        >
           {{ __('Comment') }}
-        </span>
+        </label>
         <input
+          :id="`transaction-item-comment-${id}`"
           v-model="commentData"
           class="form-control transaction_item_comment"
           type="text"
@@ -174,7 +165,8 @@
         />
       </div>
       <div
-        class="col-3 col-sm-1 order-first order-sm-last d-flex justify-content-end align-items-start"
+        class="col-3 col-xl-auto order-first order-xl-last justify-content-end align-items-start align-items-xl-center"
+        :class="hasSuggestion ? 'd-none d-xl-flex' : 'd-flex'"
       >
         <button
           type="button"
@@ -262,61 +254,78 @@
         commentData: this.comment,
         isRecommendationAccepted: false,
         suggestionRemoved: false,
+        categoryChanged: false,
         learnRecommendation: this.match_type === 'exact' ? false : true,
         tagRequiredCategoryIds: new Set(),
       };
     },
 
     computed: {
-      // The selected category expects a tag (e.g. a recharge claim number)
-      tagRequired() {
+      // The selected category expects a tag (e.g. a recharge claim number), but there is none
+      isMissingRequiredTag() {
         return (
           this.tagReminder &&
-          this.tagRequiredCategoryIds.has(this.categoryIdData)
+          this.tagRequiredCategoryIds.has(this.categoryIdData) &&
+          (this.tags || []).length === 0
         );
       },
 
-      isMissingRequiredTag() {
-        return this.tagRequired && (this.tags || []).length === 0;
+      hasSuggestion() {
+        return !!(this.recommended_category_id || this.description);
       },
 
       /**
-       * Determine which alert class to use based on match type and confidence
+       * The one badge of the suggestion: where the category comes from, or that it is not used
        */
-      aiAlertClass() {
+      suggestionStatus() {
+        const confidence =
+          this.match_type === 'ai' && this.confidence_score !== null
+            ? ` ${Math.round(this.confidence_score * 100)}%`
+            : '';
+
+        if (!this.recommended_category_id) {
+          return this.confidence_score === null
+            ? {
+                text: __('No AI match found'),
+                title: __('No AI match found'),
+                class: 'bg-danger',
+              }
+            : null;
+        }
+
+        // Waiting for the user to add it or to choose something else
+        if (!this.isRecommendationAccepted && !this.categoryChanged) {
+          return {
+            text: __('AI suggested') + confidence,
+            title: __('Suggested category'),
+            class: 'bg-warning text-dark',
+          };
+        }
+
+        if (!this.isRecommendationAccepted) {
+          return {
+            text: __('Modified') + confidence,
+            title: __('AI recommendation overridden'),
+            icon: 'fa-edit',
+            class: 'bg-warning text-dark',
+          };
+        }
+
         if (this.match_type === 'exact') {
-          return 'alert-success';
+          return {
+            text: __('Exact'),
+            title: __('Exact match from learned categories'),
+            icon: 'fa-check',
+            class: 'bg-success',
+          };
         }
-        if (this.match_type === 'ai') {
-          if (this.confidence_score >= this.confidenceThreshold) {
-            return 'alert-info';
-          }
-          return 'alert-warning';
-        }
-        return 'alert-info';
-      },
 
-      /**
-       * Format confidence score as percentage
-       */
-      formatConfidence() {
-        if (this.confidence_score === null) {
-          return '--';
-        }
-        return Math.round(this.confidence_score * 100);
-      },
-
-      /**
-       * Badge styling for confidence score
-       */
-      confidenceBadgeClass() {
-        if (this.confidence_score >= 0.8) {
-          return 'bg-success';
-        }
-        if (this.confidence_score >= this.confidenceThreshold) {
-          return 'bg-info';
-        }
-        return 'bg-warning';
+        return {
+          text: __('AI suggested') + confidence,
+          title: __('Using AI recommendation'),
+          icon: 'fa-check',
+          class: 'bg-success',
+        };
       },
 
       learnRecommendationToggleId() {
@@ -325,7 +334,7 @@
 
       learnRecommendationTooltip() {
         if (!this.categoryIdData) {
-          return __('Select category first to store learning');
+          return __('Select a category first, so it can be learned');
         }
 
         if (this.learnRecommendation) {
@@ -403,6 +412,7 @@
           placeholder: __('Select category'),
           onChange: (value) => {
             this.categoryIdData = value ? Number(value) : null;
+            this.categoryChanged = true;
 
             // Track if user is changing from recommendation
             if (this.recommended_category_id) {
@@ -668,3 +678,47 @@
     },
   };
 </script>
+
+<style scoped>
+  /*
+   * An item from a document is several lines of related text and inputs, so it has a surface of its own. It reaches
+   * into the padding of the card, so that the inputs stay in line with the column headers.
+   */
+  .transaction-item-suggested {
+    margin: 0.75rem -0.625rem;
+    padding: 0.625rem !important;
+    border-radius: var(--cui-border-radius);
+    background: color-mix(in srgb, var(--cui-body-color) 7%, transparent);
+  }
+
+  /* Below the one-line layout an item takes several lines, so a line separates it from the previous one */
+  @media (max-width: 1199.98px) {
+    .transaction_item_row
+      + .transaction_item_row:not(.transaction-item-suggested) {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem !important;
+      border-top: 1px solid
+        color-mix(in srgb, var(--cui-body-color) 30%, transparent);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .transaction_item_row
+      + .transaction_item_row:not(.transaction-item-suggested) {
+      margin-top: 0.375rem;
+    }
+  }
+
+  /* Visually hidden where the item list has a column header */
+  @media (min-width: 1200px) {
+    .item-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

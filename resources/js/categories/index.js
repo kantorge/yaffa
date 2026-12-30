@@ -125,7 +125,9 @@ window.table = $(dataTableSelector).DataTable({
           return link;
         }
 
-        return `${link} <i class="fa fa-info-circle text-muted ms-1" data-coreui-toggle="tooltip" data-coreui-placement="top" data-coreui-trigger="hover focus" title="${escapeHtml(row.description)}"></i>`;
+        const description = escapeHtml(row.description);
+
+        return `${link} <button type="button" class="help-popover-trigger" aria-label="${escapeHtml(__('Help: :subject', { subject: row.name }))}" data-help-content="${description}"><i class="fa fa-circle-info" aria-hidden="true"></i></button>`;
       },
     },
     {
@@ -250,7 +252,7 @@ window.table = $(dataTableSelector).DataTable({
           '<a href="' +
           route('categories.merge.form', { categorySource: data }) +
           '" class="btn btn-xs btn-primary" title="' +
-          __('Merge into an other category') +
+          __('Merge into another category') +
           '"><i class="fa fa-random"></i></a> '
         );
       },
@@ -319,7 +321,7 @@ window.table = $(dataTableSelector).DataTable({
         },
         error: function (_data) {
           toastHelpers.showErrorToast(
-            __('Error while changing category active state.'),
+            __('Could not change the active state of the category.'),
           );
         },
         complete: function (_data) {

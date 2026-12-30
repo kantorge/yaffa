@@ -31,6 +31,7 @@ return [
     "can" => "Le champ :attribute contient une valeur non autorisée.",
     "confirmed" => "La confirmation de l'attribut :attribute ne correspond pas.",
     "contains" => "Le champ :attribute ne contient pas de valeur obligatoire.",
+    "current_password" => "Le mot de passe est incorrect.",
     "custom" => [
         "attribute-name" => [
             "rule-name" => "message personnalisé"
@@ -83,7 +84,7 @@ return [
     "list" => "Le champ :attribute doit être une liste.",
     "lowercase" => "Le champ :attribute doit être en minuscules.",
     "lt" => [
-        "array" => "L'attribut :attribute doit avoir moins d'éléments :value.",
+        "array" => "L'attribut :attribute doit avoir moins de :value éléments.",
         "file" => "L'attribut :attribute doit être inférieur à :value kilobytes.",
         "numeric" => "L'attribut :attribute doit être inférieur à la valeur :value.",
         "string" => "L'attribut :attribute doit contenir moins de caractères que la valeur :value."
@@ -96,7 +97,10 @@ return [
     ],
     "mac_address" => "Le champ :attribute doit être une adresse MAC valide.",
     "max" => [
-        "array" => "L'attribut :attribute ne peut pas contenir plus de :max éléments."
+        "array" => "L'attribut :attribute ne peut pas contenir plus de :max éléments.",
+        "file" => "L'attribut :attribute ne peut pas dépasser :max kilobytes.",
+        "numeric" => "L'attribut :attribute ne peut pas être supérieur à :max.",
+        "string" => "L'attribut :attribute ne peut pas contenir plus de :max caractères."
     ],
     "max_digits" => "Le champ :attribute ne doit pas contenir plus de :max chiffres.",
     "mimes" => "L'attribut :attribute doit être un fichier de type : :values.",
@@ -117,6 +121,13 @@ return [
     "not_in" => "L'attribut sélectionné :attribute est invalide.",
     "not_regex" => "Le format :attribute est invalide.",
     "numeric" => "L'attribut :attribute doit être un nombre.",
+    "password" => [
+        "letters" => "Le champ :attribute doit contenir au moins une lettre.",
+        "mixed" => "Le champ :attribute doit contenir au moins une majuscule et une minuscule.",
+        "numbers" => "Le champ :attribute doit contenir au moins un chiffre.",
+        "symbols" => "Le champ :attribute doit contenir au moins un symbole.",
+        "uncompromised" => "La valeur de :attribute est apparue dans une fuite de données. Veuillez en choisir une autre pour :attribute."
+    ],
     "present" => "Le champ :attribute doit être présent.",
     "present_if" => "Le champ :attribute doit être présent lorsque :other est :value.",
     "present_unless" => "Le champ :attribute doit être présent sauf si :other est :value.",
@@ -144,7 +155,7 @@ return [
         "array" => "L'attribut :attribute doit contenir des éléments :size.",
         "file" => "L'attribut :attribute doit être :size kilobytes.",
         "numeric" => "L'attribut :attribute doit être :size.",
-        "string" => "L'attribut :attribute doit avoir une taille de caractères."
+        "string" => "L'attribut :attribute doit contenir :size caractères."
     ],
     "starts_with" => "L'attribut :attribute doit commencer par l'une des valeurs suivantes : :values.",
     "string" => "L'attribut :attribute doit être une chaîne de caractères.",

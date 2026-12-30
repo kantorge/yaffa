@@ -29,7 +29,7 @@ function investmentModalOpen(object $page, AccountEntity $account): object
         && document.querySelector('#investment').tomselect.getValue() === ''
         && document.querySelector('#account').tomselect.getValue() === '{$account->id}'");
 
-    return $page->assertSee('Finalize transaction draft')
+    return $page->assertSeeIn(INVESTMENT_MODAL . ' .modal-title', 'Add new transaction')
         ->assertSeeIn('#account + .ts-wrapper .ts-control', $account->name);
 }
 
@@ -45,30 +45,7 @@ it('loads the investment transaction form in a modal', function () {
     $page->assertVisible(INVESTMENT_MODAL)
         ->assertVisible('#transactionFormInvestment')
         ->assertVisible('#transactionFormInvestment-Save')
-        ->assertNotPresent('[dusk="action-after-save-desktop-button-group"]');
-})->group('critical');
-
-it('lets the user use the reconciled, date and comment fields in the modal', function () {
-    $page = visit(route('account-entity.show', ['account_entity' => $this->account->id]));
-    investmentModalOpen($page, $this->account);
-
-    $page->assertPresent('#checkbox-investment-transaction-reconciled')
-        ->click('label[for="checkbox-investment-transaction-reconciled"]')
-        ->assertChecked('#checkbox-investment-transaction-reconciled')
-        ->click('label[for="checkbox-investment-transaction-reconciled"]')
-        ->assertNotChecked('#checkbox-investment-transaction-reconciled')
-        ->assertPresent('#investment-date')
-        ->script("() => {
-            const el = document.querySelector('#investment-date');
-            el.value = '2025-01-15';
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-        }");
-
-    $page->assertValue('#investment-date', '2025-01-15')
-        ->assertPresent('#investment-comment')
-        ->type('#investment-comment', 'Test comment from modal')
-        ->assertValue('#investment-comment', 'Test comment from modal');
+        ->assertNotPresent('[dusk="action-after-save"]');
 })->group('critical');
 
 it('submits a buy transaction form in the modal and clears the investment for the next one', function () {

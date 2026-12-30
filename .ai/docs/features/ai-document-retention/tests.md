@@ -1,6 +1,6 @@
 # AI Document Retention — Test Coverage Map
 
-Stack: PHPUnit only (no Pest), Feature tests preferred, Dusk only for critical E2E (see `tests/CLAUDE.md`). Run: `vendor/bin/sail artisan test --compact <files>`.
+Stack: PHPUnit, Pest for newer tests, Feature tests preferred, Dusk only for critical E2E (see `tests/CLAUDE.md`). Run: `vendor/bin/sail artisan test --compact <files>`.
 
 **Verified today:** the five files below were run against this branch — 153 tests, 304 assertions, all passing. There is no JS test for the retention UI, and CI configuration was not inspected for this map (see "CI gate").
 
@@ -23,7 +23,7 @@ Stack: PHPUnit only (no Pest), Feature tests preferred, Dusk only for critical E
 | 13 | Setting validation | flows F1.2 | 1–3650 or null accepted; 0, negative, 3651, non-numeric → 422 | `AiUserSettingsApiV1Test::test_v1_update_rejects_invalid_document_retention_days` (+ set/clear test) | integration | existing |
 | 14 | Setting resolved / exposed | architecture | `null` by default; value round-trips | `AiUserSettingsApiV1Test`, `AiUserSettingsResolverTest` | unit + integration | existing |
 | 15 | Ability gate on settings + maintenance endpoints | permissions matrix | Token without `settings` → 403 | `ApiAbilityEnforcementTest` (rows `maintenance.cleanup-ai-document-old-files`, AI settings) | integration | existing |
-| 16 | Unauthenticated cannot trigger cleanup; authenticated queues for own id | flows F3 | 401 / queued with caller id | `AiDocumentMaintenanceApiTest` (2 tests) | integration | existing |
+| 16 | Unauthenticated cannot trigger cleanup; authenticated queues for own id | flows F3 | 401 / queued with caller id | `AiDocumentMaintenanceApiTest` (queueing), `tests/Feature/API/V1/ApiRouteAuthTest.php` (every `api/v1` route) | integration | existing |
 | 17 | Text-input path fix | architecture "Data changes" | Stored under readable path; migration repairs `'1'` rows only | `AiDocumentStorageAndDeletionTest::test_text_input_is_stored_under_a_readable_file_path`, `::test_migration_repairs_text_input_file_paths_only` | integration | existing |
 | 18 | Failed write leaves no document | flows (upload) | No orphan document; no job queued | `AiDocumentStorageAndDeletionTest::test_a_failed_file_write_leaves_no_document_behind_and_queues_nothing` | integration | existing |
 | 19 | Maintenance page: Drive warning + disabled button | flows F3 | Warning only with enabled Drive config lacking post-import action; button disabled without period | `AiDocumentStorageAndDeletionTest::test_maintenance_page_*` (2 tests) | integration | existing |
@@ -36,7 +36,7 @@ Stack: PHPUnit only (no Pest), Feature tests preferred, Dusk only for critical E
 | 26 | FK is `SET NULL` | architecture "Data changes" | Deleting a document keeps its transaction with `ai_document_id = null` | `AiDocumentStorageAndDeletionTest::test_deleting_a_document_keeps_its_transaction` (behavioural, uses the real FK). The migration's `down()` is not exercised: DDL implicitly commits inside the `RefreshDatabase` transaction | integration | existing (up only) |
 | 27 | `unprocessed` pseudo-status filter in the table | flows F5 link target | Matches every non-terminal status | none (no JS test) | manual / JS unit | **none** |
 | 28 | Settings-form Drive confirmation dialog | flows F1.5 | Shown only on change and when Drive keeps files | none | manual | **none** |
-| 29 | Manual delete path guard | flows F6 | Not present in code — rule does not exist | n/a | — | gap (see below) |
+| 29 | Manual delete path guard and disk failure | flows F6 | Own files deleted, others kept; document kept if files can't be deleted | `AiDocumentManualDeletionTest` (2 Pest tests) | integration | existing |
 
 ## Proposed tests
 
@@ -48,5 +48,5 @@ Not inspected in detail; check `.github/workflows/` (if present) before applying
 
 ## Gaps — documented but unverified (ranked by exposure)
 
-1. **Manual delete vs. purge parity (F6)** — manual delete removes files without a path guard; not documented as a rule, not tested.
+1. **Manual delete vs. purge parity (F6)** — resolved: both use `AiDocumentDeletionService`, see row 29.
 2. **Frontend filter and confirm dialog (#27, #28)** — only reviewable manually; the confirm is the sole UI protection for Drive re-import.

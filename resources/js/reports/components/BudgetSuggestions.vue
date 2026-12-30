@@ -9,7 +9,7 @@
         @click="open = !open"
       >
         <i
-          class="fa fa-fw text-muted"
+          class="fa fa-fw"
           :class="open ? 'fa-angle-down' : 'fa-angle-right'"
         ></i>
         <span class="card-title mb-0">{{ __('Budget check') }}</span>
@@ -588,7 +588,7 @@
             this.$emit('series-state', 'done');
             this.error =
               error.response?.data?.message ||
-              __('Failed to run the budget check: :error', {
+              __('Could not run the budget check: :error', {
                 error: error.message,
               });
           })
@@ -718,7 +718,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Failed to update the category: :error', {
+              __('Could not update the category: :error', {
                 error: error.response?.data?.message || error.message,
               }),
             );

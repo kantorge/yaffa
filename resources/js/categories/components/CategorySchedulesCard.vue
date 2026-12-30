@@ -7,7 +7,7 @@
       <i class="fa fa-spinner fa-spin me-1"></i>{{ __('Loading') + '...' }}
     </div>
     <div v-else-if="failed" class="card-body text-danger">
-      {{ __('Error while loading scheduled transactions') }}
+      {{ __('Could not load the scheduled transactions') }}
     </div>
     <div v-else-if="schedules.length === 0" class="card-body text-muted">
       {{ __('No upcoming scheduled transactions') }}

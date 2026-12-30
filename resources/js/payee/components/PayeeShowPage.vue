@@ -6,6 +6,7 @@
           :payee="payee"
           :overview="overview"
           :base-currency="baseCurrency"
+          :inflation-adjusted="inflationAdjusted"
         ></payee-overview-card>
 
         <div id="payeeActionsCard" class="card mb-3">
@@ -64,11 +65,11 @@
             <li
               class="list-group-item d-flex justify-content-between align-items-center"
             >
-              {{ __('Merge into an other payee') }}
+              {{ __('Merge into another payee') }}
               <a
                 class="btn btn-sm btn-primary"
                 :href="mergeUrl"
-                :title="__('Merge into an other payee')"
+                :title="__('Merge into another payee')"
               >
                 <i class="fa fa-random"></i>
               </a>
@@ -88,6 +89,14 @@
                 <i class="fa fa-trash"></i>
               </button>
             </li>
+            <table-search-list-item
+              v-if="activeTab === 'transaction-list'"
+              v-model="listSearch"
+            ></table-search-list-item>
+            <inflation-switch
+              v-model="inflationAdjusted"
+              :earliest-year="earliestYear"
+            ></inflation-switch>
           </ul>
         </div>
 
@@ -99,6 +108,7 @@
 
         <payee-category-recommendation
           v-if="suggestion"
+          class="mb-4"
           :suggestion="suggestion"
           @accepted="onSuggestionAccepted"
         ></payee-category-recommendation>
@@ -117,9 +127,12 @@
 
       <div class="col-12 col-lg-9">
         <transaction-report-tabs
+          :inflation-adjusted="inflationAdjusted"
           :transactions="transactions"
           :busy="busy"
           :use-breakdown-cache="false"
+          :list-search="listSearch"
+          @tab-shown="activeTab = $event"
           @drill-down="onDrillDown"
           @transaction-deleted="onTransactionDeleted"
         ></transaction-report-tabs>
@@ -139,9 +152,12 @@
 <script>
   import { __ } from '@/shared/lib/i18n';
   import { processTransaction } from '@/shared/lib/helpers';
+  import { loadInflationAdjusted } from '@/shared/lib/inflation';
   import { confirmDelete } from '@/shared/lib/confirm';
   import * as toastHelpers from '@/shared/lib/toast';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
+  import TableSearchListItem from '@/shared/ui/datatable/TableSearchListItem.vue';
+  import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
   import TransactionReportTabs from '@/shared/ui/reports/TransactionReportTabs.vue';
   import TransactionShowModal from '@/transactions/components/display/Modal.vue';
   import PayeeCategoryRecommendation from '@/dashboard/components/widgets/PayeeCategoryRecommendation.vue';
@@ -161,6 +177,8 @@
       PayeeProfileCard,
       PayeeSchedulesCard,
       SimilarPayeesCard,
+      InflationSwitch,
+      TableSearchListItem,
       TransactionReportTabs,
       TransactionShowModal,
     },
@@ -176,10 +194,17 @@
         dateTo: null,
         busy: false,
         transactions: [],
+        inflationAdjusted: loadInflationAdjusted(),
         requestCounter: 0,
+        activeTab: null,
+        listSearch: '',
       };
     },
     computed: {
+      // The lifetime totals can start earlier than the loaded transactions
+      earliestYear() {
+        return Number(this.overview.first_date?.slice(0, 4)) || null;
+      },
       // "none" means: don't load data until the user picks a range
       defaultDatePreset() {
         return window.YAFFA.userSettings.account_details_date_range || 'none';
@@ -224,7 +249,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Error getting transactions: :error', { error }),
+              __('Could not load the transactions: :error', { error }),
             );
           })
           .finally(() => {
@@ -251,9 +276,7 @@
             this.overview = response.data;
           })
           .catch(() => {
-            toastHelpers.showErrorToast(
-              __('Error while refreshing the overview'),
-            );
+            toastHelpers.showErrorToast(__('Could not refresh the overview'));
           });
       },
       // No in-page drill-down here: hand over to Find transactions
@@ -276,7 +299,7 @@
         };
       },
       deletePayee() {
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;
@@ -295,7 +318,7 @@
                 // E.g. "Payee is in use": the overview doesn't count schedules
                 toastHelpers.showErrorToast(
                   error.response?.data?.error ||
-                    __('Error while trying to delete payee'),
+                    __('Could not delete the payee'),
                 );
               });
           },

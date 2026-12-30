@@ -218,10 +218,13 @@
             .catch((error) => {
               this.deleteButtonBusy = false;
               showErrorToast(
-                __('Error deleting transaction (#:transactionId): :error', {
-                  transactionId: this.transaction.id,
-                  error: error,
-                }),
+                __(
+                  'Could not delete the transaction (#:transactionId): :error',
+                  {
+                    transactionId: this.transaction.id,
+                    error: error,
+                  },
+                ),
               );
             });
         });

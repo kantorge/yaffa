@@ -183,7 +183,7 @@ Phases 1, 2 and 3 are independent of each other and can run in any order or in p
     - Name and _featured_ inputs appear.
     - Submit serializes only the filled fields to a v2 draft and POSTs or PATCHes the template API.
     - Stale-reference notices show as a dismissible alert above the form.
-- Using a template: dispatch `initiateCreateFromDraft` with `detail.templateId`. The modal passes it on as `transaction_template_id` and focuses the first empty required field (the date for the parking example). Templates with more than 3 items open the standalone page instead, as the AI viewer does.
+- Using a template: dispatch `initiateCreateFromDraft` with `detail.templateId`. The modal passes it on as `transaction_template_id` and focuses the first empty required field (the date for the parking example). Templates with more than 5 items open the standalone page instead, as the AI viewer does.
 - Template list page (`resources/js/transaction-templates/`): a DataTable with name, payee, type, use count and last used, plus actions use / edit / delete / toggle featured.
 - _Save as template_ entries: the transaction show page and the transaction list action menus.
 - Dashboard widget `widgets/TransactionTemplates.vue`: a card with up to 6 featured templates, one _use_ button each, an empty state linking to the list page, and loading and error states. Placed in `Dashboard.vue`'s left column.

@@ -20,7 +20,7 @@
       </li>
       <li v-if="learningEntries.length > 0" class="list-group-item">
         <div class="small text-muted">
-          {{ __('AI learning entries') }}
+          {{ __('Learned categories') }}
           (<a :href="route('category-learning.index')">{{ __('Manage') }}</a
           >)
         </div>

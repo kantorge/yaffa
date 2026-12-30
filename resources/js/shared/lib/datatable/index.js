@@ -315,6 +315,19 @@ export function muteCellWithValue(column, mutedValue) {
   }
 }
 
+// Investment name with its symbol; plain text for sorting and searching
+export function investmentLabel(investment, type) {
+  if (!investment) {
+    return '';
+  }
+
+  if (type !== 'display') {
+    return `${investment.name} (${investment.symbol})`;
+  }
+
+  return `${escapeHtml(investment.name)} <small class="text-muted">(${escapeHtml(investment.symbol)})</small>`;
+}
+
 // These objects can be used to standard data display in various dataTable column definitions
 // The usage assumes that the underlying transaction object has also unified format
 export const transactionColumnDefinition = {
@@ -349,9 +362,9 @@ export const transactionColumnDefinition = {
 
   // Standard payee or investment name
   payee: {
-    title: __('Payee'),
+    title: __('Payee / Investment'),
     defaultContent: '',
-    render: function (_data, _type, row) {
+    render: function (_data, type, row) {
       const typeConfig = getTransactionTypeConfig(row.transaction_type);
 
       if (typeConfig.category === 'standard') {
@@ -370,7 +383,7 @@ export const transactionColumnDefinition = {
       }
 
       if (typeConfig.category === 'investment') {
-        return row.config.account.name;
+        return investmentLabel(row.config.investment, type);
       }
 
       // Special case for history view
@@ -637,7 +650,7 @@ export function deleteTransactionRow(selector, id) {
     .catch(function (error) {
       // Emit a custom event to global scope about the result
       toastHelpers.showErrorToast(
-        __('Error deleting transaction (#:transactionId): :error', {
+        __('Could not delete the transaction (#:transactionId): :error', {
           transactionId: id,
           error: error,
         }),
@@ -713,7 +726,7 @@ export function triggerTransactionQuickView(id) {
     })
     .catch((error) => {
       toastHelpers.showErrorToast(
-        __('Error getting transactions: :error', { error: error }),
+        __('Could not load the transactions: :error', { error: error }),
       );
     });
 }
@@ -825,7 +838,7 @@ export function initializeDeleteAssetButtonListener(
 
       button.addClass('busy');
 
-      confirmDelete(__('Are you sure to want to delete this item?')).then(
+      confirmDelete(__('Are you sure you want to delete this item?')).then(
         (result) => {
           if (!result.isConfirmed) {
             button.removeClass('busy');
@@ -840,8 +853,7 @@ export function initializeDeleteAssetButtonListener(
             })
             .catch(function (error) {
               toastHelpers.showErrorToast(
-                error.response?.data?.error ||
-                  __('Error while trying to delete item'),
+                error.response?.data?.error || __('Could not delete the item'),
               );
             })
             .finally(function () {
@@ -989,7 +1001,7 @@ export function categoryTree(
               callback.call(this, categories);
             })
             .catch(() => {
-              toastHelpers.showErrorToast(__('Failed to load categories'));
+              toastHelpers.showErrorToast(__('Could not load the categories'));
               callback.call(this, []);
             });
         },

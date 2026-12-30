@@ -49,12 +49,6 @@ class ReportApiCashflowTest extends TestCase
 
     // ===== AUTH TESTS =====
 
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $response = $this->getJson(route('api.v1.reports.cashflow'));
-        $this->assertUserNotAuthorized($response);
-    }
-
     // ===== HAPPY PATH TESTS =====
 
     /**

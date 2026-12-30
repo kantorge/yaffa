@@ -25,34 +25,6 @@ class CurrencyRateManagementTest extends DuskTestCase
         }
     }
 
-    public function test_user_can_view_currency_rates(): void
-    {
-        // Get the main test user
-        $user = User::firstWhere('email', $this::USER_EMAIL);
-
-        // The user is expected to have EUR and USD currencies
-        $fromCurrency = $user->currencies->firstWhere('iso_code', 'EUR');
-        $toCurrency = $user->currencies->firstWhere('iso_code', 'USD');
-
-        // Create some rates
-        CurrencyRate::factory()
-            ->betweenCurrencies($fromCurrency, $toCurrency)
-            ->count(3)
-            ->create();
-
-        $this->browse(function (Browser $browser) use ($user, $fromCurrency, $toCurrency) {
-            $browser
-                ->loginAs($user)
-                ->visitRoute('currency-rate.index', ['from' => $fromCurrency, 'to' => $toCurrency])
-                ->waitFor('#currencyRateApp')
-                // The main test user has English as preferred language by default
-                ->assertSee('Overview')
-                ->assertSee('Actions')
-                ->assertSee('Date')
-                ->assertSee('Currency rate values');
-        });
-    }
-
     public function test_user_can_add_currency_rate(): void
     {
         // Get the main test user
@@ -71,7 +43,7 @@ class CurrencyRateManagementTest extends DuskTestCase
                 ->click('button.add-currency-rate-button')
                 ->whenAvailable('#currencyRateModal.show', function (Browser $modal) {
                     $modal
-                        ->assertSee('Add Currency Rate')
+                        ->assertSee('Add currency rate')
                         // This is expexted to be a date input in US format (mm/dd/yyyy)
                         ->type('#rateDate', '01/15/2024')
                         ->type('#rateValue', '1.2345')
@@ -120,7 +92,7 @@ class CurrencyRateManagementTest extends DuskTestCase
                 ->click($editSelector)
                 ->whenAvailable('#currencyRateModal.show', function (Browser $modal) {
                     $modal
-                        ->assertSee('Edit Currency Rate')
+                        ->assertSee('Edit currency rate')
                         ->clear('#rateValue')
                         ->type('#rateValue', '1.2222')
                         ->click('button.btn-primary');
@@ -167,7 +139,7 @@ class CurrencyRateManagementTest extends DuskTestCase
                 ->click($deleteSelector)
                 // Wait for SweetAlert2 confirmation
                 ->waitFor('.swal2-popup', 5)
-                ->assertSee('Are you sure to want to delete this item?')
+                ->assertSee('Are you sure you want to delete this item?')
                 // Confirm deletion
                 ->click('.swal2-confirm')
                 // Wait for success toast

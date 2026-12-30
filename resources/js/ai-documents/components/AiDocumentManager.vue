@@ -2,6 +2,7 @@
   <div class="row">
     <div class="col-12 col-lg-3">
       <onboarding-card
+        class="mb-3"
         :card-title="__('Guided tour')"
         :completed-message="
           __('You can dismiss this widget to hide it forever.')
@@ -106,6 +107,7 @@
   import { __ } from '@/shared/lib/i18n';
   import * as toastHelpers from '@/shared/lib/toast';
   import { readDateRangeParams } from '@/shared/lib/date/dateRangeParams';
+  import { fetchAllDocuments } from '../lib/fetchAllDocuments';
 
   const reviewCounts = ref({ autoRecorded: 0, conflicts: 0 });
   const documents = ref([]);
@@ -238,12 +240,6 @@
     rebuildUrl();
   };
 
-  const normalizeDocuments = (apiDocuments) =>
-    apiDocuments.map((document) => ({
-      ...document,
-      files: document.files || document.ai_document_files || [],
-    }));
-
   const fetchDocuments = async ({ dateFrom, dateTo }) => {
     if (isLoading.value) {
       return;
@@ -252,37 +248,17 @@
     isLoading.value = true;
 
     try {
-      const allDocuments = [];
-      const perPage = 100;
-      let page = 1;
-      let lastPage = 1;
-
-      do {
-        const response = await window.axios.get(
-          route('api.v1.documents.index'),
-          {
-            params: {
-              page,
-              per_page: perPage,
-              date_from: dateFrom || undefined,
-              date_to: dateTo || undefined,
-            },
-          },
-        );
-
-        allDocuments.push(...(response.data?.data || []));
-        lastPage = response.data?.meta?.last_page || 1;
-        page += 1;
-      } while (page <= lastPage);
-
-      documents.value = normalizeDocuments(allDocuments);
+      documents.value = await fetchAllDocuments({
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+      });
 
       await nextTick();
       applyTableFilters();
     } catch (error) {
       documents.value = [];
       toastHelpers.showErrorToast(
-        __('Error while loading AI documents: :errorMessage', {
+        __('Could not load the AI documents: :errorMessage', {
           errorMessage: error.response?.data?.message || error.message,
         }),
       );
@@ -349,7 +325,7 @@
       await onDocumentCreated();
     } catch (error) {
       toastHelpers.showErrorToast(
-        __('Error while reprocessing document: :errorMessage', {
+        __('Could not reprocess the document: :errorMessage', {
           errorMessage: error.response?.data?.message || error.message,
         }),
       );

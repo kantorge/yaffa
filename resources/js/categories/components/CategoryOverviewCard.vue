@@ -83,7 +83,10 @@
 
         <dt class="col-6">{{ __('Total paid') }}</dt>
         <dd class="col-6">
-          {{ formatMoney(overview.withdrawal_total) }}
+          {{ formatMoney(totals.paid) }}
+          <small v-if="totals.adjusted" class="text-muted">
+            ({{ __('Inflation applied') }})
+          </small>
           <i
             v-if="overview.rates_missing"
             class="fa fa-exclamation-triangle text-warning"
@@ -97,7 +100,10 @@
 
         <dt class="col-6">{{ __('Total received') }}</dt>
         <dd class="col-6">
-          {{ formatMoney(overview.deposit_total) }}
+          {{ formatMoney(totals.received) }}
+          <small v-if="totals.adjusted" class="text-muted">
+            ({{ __('Inflation applied') }})
+          </small>
           <i
             v-if="overview.rates_missing"
             class="fa fa-exclamation-triangle text-warning"
@@ -115,6 +121,10 @@
 
 <script>
   import { __, toFormattedCurrency, toFormattedDate } from '@/shared/lib/i18n';
+  import {
+    getInflationAdjustment,
+    overviewTotals,
+  } from '@/shared/lib/inflation';
 
   const AGGREGATION_LABELS = {
     month: 'Month',
@@ -128,11 +138,18 @@
       category: { type: Object, required: true },
       overview: { type: Object, required: true },
       baseCurrency: { type: Object, default: null },
+      inflationAdjusted: { type: Boolean, default: false },
     },
     data() {
-      return { locale: window.YAFFA.userSettings.locale };
+      return {
+        locale: window.YAFFA.userSettings.locale,
+        referenceYear: getInflationAdjustment()?.reference_year,
+      };
     },
     computed: {
+      totals() {
+        return overviewTotals(this.overview, this.inflationAdjusted);
+      },
       daysSinceLast() {
         if (!this.overview.last_date) {
           return null;

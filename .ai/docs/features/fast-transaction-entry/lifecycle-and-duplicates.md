@@ -40,9 +40,9 @@ As built. Design intent: [specification](../../specifications/fast-transaction-e
 
 ## Manual entry
 
-- `POST /api/v1/transactions/duplicate-check` (`TransactionApiController::duplicateCheck`, `read`): `{transactions, documents}` matching amount, date window, payee and account of the entry. Transfers and investments return empty lists. `exclude_transaction_id` leaves out the transaction being edited.
+- `POST /api/v1/transactions/duplicate-check` (`TransactionApiController::duplicateCheck`, `read`): `{transactions, documents}` matching amount, date window, payee and account of the entry. Transfers and investments return empty lists. `exclude_transaction_id` leaves out the transaction being edited, or the source of a clone.
 - `TransactionRequest` accepts `close_ai_document_id` (owned, `ready_for_review` or `awaiting_itemization`, different from `ai_document_id`). After the transaction is committed, `TransactionCreationService::closeAiDocument()` locks the document and, if it is still open, writes a `duplicate_of` origin and sets `duplicate`. A document that changed in the meantime is skipped; saving is never blocked. The update (edit) path ignores the field.
-- `TransactionFormStandard.vue`: debounced (500 ms) check once accounts, date and amount are filled (not for templates, schedules, transfers); a non-blocking warning above the save buttons lists transactions and open documents, each document with a *close this document when saving* checkbox (one at a time; hidden when editing).
+- `TransactionFormStandard.vue`: debounced (500 ms) check once accounts, date and amount are filled (not for templates, schedules, transfers); a non-blocking warning above the transaction items lists transactions and open documents, each document with a *close this document when saving* checkbox (one at a time; hidden when editing). The *Duplicate check* block in the bar at the end of the form, next to the allocation, shows the state of the check (waiting for the listed missing fields, checking, nothing found, possible duplicate, unavailable); on phones it is left out while it has nothing to tell yet, and it is hidden where the check does not run. Saving drops a check that is still pending or running, because it would find the transaction being saved; a rejected save makes up for it.
 
 ## Dismiss and reprocess
 

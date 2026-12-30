@@ -1,10 +1,10 @@
 @extends('template.layouts.page')
 
-@section('title_postfix', __('Investment Groups'))
+@section('title_postfix', __('Investment groups'))
 
 @section('content_container_classes', 'container-lg')
 
-@section('content_header', __('Investment Groups'))
+@section('content_header', __('Investment groups'))
 
 @section('content')
 <div class="row">
@@ -24,7 +24,7 @@
                     </a>
                     <a class="btn btn-sm btn-success"
                         href="{{ route('investment-groups.create') }}" title="{{ __('New investment group') }}">
-                        <i class="fa fa-plus"></i>
+                        <i class="fa fa-fw fa-plus"></i>
                     </a>
                 </li>
 
@@ -32,14 +32,14 @@
                     <a href="{{  route('investments.index') }}">{{ __('Manage investments') }}</a>
                     <a class="btn btn-sm btn-outline-primary"
                         href="{{  route('investments.index') }}" title="{{ __('Manage investments') }}">
-                        <i class="fa fa-line-chart"></i>
+                        <i class="fa fa-fw fa-line-chart"></i>
                     </a>
                 </li>
             </ul>
         </div>
 
         <div id="onboarding-card">
-            <onboarding-card card-title="{{ __('Guided tour') }}"
+            <onboarding-card class="mb-3" card-title="{{ __('Guided tour') }}"
                 completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
                 topic="InvestmentGroups"></onboarding-card>
         </div>

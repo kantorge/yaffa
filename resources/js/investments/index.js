@@ -33,6 +33,7 @@ let table = $('#investmentSummary').DataTable({
         return `<a href="${window.route('investments.show', row.id)}" title="${__('View investment details')}">${data}</a>`;
       },
       type: 'html',
+      className: 'dt-nowrap',
     },
     {
       data: 'active',
@@ -151,7 +152,7 @@ let table = $('#investmentSummary').DataTable({
             loadInvestments();
           },
           error: function (_data) {
-            alert(__('Error changing investment active state'));
+            alert(__('Could not change the active state of the investment'));
             loadInvestments();
           },
         });
@@ -166,7 +167,7 @@ let table = $('#investmentSummary').DataTable({
         const button = this;
 
         // Confirm the action with the user
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;
@@ -206,7 +207,7 @@ let table = $('#investmentSummary').DataTable({
               },
               error: function (_data) {
                 toastHelpers.showErrorToast(
-                  __('Error while trying to delete investment'),
+                  __('Could not delete the investment'),
                 );
               },
               complete: function (_data) {
@@ -225,7 +226,10 @@ let table = $('#investmentSummary').DataTable({
     style: 'os',
   },
   deferRender: true,
-  scrollY: '500px',
+  // The data arrives after the init: let the browser size the columns by their actual content
+  autoWidth: false,
+  // Fills the window below the page title and the table header
+  scrollY: 'max(20rem, calc(100dvh - 14rem))',
   scrollCollapse: true,
   stateSave: false,
   processing: true,
@@ -361,7 +365,7 @@ table.contextualActions({
             })
             .catch((error) => {
               toastHelpers.showErrorToast(
-                __('Error while trying to delete investment: :errorMessage', {
+                __('Could not delete the investment: :errorMessage', {
                   errorMessage: error.response.data.message || error.message,
                 }),
               );
@@ -400,10 +404,36 @@ dataTableHelpers.investmentGroupTree(
 
 // Listeners for filters
 $('input[name="table_filter_active"]').on('change', loadInvestments);
+$('input[name="table_filter_active"]').on('change', updateActiveFilterCount);
 document
   .getElementById('investment-summary-retry')
   .addEventListener('click', loadInvestments);
 dataTableHelpers.initializeStandardExternalSearch(table);
+
+// Small screens have their own search field above the table: keep it in step with the one of the Filters card
+const searchInput = document.getElementById('table_filter_search_text');
+const mobileSearchInput = document.getElementById('mobileSearch');
+mobileSearchInput.addEventListener('input', () => {
+  searchInput.value = mobileSearchInput.value;
+  table.search(mobileSearchInput.value).draw();
+});
+searchInput.addEventListener('input', () => {
+  mobileSearchInput.value = searchInput.value;
+});
+
+// The filters are in a closed panel on small screens: the button that opens it shows how many are in effect
+let isGroupFilterActive = false;
+function updateActiveFilterCount() {
+  const isActiveFilterActive = !document.getElementById(
+    'table_filter_active_any',
+  ).checked;
+  const count = Number(isActiveFilterActive) + Number(isGroupFilterActive);
+  const badge = document.getElementById('activeFilterCount');
+  badge.textContent = count;
+  badge.hidden = count === 0;
+}
+updateActiveFilterCount();
+
 function filterInvestmentGroup() {
   const selectedNodes = $(selectorTreeContainer).jstree().get_checked(true);
   const selectedInvestmentGroupNames = selectedNodes.map(
@@ -413,6 +443,11 @@ function filterInvestmentGroup() {
     .column(2)
     .search(selectedInvestmentGroupNames.join('|'), true, false)
     .draw();
+
+  // The root node is checked if all groups are. No checked group means no filter, too.
+  isGroupFilterActive =
+    selectedNodes.length > 0 && !selectedNodes.some((node) => node.id === '0');
+  updateActiveFilterCount();
 }
 
 function loadInvestments() {
@@ -458,6 +493,12 @@ function loadInvestments() {
 
 loadInvestments();
 
+// The tour points at the control that is visible at the current screen size
+const firstVisible = (selectors) => () =>
+  [...document.querySelectorAll(selectors)].find(
+    (element) => element.offsetParent !== null,
+  );
+
 // Define the steps for the onboarding widget
 window.onboardingTourSteps = [
   {
@@ -488,7 +529,7 @@ window.onboardingTourSteps = [
     },
   },
   {
-    element: '#cardActions',
+    element: firstVisible('#cardActions, #mobileActions'),
     popover: {
       title: __('New investment'),
       description: __(
@@ -497,20 +538,20 @@ window.onboardingTourSteps = [
     },
   },
   {
-    element: '#button-manage-investment-groups',
+    element: firstVisible('#button-manage-investment-groups, #mobileActions'),
     popover: {
-      title: __('Investment Groups'),
+      title: __('Investment groups'),
       description: __(
         'Investments are organized into groups to help you categorize and manage them effectively. You can create, edit, or delete investment groups as needed.',
       ),
     },
   },
   {
-    element: '#table_filter_search_text',
+    element: firstVisible('#table_filter_search_text, #mobileSearch'),
     popover: {
       title: __('Search investments'),
       description: __(
-        'Use this search box to quickly find investments by any table filed, like name, symbol, or ISIN number.',
+        'Use this search box to quickly find investments by any table field, like name, symbol, or ISIN number.',
       ),
     },
   },

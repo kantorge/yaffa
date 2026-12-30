@@ -17,6 +17,8 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Middleware('auth:sanctum')]
@@ -35,15 +37,25 @@ class InvestmentApiController extends Controller
     ) {
     }
 
+    /**
+     * List investments with their current holdings
+     *
+     * Each investment has its quantity and latest price in its own currency, and `value_base`: their product in
+     * the user's base currency, as a decimal string. `holdings` splits the quantity and the value by account, for
+     * the accounts where the quantity is not zero. A value is null if the price or the exchange rate is missing.
+     */
     #[Authorize('viewAny', Investment::class)]
     public function summary(InvestmentSummaryRequest $request): JsonResponse
     {
         $active = $request->validated('active', '1');
 
-        return response()->json(['data' => $this->investmentService->getSummary(
+        // One snapshot for both reads, so that the holdings add up to the quantity even if a transaction is saved meanwhile
+        $investments = DB::transaction(fn (): Collection => $this->investmentService->addHoldingValues(
+            $this->investmentService->getSummary($request->user(), $active === 'all' ? null : (bool) $active),
             $request->user(),
-            $active === 'all' ? null : (bool) $active,
-        )]);
+        ));
+
+        return response()->json(['data' => $investments]);
     }
 
     /**

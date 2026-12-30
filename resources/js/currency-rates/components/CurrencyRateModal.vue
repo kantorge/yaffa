@@ -5,7 +5,7 @@
         <div class="modal-header">
           <h5 class="modal-title">
             {{
-              isEditMode ? __('Edit Currency Rate') : __('Add Currency Rate')
+              isEditMode ? __('Edit currency rate') : __('Add currency rate')
             }}
           </h5>
           <button
@@ -23,6 +23,7 @@
                 id="rateDate"
                 v-model="formData.date"
                 type="date"
+                max="9999-12-31"
                 class="form-control"
                 :class="{ 'is-invalid': errors.date }"
                 required

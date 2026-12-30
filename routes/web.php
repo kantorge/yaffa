@@ -7,8 +7,10 @@ use App\Http\Controllers\AiHintController;
 use App\Http\Controllers\CategoryLearningController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CurrencyRateController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AiDocumentController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\InflationRateController;
 use App\Http\Controllers\InvestmentController;
 use App\Http\Controllers\InvestmentGroupController;
 use App\Http\Controllers\InvestmentPriceController;
@@ -25,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 /*********************
  * Generic routes
  ********************/
-Route::view('/', 'pages.dashboard')->middleware(['auth', 'verified'])->name('home');
+Route::get('/', DashboardController::class)->name('home');
 Route::view('/terms', 'pages.sandbox-terms')->name('terms');
 
 /*********************
@@ -34,8 +36,8 @@ Route::view('/terms', 'pages.sandbox-terms')->name('terms');
 Route::resource('account-groups', AccountGroupController::class)->except(['show', 'destroy']);
 
 Route::resource('account-entity', AccountEntityController::class)
-    // Destroy is expected to be handled only using the AccountEntityApiController
-    ->except(['destroy']);
+    // Writes are handled only by the API controllers; create and edit redirect to the modal of the list
+    ->except(['store', 'update', 'destroy']);
 
 Route::get('/account/history/{account}/{withForecast?}', [AccountEntityController::class, 'history'])
     ->name('account.history');
@@ -70,11 +72,15 @@ Route::get('/ai-hints', [AiHintController::class, 'index'])
  * Currency and currency rate related routes
  ********************/
 Route::resource('currencies', CurrencyController::class)->except(['show', 'destroy']);
-Route::get('currencies/{currency}/setDefault', [CurrencyController::class, 'setDefault'])
+Route::post('currencies/{currency}/setDefault', [CurrencyController::class, 'setDefault'])
     ->name('currencies.setDefault');
 
 Route::get('/currencyrates/{from}/{to}', [CurrencyRateController::class, 'index'])
     ->name('currency-rate.index');
+
+// Inflation rates route
+Route::get('/inflation-rates', [InflationRateController::class, 'index'])
+    ->name('inflation-rates.index');
 
 /*********************
  * Investment related routes
@@ -122,6 +128,7 @@ Route::get('/transaction-templates/{template}/edit', [TransactionTemplateControl
  * Report related routes
  ******************/
 Route::get('/reports/cashflow', [ReportController::class, 'cashFlow'])->name('reports.cashflow');
+Route::get('/reports/cash-plan', [ReportController::class, 'cashPlan'])->name('reports.cash-plan');
 Route::get('/reports/budgetchart', [ReportController::class, 'budgetChart'])->name('reports.budgetchart');
 Route::get('/reports/schedule', [ReportController::class, 'getSchedules'])->name('report.schedules');
 Route::get('/reports/transactions', [ReportController::class, 'transactionsByCriteria'])

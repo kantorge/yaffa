@@ -8,7 +8,7 @@
                     <div class="card-group d-block d-md-flex row">
                         <div class="card col-md-7 p-4 mb-0">
                             <div class="card-body">
-                                @include('template.components.flag-bar')
+                                @include('template.components.language-selector')
 
                                 <h1>
                                     {{ __('Two-factor authentication') }}
@@ -50,11 +50,11 @@
                                 </form>
                             </div>
                         </div>
-                        <div class="card col-md-5 text-white bg-primary py-5">
+                        <div class="card col-md-5 auth-brand-panel py-5">
                             <div class="card-body text-center">
                                 <div>
                                     <h2>
-                                        <img src="{{ asset('images/logo-small.png')}}" alt="YAFFA Logo">
+                                        <img src="{{ asset('images/logo.png')}}" alt="YAFFA Logo">
                                         YAFFA
                                     </h2>
                                     <p>

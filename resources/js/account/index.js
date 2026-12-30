@@ -13,6 +13,8 @@ import * as toastHelpers from '@/shared/lib/toast';
 import { confirmDelete } from '@/shared/lib/confirm';
 
 import { booleanToTableIcon } from '@/shared/lib/datatable';
+import { createApp } from 'vue';
+import AccountForm from './components/AccountForm.vue';
 
 const dataTableSelector = '#table';
 
@@ -151,7 +153,7 @@ window.table = $(dataTableSelector).DataTable({
         error: function (_data) {
           toastHelpers.showToast(
             __('Error'),
-            __('Error while changing account active state.'),
+            __('Could not change the active state of the account.'),
             'bg-danger',
             {
               headerSmall: transactionLink(
@@ -204,10 +206,7 @@ table.contextualActions({
       iconClass: 'fa fa-edit',
       contextMenuClasses: ['text-primary'],
       action: function (row) {
-        window.location.href = window.route('account-entity.edit', {
-          type: 'account',
-          account_entity: row[0].id,
-        });
+        accountForm.show(row[0].id);
       },
     },
     {
@@ -237,7 +236,7 @@ table.contextualActions({
         const account = row[0];
 
         // Get confirmation from the user
-        confirmDelete(__('Are you sure to want to delete this item?')).then(
+        confirmDelete(__('Are you sure you want to delete this item?')).then(
           (result) => {
             if (!result.isConfirmed) {
               return;
@@ -264,9 +263,7 @@ table.contextualActions({
                 toastHelpers.showSuccessToast(__('Account deleted'));
               })
               .catch((_) => {
-                toastHelpers.showErrorToast(
-                  __('Error while trying to delete account'),
-                );
+                toastHelpers.showErrorToast(__('Could not delete the account'));
               });
           },
         );
@@ -282,3 +279,42 @@ $('input[name=table_filter_active]').on('change', function () {
 $('#table_filter_search_text').keyup(function () {
   table.search($(this).val()).draw();
 });
+
+const accountForm = createApp(AccountForm, {
+  onSaved(account, isNew) {
+    if (isNew) {
+      const row = { ...account, transactions_count: 0 };
+      window.accounts.push(row);
+      table.row.add(row).draw(false);
+      toastHelpers.showSuccessToast(__('Account added'));
+      return;
+    }
+
+    const row = table.row((_, data) => data.id === account.id);
+    // Updated in place: the table and window.accounts share the object
+    Object.assign(row.data(), account);
+    row.invalidate().draw(false);
+    $(row.node()).find('td:eq(6)').toggleClass('not-set', !account.alias);
+    toastHelpers.showSuccessToast(__('Account updated'));
+  },
+}).mount('#accountFormApp');
+
+$('#button-new-account').on('click', () => accountForm.show());
+
+// Deep links from the account create/edit routes (?create=1 / ?edit={id}).
+// Drop the parameter so a reload or Back doesn't reopen the modal.
+const deepLinkUrl = new URL(window.location.href);
+const deepLinkEditId = Number(deepLinkUrl.searchParams.get('edit'));
+if (deepLinkUrl.searchParams.get('create') === '1') {
+  accountForm.show();
+} else if (deepLinkEditId > 0) {
+  accountForm.show(deepLinkEditId);
+}
+if (
+  deepLinkUrl.searchParams.has('create') ||
+  deepLinkUrl.searchParams.has('edit')
+) {
+  deepLinkUrl.searchParams.delete('create');
+  deepLinkUrl.searchParams.delete('edit');
+  window.history.replaceState(window.history.state, '', deepLinkUrl);
+}

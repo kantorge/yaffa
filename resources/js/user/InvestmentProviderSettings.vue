@@ -1,7 +1,7 @@
 <template>
   <div id="investmentProviderSettings">
     <div v-if="loading" class="text-muted">
-      {{ __('Loading provider configuration...') }}
+      {{ __('Loading provider configuration…') }}
     </div>
 
     <div
@@ -40,16 +40,14 @@
             </button>
           </li>
         </ul>
-        <span
-          class="fa fa-info-circle text-info"
-          :title="
+        <info-popover
+          :subject="__('Investment price providers')"
+          :content="
             __(
               'Configure your account-level credentials for providers that need API access. Credentials are encrypted before storage.',
             )
           "
-          data-coreui-toggle="tooltip"
-          data-coreui-placement="top"
-        ></span>
+        ></info-popover>
       </div>
 
       <div class="card-body">
@@ -103,12 +101,12 @@
                   :key="`${provider.key}-${field.key}`"
                   class="col-12 col-lg-6"
                 >
-                  <label
-                    :for="`${provider.key}-${field.key}`"
+                  <field-label
                     class="form-label"
-                  >
-                    {{ field.schema.label || humanize(field.key) }}
-                  </label>
+                    :for="`${provider.key}-${field.key}`"
+                    :text="field.schema.label || humanize(field.key)"
+                    :help="field.schema.helpText"
+                  ></field-label>
                   <input
                     :id="`${provider.key}-${field.key}`"
                     v-model="forms[provider.key].credentials[field.key]"
@@ -116,9 +114,6 @@
                     class="form-control"
                     :placeholder="credentialPlaceholder(provider, field.key)"
                   />
-                  <div v-if="field.schema.helpText" class="form-text mt-2">
-                    {{ field.schema.helpText }}
-                  </div>
                 </div>
 
                 <div
@@ -170,11 +165,15 @@
                     </div>
                   </div>
                   <div class="form-text mt-2">
-                    {{
-                      __(
-                        'Leave override fields blank to keep the provider defaults. Placeholder values show the built-in defaults, which may not reflect your current plan.',
-                      )
-                    }}
+                    {{ __('Leave blank to keep the provider defaults.') }}
+                    <info-popover
+                      :subject="__('Rate limit per minute')"
+                      :content="
+                        __(
+                          'Placeholder values show the built-in defaults, which may not reflect your current plan.',
+                        )
+                      "
+                    ></info-popover>
                   </div>
                 </div>
               </div>
@@ -233,7 +232,7 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-secondary"
+                    class="btn btn-outline-primary"
                     :disabled="isProviderBusy(provider.key)"
                     @click="testProvider(provider)"
                   >
@@ -276,14 +275,15 @@
 </template>
 
 <script>
-  import { nextTick } from 'vue';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import * as toastHelpers from '@/shared/lib/toast';
   import { __, toFormattedDateTime } from '@/shared/lib/i18n';
   import Swal from 'sweetalert2';
 
   export default {
     name: 'InvestmentProviderSettings',
+    components: { InfoPopover, FieldLabel },
     data: () => ({
       providers: [],
       testingProviderKey: null,
@@ -338,13 +338,10 @@
             );
             return carry;
           }, {});
-
-          await nextTick();
-          initializeBootstrapTooltips(this.$el);
         } catch (error) {
           console.error(error);
           toastHelpers.showErrorToast(
-            __('Unable to load investment provider configuration.'),
+            __('Could not load the investment provider configuration.'),
           );
         } finally {
           this.loading = false;
@@ -471,9 +468,11 @@
             type: 'error',
             message:
               error.response?.data?.message ||
-              __('Unable to save provider settings.'),
+              __('Could not save the provider settings.'),
           };
-          toastHelpers.showErrorToast(__('Unable to save provider settings.'));
+          toastHelpers.showErrorToast(
+            __('Could not save the provider settings.'),
+          );
         } finally {
           this.savingProviderKey = null;
         }
@@ -557,10 +556,10 @@
             type: 'error',
             message:
               error.response?.data?.error?.message ||
-              __('Unable to remove provider configuration.'),
+              __('Could not remove the provider configuration.'),
           };
           toastHelpers.showErrorToast(
-            __('Unable to remove provider configuration.'),
+            __('Could not remove the provider configuration.'),
           );
         } finally {
           this.deletingProviderKey = null;

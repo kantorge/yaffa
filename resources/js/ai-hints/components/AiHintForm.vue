@@ -26,17 +26,26 @@
     </div>
 
     <div class="row mb-3">
-      <label :for="activeInputId" class="form-label col-sm-3">
-        {{ __('Active') }}
-      </label>
-      <div class="col-sm-9">
-        <input
-          :id="activeInputId"
-          v-model="form.active"
-          class="checkbox-inline"
-          type="checkbox"
-          value="1"
-        />
+      <div :id="activeInputId + '-label'" class="form-label col-sm-3">
+        {{ __('Status') }}
+      </div>
+      <div
+        class="col-sm-9"
+        role="group"
+        :aria-labelledby="activeInputId + '-label'"
+      >
+        <div class="form-check">
+          <input
+            :id="activeInputId"
+            v-model="form.active"
+            class="form-check-input"
+            type="checkbox"
+            value="1"
+          />
+          <label :for="activeInputId" class="form-check-label">
+            {{ __('Active') }}
+          </label>
+        </div>
       </div>
     </div>
 
@@ -53,13 +62,13 @@
           type="text"
         />
         <HasError field="trigger_text" :form="form" />
-        <small class="form-text text-muted">
+        <div class="form-text">
           {{
             __(
               'Case-insensitive text to look for in the document. Leave empty to always use this hint.',
             )
           }}
-        </small>
+        </div>
       </div>
     </div>
 

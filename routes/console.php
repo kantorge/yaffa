@@ -35,7 +35,6 @@ if (config('yaffa.runs_scheduler')) {
     Schedule::command(MergeStandardTransactionItems::class)->dailyAt('03:00');
 
     // Recalculate account monthly summaries daily
-    // TODO: chain this command with the investment price retrieval command
     Schedule::command(CalculateAccountMonthlySummaries::class)->dailyAt('05:00');
 
     // Only in sandbox mode - reset the sandbox database at 2am UTC on Monday, Wednesday, and Friday
@@ -77,8 +76,7 @@ if (config('yaffa.runs_scheduler')) {
         ->where('created_at', '<', now()->subDays(config('yaffa.idempotency_retention_days')))
         ->delete())->daily()->name('prune-idempotency-keys');
 
-    // Keep the Laravel Telescope entries clean, if enabled
-    if (config('telescope.enabled')) {
-        Schedule::command('telescope:prune --hours=168')->daily();
-    }
+    // Keep the Laravel Telescope entries clean. Runs even if Telescope is disabled,
+    // so that entries recorded earlier don't stay in the database forever.
+    Schedule::command('telescope:prune --hours=168')->daily();
 }

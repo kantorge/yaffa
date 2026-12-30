@@ -82,7 +82,7 @@ AI Document Processing helps users turn receipts, invoices, email confirmations,
 ## Core Logic / Rules
 
 - One submission produces one reviewable draft transaction in the MVP.
-- If the user sets a retention period in the AI settings, finalized documents (with their stored files and received emails) are deleted automatically after it; the finalized transaction stays. Unprocessed documents are never deleted automatically, the user is reminded by email instead.
+- If the user sets a retention period in the AI settings, finalized, automatically recorded, duplicate and dismissed documents (with their stored files and received emails) are deleted automatically after it; their transactions stay. Documents in any other status are never deleted automatically, the user is reminded by email instead.
 - Users do not directly switch document status; statuses change through processing, review, reprocessing, and finalization.
 - A failed document cannot be finalized as-is; it must be reprocessed or handled separately.
 - AI suggestions assist the user, but the final transaction is only created after human review and save.
@@ -126,3 +126,7 @@ AI Document Processing helps users turn receipts, invoices, email confirmations,
 ## Confidence Level
 
 High
+
+## OpenAI-compatible provider
+
+Provider key `openai_compatible` (`config/ai-documents.php`, `custom_models => true`) runs on Prism's `openai` driver with the per-config `ai_provider_configs.base_url` passed as `url` (`AiProviderConfig::prismProvider()` / `prismConfig()`). The model is free text and `vision_enabled` is user-controlled. The URL is validated with `PublicEndpointUrlValidator` on save and again at send time, when the connection is also pinned to the validated addresses (`prismClientOptions()`, required on every Prism request; redirects are disabled and unresolvable hosts are refused); private/loopback hosts are allowed only when the operator sets `AI_ALLOW_PRIVATE_ENDPOINTS` (`yaffa.ai_allow_private_endpoints`), and link-local/metadata ranges are always blocked. Unknown model names use Prism's JSON mode instead of strict `json_schema`.

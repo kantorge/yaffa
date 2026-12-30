@@ -1,5 +1,7 @@
 @extends('template.layouts.page')
 
+@section('page_module', 'transactions/' . $type)
+
 @section('title_postfix', __('Transaction'))
 
 @section('content_container_classes', 'container-fluid')
@@ -11,7 +13,7 @@
             @break
 
         @case('edit')
-            {{ __('Modify existing transaction') }}
+            {{ __('Edit existing transaction') }}
             @break
 
         @case('clone')
@@ -31,7 +33,7 @@
             @break
 
         @case('template')
-            {{ ($template['id'] ?? null) ? __('Modify transaction template') : __('New transaction template') }}
+            {{ ($template['id'] ?? null) ? __('Edit transaction template') : __('New transaction template') }}
             @break
     @endswitch
 @endsection
@@ -39,7 +41,18 @@
 @section('content')
     {{-- display the form based on the type of the transaction --}}
     @if ($type === 'standard')
-        <div id="app">
+        <div id="app" class="transaction-form-page">
+            {{-- Decided here and with its height reserved, so that the form does not jump when the card loads --}}
+            @if ($action === 'create' && ! auth()->user()->hasFlag('dismissOnboardingWidgetTransactionStandard'))
+                <onboarding-card
+                    class="mb-3 transaction-form-onboarding"
+                    card-title="{{ __('Guided tour') }}"
+                    completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
+                    topic="TransactionStandard"
+                    ignore-dismissal
+                    :usual-height="148"
+                ></onboarding-card>
+            @endif
             <transaction-container-standard
                 action = "{{ $action }}"
                 @if ($transaction)
@@ -57,7 +70,18 @@
             ></transaction-container-standard>
         </div>
     @elseif ($type === 'investment')
-        <div id="app">
+        <div id="app" class="transaction-form-page">
+            {{-- Decided here and with its height reserved, so that the form does not jump when the card loads --}}
+            @if ($action === 'create' && ! auth()->user()->hasFlag('dismissOnboardingWidgetTransactionInvestment'))
+                <onboarding-card
+                    class="mb-3 transaction-form-onboarding"
+                    card-title="{{ __('Guided tour') }}"
+                    completed-message="{{ __('You can dismiss this widget to hide it forever.') }}"
+                    topic="TransactionInvestment"
+                    ignore-dismissal
+                    :usual-height="148"
+                ></onboarding-card>
+            @endif
             <transaction-container-investment
                 action = "{{ $action }}"
                 @if($transaction)

@@ -1,7 +1,7 @@
 <template>
   <div id="apiTokenManager" class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-      <div class="card-title">{{ __('API Tokens') }}</div>
+      <div class="card-title">{{ __('API tokens') }}</div>
       <div class="d-flex gap-2">
         <button
           type="button"
@@ -17,7 +17,7 @@
           dusk="button-create-api-token"
           @click="openCreateModal"
         >
-          <i class="fa me-1 fa-plus"></i>{{ __('Create Token') }}
+          <i class="fa me-1 fa-plus"></i>{{ __('Create token') }}
         </button>
       </div>
     </div>
@@ -31,11 +31,11 @@
       </p>
 
       <div v-if="loading" class="text-muted">
-        {{ __('Loading tokens...') }}
+        {{ __('Loading tokens…') }}
       </div>
 
       <div v-else-if="loadError" class="alert alert-danger mb-0" role="alert">
-        {{ __('Unable to load API tokens.') }}
+        {{ __('Could not load the API tokens.') }}
       </div>
 
       <div
@@ -70,42 +70,54 @@
                   {{ ability }}
                 </span>
               </td>
-              <td>{{ formatDate(token.created_at) }}</td>
-              <td>{{ formatDate(token.last_used_at) }}</td>
-              <td>{{ formatDate(token.expires_at) }}</td>
+              <td :title="formatDateTime(token.created_at)">
+                {{ formatDate(token.created_at) }}
+              </td>
+              <td :title="formatDateTime(token.last_used_at)">
+                {{ formatDate(token.last_used_at) }}
+              </td>
+              <td :title="formatDateTime(token.expires_at)">
+                {{ formatDate(token.expires_at) }}
+              </td>
               <td class="text-end text-nowrap">
-                <button
-                  type="button"
-                  class="btn btn-outline-primary btn-sm me-1"
-                  :disabled="pairingBusy || !canShowQr(token)"
+                <!-- Wrapped so the tooltip still shows while the button is disabled -->
+                <span
+                  class="d-inline-block me-1"
                   :title="
                     canShowQr(token)
-                      ? null
+                      ? __('Show QR code')
                       : __(
                           'Only tokens with exactly read and write access can be paired with the app.',
                         )
                   "
-                  dusk="button-show-token-qr"
-                  @click="showTokenQr(token)"
                 >
-                  <i class="fa me-1 fa-qrcode"></i>{{ __('Show QR code') }}
-                </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    :disabled="pairingBusy || !canShowQr(token)"
+                    :aria-label="__('Show QR code')"
+                    dusk="button-show-token-qr"
+                    @click="showTokenQr(token)"
+                  >
+                    <i class="fa fa-qrcode"></i>
+                  </button>
+                </span>
                 <button
                   type="button"
                   class="btn btn-danger btn-sm"
                   :disabled="revokingId === token.id"
+                  :title="__('Revoke')"
+                  :aria-label="__('Revoke')"
                   @click="revokeToken(token)"
                 >
                   <i
                     :class="[
                       'fa',
-                      'me-1',
                       revokingId === token.id
                         ? 'fa-spinner fa-spin'
                         : 'fa-trash',
                     ]"
-                  ></i
-                  >{{ __('Revoke') }}
+                  ></i>
                 </button>
               </td>
             </tr>
@@ -127,7 +139,7 @@
         <div class="modal-content">
           <div class="modal-header">
             <h5 id="apiTokenCreateModalLabel" class="modal-title">
-              {{ __('Create API Token') }}
+              {{ __('Create API token') }}
             </h5>
             <button
               type="button"
@@ -207,23 +219,37 @@
                   <input
                     id="apiTokenAbilityWrite"
                     v-model="form.write"
+                    aria-describedby="apiTokenAbilityWrite-hint"
                     class="form-check-input"
                     type="checkbox"
                   />
                   <label class="form-check-label" for="apiTokenAbilityWrite">
                     {{ __('Allow write access') }}
                   </label>
+                  <div id="apiTokenAbilityWrite-hint" class="form-text mt-0">
+                    {{
+                      __('Lets the token create, change and delete your data.')
+                    }}
+                  </div>
                 </div>
                 <div class="form-check">
                   <input
                     id="apiTokenAbilitySettings"
                     v-model="form.settings"
+                    aria-describedby="apiTokenAbilitySettings-hint"
                     class="form-check-input"
                     type="checkbox"
                   />
                   <label class="form-check-label" for="apiTokenAbilitySettings">
                     {{ __('Allow account & security settings changes') }}
                   </label>
+                  <div id="apiTokenAbilitySettings-hint" class="form-text mt-0">
+                    {{
+                      __(
+                        'Includes credentials, account security and maintenance actions.',
+                      )
+                    }}
+                  </div>
                 </div>
                 <div v-if="errors.abilities" class="text-danger small mt-1">
                   {{ errors.abilities[0] }}
@@ -238,6 +264,7 @@
                   id="apiTokenExpiresAt"
                   v-model="form.expires_at"
                   type="date"
+                  max="9999-12-31"
                   class="form-control"
                   :class="{ 'is-invalid': errors.expires_at }"
                   :min="minExpiryDate"
@@ -281,7 +308,7 @@
                 <i
                   :class="['fa', creating ? 'fa-spinner fa-spin' : 'fa-plus']"
                 ></i>
-                {{ __('Create Token') }}
+                {{ __('Create token') }}
               </button>
             </template>
           </div>
@@ -393,6 +420,7 @@
 
 <script>
   import { __, toFormattedDateTime } from '@/shared/lib/i18n';
+  import { toIsoDateString } from '@/shared/lib/helpers';
   import * as toastHelpers from '@/shared/lib/toast';
   import Swal from 'sweetalert2';
 
@@ -422,9 +450,14 @@
     }),
     computed: {
       minExpiryDate() {
-        const tomorrow = new Date();
+        // The server reads the date as midnight in the app timezone and requires it to be
+        // in the future, so "tomorrow" must be computed there, not in the browser's timezone
+        const todayInAppTz = new Intl.DateTimeFormat('en-CA', {
+          timeZone: window.YAFFA.config.timezone,
+        }).format(new Date());
+        const tomorrow = new Date(`${todayInAppTz}T00:00:00`);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        return tomorrow.toISOString().slice(0, 10);
+        return toIsoDateString(tomorrow);
       },
     },
     mounted() {
@@ -457,15 +490,33 @@
         } catch (error) {
           console.error(error);
           this.loadError = true;
-          toastHelpers.showErrorToast(__('Unable to load API tokens.'));
+          toastHelpers.showErrorToast(__('Could not load the API tokens.'));
         } finally {
           this.loading = false;
         }
       },
+      // Both in the app timezone, so an expiry shows the same calendar day the user picked
       formatDate(value) {
+        return toFormattedDateTime(
+          value,
+          window.YAFFA.userSettings.locale,
+          __('Never'),
+          {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            timeZone: window.YAFFA.config.timezone,
+          },
+        );
+      },
+      formatDateTime(value) {
         return value
-          ? toFormattedDateTime(value, window.YAFFA.userSettings.locale)
-          : __('Never');
+          ? toFormattedDateTime(value, window.YAFFA.userSettings.locale, '', {
+              dateStyle: 'short',
+              timeStyle: 'medium',
+              timeZone: window.YAFFA.config.timezone,
+            })
+          : null;
       },
       openCreateModal() {
         this.resetForm();
@@ -531,7 +582,7 @@
             this.errors = error.response.data.errors || {};
           } else {
             console.error(error);
-            toastHelpers.showErrorToast(__('Unable to create API token.'));
+            toastHelpers.showErrorToast(__('Could not create the API token.'));
           }
         } finally {
           this.creating = false;
@@ -581,7 +632,7 @@
           } else {
             console.error(error);
             toastHelpers.showErrorToast(
-              data?.message || __('Unable to create the pairing code.'),
+              data?.message || __('Could not create the pairing code.'),
             );
           }
         } finally {
@@ -629,7 +680,7 @@
           console.error(error);
           toastHelpers.showErrorToast(
             error.response?.data?.message ||
-              __('Unable to create the pairing code.'),
+              __('Could not create the pairing code.'),
           );
         } finally {
           this.pairingBusy = false;
@@ -647,7 +698,7 @@
           console.error(error);
           toastHelpers.showErrorToast(
             __(
-              'Unable to copy the token automatically. Please copy it manually.',
+              'Could not copy the token automatically. Please copy it manually.',
             ),
           );
         }
@@ -685,7 +736,7 @@
           await this.loadTokens();
         } catch (error) {
           console.error(error);
-          toastHelpers.showErrorToast(__('Unable to revoke the token.'));
+          toastHelpers.showErrorToast(__('Could not revoke the token.'));
         } finally {
           this.revokingId = null;
         }

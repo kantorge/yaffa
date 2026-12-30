@@ -434,6 +434,35 @@ class ProcessGoogleDriveConfigJobTest extends TestCase
         Notification::assertSentTo($user, GoogleDriveImportSuccess::class);
     }
 
+    public function test_a_failing_success_notification_does_not_mark_the_sync_as_failed(): void
+    {
+        $user = $this->createUserWithAiEnabled();
+        $config = GoogleDriveConfig::factory()->neverSynced()->create(['user_id' => $user->id, 'enabled' => true]);
+
+        $this->instance(GoogleDriveService::class, $this->createMockService([
+            'listNewFiles' => [
+                ['id' => 'file-123', 'name' => 'receipt.pdf', 'mimeType' => 'application/pdf', 'modifiedTime' => '2026-02-06T10:00:00Z'],
+            ],
+            'downloadFile' => function ($fileId, $creds, $dest) {
+                if (!file_exists(dirname($dest))) {
+                    mkdir(dirname($dest), 0755, true);
+                }
+                file_put_contents($dest, 'pdf content');
+            },
+        ]));
+        $settings = $this->createStub(AiUserSettingsResolver::class);
+        $settings->method('isEnabledForUser')->willThrowException(new Exception('Settings unavailable'));
+        $this->instance(AiUserSettingsResolver::class, $settings);
+
+        $this->runJob($config->id);
+
+        $config->refresh();
+        $this->assertNotNull($config->last_sync_at);
+        $this->assertNull($config->last_error);
+        $this->assertSame(0, $config->error_count);
+        Notification::assertNotSentTo($user, GoogleDriveImportFailed::class);
+    }
+
     public function test_job_does_not_send_success_notification_when_nothing_imported(): void
     {
         $user = $this->createUserWithAiEnabled();

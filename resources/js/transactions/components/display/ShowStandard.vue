@@ -387,7 +387,7 @@
           })
           .catch((error) => {
             toastHelpers.showErrorToast(
-              __('Error while reviewing document: :errorMessage', {
+              __('Could not review the document: :errorMessage', {
                 errorMessage: error.response?.data?.message || error.message,
               }),
             );

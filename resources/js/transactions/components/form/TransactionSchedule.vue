@@ -13,10 +13,18 @@
             <input v-model="allowCustomizationData" type="checkbox" value="1" />
             {{ __('Customize') }}
           </label>
+          <info-popover
+            :subject="__('Customize')"
+            :content="
+              __(
+                'These fields are filled in automatically. Check this to edit them yourself.',
+              )
+            "
+          ></info-popover>
         </div>
       </div>
     </div>
-    <div :class="bare ? null : 'card-body'">
+    <div class="schedule-body" :class="bare ? null : 'card-body'">
       <div class="schedule-groups">
         <div class="p-3 rounded border">
           <h6 class="text-muted text-uppercase small mb-2">
@@ -26,9 +34,16 @@
             class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 mb-3"
             :class="hasError('frequency') ? 'has-error' : ''"
           >
-            <label class="form-label mb-0 text-nowrap">
-              {{ __('Repeats every') }}
-            </label>
+            <field-label
+              class="form-label mb-0 text-nowrap"
+              :for="'schedule_interval_' + $.vnode.key"
+              :text="__('Repeats every')"
+              :help="
+                __(
+                  'For example, 2 with a weekly frequency means every other week.',
+                )
+              "
+            ></field-label>
             <div class="d-flex gap-2 flex-grow-1">
               <input
                 :id="'schedule_interval_' + $.vnode.key"
@@ -75,6 +90,9 @@
                 hasError('last_business_day_of_month'),
             }"
           >
+            <div v-if="!showPatternPicker" class="form-text mt-0 mb-1">
+              {{ __('Available for monthly or yearly frequency') }}
+            </div>
             <div class="form-check mb-1">
               <input
                 :id="'schedule_pattern_day_of_month_' + $.vnode.key"
@@ -83,11 +101,6 @@
                 type="radio"
                 value="dayOfMonth"
                 :disabled="!allowCustomizationData || !showPatternPicker"
-                :title="
-                  !showPatternPicker
-                    ? __('Available for monthly or yearly frequency')
-                    : ''
-                "
               />
               <label
                 class="form-check-label"
@@ -105,11 +118,6 @@
                   type="radio"
                   value="weekday"
                   :disabled="!allowCustomizationData || !showPatternPicker"
-                  :title="
-                    !showPatternPicker
-                      ? __('Available for monthly or yearly frequency')
-                      : ''
-                  "
                 />
                 <label
                   class="form-check-label"
@@ -175,11 +183,6 @@
                 type="radio"
                 value="daysBeforeMonthEnd"
                 :disabled="!allowCustomizationData || !showPatternPicker"
-                :title="
-                  !showPatternPicker
-                    ? __('Available for monthly or yearly frequency')
-                    : ''
-                "
               />
               <label
                 class="form-check-label"
@@ -229,11 +232,6 @@
                 type="radio"
                 value="lastBusinessDayOfMonth"
                 :disabled="!allowCustomizationData || !showPatternPicker"
-                :title="
-                  !showPatternPicker
-                    ? __('Available for monthly or yearly frequency')
-                    : ''
-                "
               />
               <label
                 class="form-check-label"
@@ -269,7 +267,7 @@
           </div>
         </div>
 
-        <div class="p-3 rounded border">
+        <div class="schedule-range p-3 rounded border">
           <h6 class="text-muted text-uppercase small mb-2">
             {{ __('Range') }}
           </h6>
@@ -286,6 +284,7 @@
                 :id="'schedule_start_' + $.vnode.key"
                 v-model="startDateInput"
                 type="date"
+                max="9999-12-31"
                 class="form-control"
                 :disabled="!allowCustomizationData"
                 required
@@ -305,22 +304,20 @@
                 'has-error': hasError('next_date') || nextDateMismatch,
               }"
             >
-              <label :for="'schedule_next_' + $.vnode.key" class="form-label">
-                {{ __('Next date') }}
-                <span
-                  class="fa"
-                  :class="
-                    !schedule.next_date
-                      ? 'fa-warning text-warning'
-                      : 'fa-info-circle text-info'
-                  "
-                  :title="
+              <div class="field-label form-label">
+                <label :for="'schedule_next_' + $.vnode.key">
+                  {{ __('Next date') }}
+                </label>
+                <info-popover
+                  v-if="schedule.next_date"
+                  :subject="__('Next date')"
+                  :content="
                     __(
                       'If next date is empty, then this schedule is considered to be finished',
                     )
                   "
-                ></span>
-              </label>
+                ></info-popover>
+              </div>
               <div class="input-group">
                 <button
                   class="btn btn-outline-secondary"
@@ -335,6 +332,7 @@
                   :id="'schedule_next_' + $.vnode.key"
                   v-model="nextDateInput"
                   type="date"
+                  max="9999-12-31"
                   class="form-control"
                   :disabled="!allowCustomizationData"
                 />
@@ -356,6 +354,13 @@
                 >
                   <i class="fa fa-times"></i>
                 </button>
+              </div>
+              <div v-if="!schedule.next_date" class="form-text text-warning">
+                {{
+                  __(
+                    'If next date is empty, then this schedule is considered to be finished',
+                  )
+                }}
               </div>
               <div v-if="nextDateMismatch" class="form-text text-danger">
                 {{ __('This date does not match the configured pattern') }}
@@ -389,17 +394,13 @@
             <div :class="{ 'has-error': hasError('end_date') }">
               <label :for="'schedule_end_' + $.vnode.key" class="form-label">
                 {{ __('End date') }}
-                <i
-                  v-if="schedule.count"
-                  class="fa fa-info-circle text-info"
-                  :title="__('Cleared (count set)')"
-                ></i>
               </label>
               <div class="input-group">
                 <input
                   :id="'schedule_end_' + $.vnode.key"
                   v-model="endDateInput"
                   type="date"
+                  max="9999-12-31"
                   class="form-control"
                   :disabled="!allowCustomizationData"
                 />
@@ -413,11 +414,17 @@
                   <i class="fa fa-times"></i>
                 </button>
               </div>
+              <div v-if="schedule.count" class="form-text">
+                {{ __('Cleared (count set)') }}
+              </div>
             </div>
           </div>
         </div>
 
-        <div v-if="isSchedule || isBudget" class="p-3 rounded border">
+        <div
+          v-if="isSchedule || isBudget"
+          class="schedule-behavior p-3 rounded border"
+        >
           <h6 class="text-muted text-uppercase small mb-2">
             {{ __('Behavior') }}
           </h6>
@@ -436,30 +443,39 @@
                   type="checkbox"
                   value="1"
                   :disabled="!allowCustomizationData"
+                  :aria-describedby="
+                    'schedule_automatic_recording_hint_' + $.vnode.key
+                  "
                 />
                 <label
                   class="form-check-label"
                   :for="'schedule_automatic_recording_' + $.vnode.key"
                 >
                   {{ __('Automatic recording') }}
-                  <i
-                    class="fa fa-info-circle text-info"
-                    :title="
-                      __(
-                        'The transaction is automatically entered on the next date.',
-                      )
-                    "
-                  ></i>
                 </label>
+                <div
+                  :id="'schedule_automatic_recording_hint_' + $.vnode.key"
+                  class="form-text"
+                >
+                  {{
+                    __(
+                      'The transaction is automatically entered on the next date.',
+                    )
+                  }}
+                </div>
               </div>
             </div>
             <div :class="{ 'has-error': hasError('inflation') }">
-              <label
-                :for="'schedule_inflation_' + $.vnode.key"
+              <field-label
                 class="form-label"
-              >
-                {{ __('Yearly inflation') }}
-              </label>
+                :for="'schedule_inflation_' + $.vnode.key"
+                :text="__('Yearly inflation')"
+                :help="
+                  __(
+                    'Changes the projected amount by this percentage once per calendar year. Recorded transactions are not changed.',
+                  )
+                "
+              ></field-label>
               <div class="input-group">
                 <input
                   :id="'schedule_inflation_' + $.vnode.key"
@@ -480,6 +496,8 @@
 </template>
 
 <script>
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import { RRule } from 'rrule';
   import { __ } from '@/shared/lib/i18n';
   import {
@@ -525,6 +543,7 @@
   }
 
   export default {
+    components: { InfoPopover, FieldLabel },
     props: {
       isSchedule: Boolean,
       isBudget: Boolean,
@@ -1015,10 +1034,37 @@
 </script>
 
 <style scoped>
+  /* The form is shown on pages and in modals: the layout follows its own width, not the window */
+  .schedule-body,
+  .schedule-range {
+    container-type: inline-size;
+  }
+
   .schedule-groups {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+  }
+
+  @container (min-width: 40rem) {
+    .schedule-groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .schedule-behavior {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* All in one row: Range gets the most, for the date input with three buttons */
+  @container (min-width: 70rem) {
+    .schedule-groups {
+      grid-template-columns: minmax(0, 9fr) minmax(0, 13fr) minmax(0, 7fr);
+    }
+
+    .schedule-behavior {
+      grid-column: auto;
+    }
   }
 
   /* Let grid items shrink below their content width (date inputs, input groups) */
@@ -1036,15 +1082,15 @@
 
   /* Range's four fields (start/next/count/end) always read as a 2x2 block,
      rather than auto-fit letting a third column squeeze in and leave one
-     field wrapped onto its own row. A single column on phones, where two
-     don't fit. */
+     field wrapped onto its own row. The second column is wider, as its dates
+     have buttons. A single column where two don't fit. */
   .field-grid-2col {
     grid-template-columns: 1fr;
   }
 
-  @media (min-width: 576px) {
+  @container (min-width: 28rem) {
     .field-grid-2col {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     }
   }
 

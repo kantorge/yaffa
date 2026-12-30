@@ -8,10 +8,10 @@
  * @param {Function} fetcher - returns a Promise resolving to the parsed JSON response.
  * @param {Object} callbacks
  * @param {Function} callbacks.onBusy - called with the busy message on each busy response.
- * @param {Function} callbacks.onReady - called with the response data once it is not busy.
- * @param {Function} [callbacks.onError] - called with the error on fetch/network failure.
+ * @param {Function} callbacks.onReady - called with the response data once it is not busy; may return a Promise.
+ * @param {Function} [callbacks.onError] - called with the error on fetch/network failure, or when onReady throws or rejects.
  * @param {number} [initialInterval=5000] - delay in ms before the first retry; doubles after each subsequent busy response.
- * @returns {Function} cancel - stops any pending retry.
+ * @returns {Function} cancel - stops any pending retry; a response that arrives later is ignored.
  */
 export function pollUntilReady(
   fetcher,
@@ -20,10 +20,15 @@ export function pollUntilReady(
 ) {
   let interval = initialInterval;
   let timeoutId = null;
+  let cancelled = false;
 
   function attempt() {
     fetcher()
       .then((data) => {
+        if (cancelled) {
+          return;
+        }
+
         if (data.result === 'busy') {
           onBusy(data.message);
 
@@ -33,10 +38,11 @@ export function pollUntilReady(
           return;
         }
 
-        onReady(data);
+        // Returned, so a rejected promise from onReady also reaches onError
+        return onReady(data);
       })
       .catch((error) => {
-        if (onError) {
+        if (onError && !cancelled) {
           onError(error);
         }
       });
@@ -45,6 +51,7 @@ export function pollUntilReady(
   attempt();
 
   return function cancel() {
+    cancelled = true;
     if (timeoutId) {
       clearTimeout(timeoutId);
       timeoutId = null;

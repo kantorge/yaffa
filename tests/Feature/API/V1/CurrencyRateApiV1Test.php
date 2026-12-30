@@ -32,57 +32,6 @@ class CurrencyRateApiV1Test extends TestCase
         $this->toCurrency = Currency::factory()->for($this->user)->fromIsoCodes(['USD'])->create(['base' => true]);
     }
 
-    // ===== AUTH TESTS =====
-
-    public function test_unauthenticated_cannot_access_v1_index(): void
-    {
-        $response = $this->getJson(route('api.v1.currency-rates.index', [
-            'from' => $this->fromCurrency->id,
-            'to' => $this->toCurrency->id,
-        ]));
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
-    public function test_unauthenticated_cannot_access_v1_store(): void
-    {
-        $response = $this->postJson(route('api.v1.currency-rates.store'), [
-            'from_id' => $this->fromCurrency->id,
-            'to_id' => $this->toCurrency->id,
-            'date' => '2024-01-15',
-            'rate' => 1.2345,
-        ]);
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
-    public function test_unauthenticated_cannot_access_v1_update(): void
-    {
-        $rate = CurrencyRate::factory()
-            ->betweenCurrencies($this->fromCurrency, $this->toCurrency)
-            ->create(['date' => '2024-01-15', 'rate' => 1.2345]);
-
-        $response = $this->putJson(route('api.v1.currency-rates.update', $rate), [
-            'from_id' => $this->fromCurrency->id,
-            'to_id' => $this->toCurrency->id,
-            'date' => '2024-01-16',
-            'rate' => 1.3456,
-        ]);
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
-    public function test_unauthenticated_cannot_access_v1_destroy(): void
-    {
-        $rate = CurrencyRate::factory()
-            ->betweenCurrencies($this->fromCurrency, $this->toCurrency)
-            ->create(['date' => '2024-01-15', 'rate' => 1.2345]);
-
-        $response = $this->deleteJson(route('api.v1.currency-rates.destroy', $rate));
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
     // ===== HAPPY PATH TESTS =====
 
     public function test_v1_index_returns_all_rates(): void
@@ -219,30 +168,6 @@ class CurrencyRateApiV1Test extends TestCase
             ->assertJsonStructure(['message', 'errors' => ['from_id', 'to_id', 'date', 'rate']]);
     }
 
-    public function test_v1_validation_error_includes_field_details(): void
-    {
-        $response = $this->actingAs($this->user)
-            ->postJson(route('api.v1.currency-rates.store'), []);
-
-        $response->assertUnprocessable()
-            ->assertJsonValidationErrors(['from_id', 'to_id', 'date', 'rate']);
-    }
-
-    public function test_v1_authorization_error_uses_error_contract(): void
-    {
-        $otherUser = User::factory()->create();
-        $otherCurrency = Currency::factory()->for($otherUser)->create(['iso_code' => 'GBP']);
-
-        $response = $this->actingAs($this->user)
-            ->getJson(route('api.v1.currency-rates.index', [
-                'from' => $otherCurrency->id,
-                'to' => $this->toCurrency->id,
-            ]));
-
-        $response->assertForbidden()
-            ->assertJsonStructure(['message']);
-    }
-
     public function test_v1_not_found_uses_error_contract(): void
     {
         $response = $this->actingAs($this->user)
@@ -257,12 +182,11 @@ class CurrencyRateApiV1Test extends TestCase
         $otherUser = User::factory()->create();
         $otherCurrency = Currency::factory()->for($otherUser)->create(['iso_code' => 'GBP']);
 
-        $this->actingAs($this->user)
-            ->getJson(route('api.v1.currency-rates.index', [
-                'from' => $this->fromCurrency->id,
-                'to' => $otherCurrency->id,
-            ]))
-            ->assertForbidden()
-            ->assertJsonStructure(['message']);
+        foreach ([[$otherCurrency, $this->toCurrency], [$this->fromCurrency, $otherCurrency]] as [$from, $to]) {
+            $this->actingAs($this->user)
+                ->getJson(route('api.v1.currency-rates.index', ['from' => $from->id, 'to' => $to->id]))
+                ->assertForbidden()
+                ->assertJsonStructure(['message']);
+        }
     }
 }

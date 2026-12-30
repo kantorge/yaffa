@@ -70,8 +70,8 @@ class ScheduledInvestmentTransactionsInDataTablesTest extends DuskTestCase
                 ->waitUntilMissing('#table .dataTables_empty', 10)
                 // Check that a row with the transaction is present
                 ->waitFor($this->getTableRowSelector($transaction), 10)
-                // The 7th column is the payee, which contains the account name
-                ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(7)'), 'Investment account USD')
+                // The 7th column is the payee / investment, which contains the investment name and symbol
+                ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(7)'), 'Test investment USD (TIUSD)')
                 // The 8th column is the category, which contains the investment type
                 ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(8)'), 'Buy');
 
@@ -134,8 +134,8 @@ class ScheduledInvestmentTransactionsInDataTablesTest extends DuskTestCase
                 ->waitUntilMissing('#table .dataTables_empty', 10)
                 // Check that a row with the transaction is present
                 ->waitFor($this->getTableRowSelector($transaction), 10)
-                // The 7th column is the payee, which contains the account name
-                ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(7)'), 'Investment account USD')
+                // The 7th column is the payee / investment, which contains the investment name and symbol
+                ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(7)'), 'Test investment USD (TIUSD)')
                 // The 8th column is the category, which contains the investment type
                 ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(8)'), 'Sell');
 
@@ -200,8 +200,8 @@ class ScheduledInvestmentTransactionsInDataTablesTest extends DuskTestCase
                 ->waitUntilMissing('#table .dataTables_empty', 10)
                 // Check that a row with the transaction is present
                 ->waitFor($this->getTableRowSelector($transaction), 10)
-                // The 7th column is the payee, which contains the account name
-                ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(7)'), 'Investment account USD')
+                // The 7th column is the payee / investment, which contains the investment name and symbol
+                ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(7)'), 'Test investment USD (TIUSD)')
                 // The 8th column is the category, which contains the investment type
                 ->assertSeeIn($this->getTableRowSelector($transaction, 'td:nth-child(8)'), 'Dividend');
 

@@ -105,7 +105,7 @@
 
         // Show loading toast
         toastHelpers.showLoaderToast(
-          this.__('Loading missing prices...'),
+          this.__('Loading missing prices…'),
           'toast-loading-missing-prices',
         );
 
@@ -125,7 +125,7 @@
         } catch (error) {
           toastHelpers.showErrorToast(
             error.response?.data?.message ||
-              this.__('Failed to load missing prices'),
+              this.__('Could not load the missing prices'),
           );
         } finally {
           this.isLoadingMissing = false;

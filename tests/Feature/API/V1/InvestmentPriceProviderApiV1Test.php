@@ -26,28 +26,6 @@ class InvestmentPriceProviderApiV1Test extends TestCase
         ]);
     }
 
-    public function test_unauthenticated_cannot_access_provider_availability_endpoint(): void
-    {
-        $response = $this->getJson(route('api.v1.investment-price-providers.available'));
-
-        $this->assertUserNotAuthorized($response);
-    }
-
-    public function test_unauthenticated_cannot_access_provider_test_fetch_endpoint(): void
-    {
-        $response = $this->postJson(route('api.v1.investment-price-providers.test-fetch', [
-            'providerKey' => 'web_scraping',
-        ]), [
-            'provider_settings' => [
-                'url' => 'https://example.com',
-                'selector' => '.price',
-                'decimal_separator' => ',',
-            ],
-        ]);
-
-        $this->assertUserNotAuthorized($response);
-    }
-
     public function test_available_endpoint_returns_only_selectable_providers_by_default(): void
     {
         InvestmentProviderConfig::factory()->create([

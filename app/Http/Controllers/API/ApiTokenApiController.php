@@ -89,11 +89,17 @@ class ApiTokenApiController extends Controller implements HasMiddleware
             fn (string $ability) => $currentToken->can($ability)
         ));
 
+        // A date-only value ("Expires on" in the UI) means the token stays valid through that whole day
+        $expiresAt = isset($validated['expires_at']) ? Carbon::parse($validated['expires_at']) : null;
+        if ($expiresAt !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $validated['expires_at'])) {
+            $expiresAt->endOfDay();
+        }
+
         $newToken = $this->apiTokenService->create(
             $user,
             $validated['name'],
             $abilities,
-            isset($validated['expires_at']) ? Carbon::parse($validated['expires_at']) : null
+            $expiresAt
         );
 
         return response()->json([

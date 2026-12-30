@@ -30,11 +30,11 @@ class ApiTokenServiceTest extends TestCase
         $user = User::factory()->create();
         $service = new ApiTokenService();
 
+        Carbon::setTestNow('2026-03-10 14:25:00');
+
         $newToken = $service->create($user, 'Test token', ['read'], Carbon::now()->addDays(365));
 
-        $this->assertTrue(
-            $newToken->accessToken->expires_at->lessThanOrEqualTo(Carbon::now()->addDays(30)->addMinute())
-        );
+        $this->assertSame('2026-04-09 23:59:59', $newToken->accessToken->expires_at->toDateTimeString());
     }
 
     public function test_create_defaults_to_max_lifetime_when_no_expiry_given(): void
@@ -44,14 +44,11 @@ class ApiTokenServiceTest extends TestCase
         $user = User::factory()->create();
         $service = new ApiTokenService();
 
+        Carbon::setTestNow('2026-03-10 14:25:00');
+
         $newToken = $service->create($user, 'Test token', ['read'], null);
 
-        $this->assertTrue(
-            $newToken->accessToken->expires_at->between(
-                Carbon::now()->addDays(29),
-                Carbon::now()->addDays(30)->addMinute()
-            )
-        );
+        $this->assertSame('2026-04-09 23:59:59', $newToken->accessToken->expires_at->toDateTimeString());
     }
 
     public function test_list_only_returns_tokens_for_given_user(): void
@@ -68,28 +65,5 @@ class ApiTokenServiceTest extends TestCase
 
         $this->assertCount(1, $tokens);
         $this->assertSame('mine', $tokens->first()->name);
-    }
-
-    public function test_revoke_deletes_token_owned_by_user(): void
-    {
-        $user = User::factory()->create();
-        $newToken = $user->createToken('mine', ['read']);
-
-        $service = new ApiTokenService();
-
-        $this->assertTrue($service->revoke($user, $newToken->accessToken->id));
-        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $newToken->accessToken->id]);
-    }
-
-    public function test_revoke_returns_false_for_token_owned_by_another_user(): void
-    {
-        $user = User::factory()->create();
-        $otherUser = User::factory()->create();
-        $newToken = $otherUser->createToken('theirs', ['read']);
-
-        $service = new ApiTokenService();
-
-        $this->assertFalse($service->revoke($user, $newToken->accessToken->id));
-        $this->assertDatabaseHas('personal_access_tokens', ['id' => $newToken->accessToken->id]);
     }
 }

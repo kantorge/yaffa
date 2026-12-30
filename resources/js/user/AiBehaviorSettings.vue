@@ -8,25 +8,21 @@
     >
       <div class="card-header d-flex justify-content-between">
         <div class="card-title">
-          {{ __('AI Behavior Settings') }}
+          {{ __('AI behavior settings') }}
         </div>
-        <div>
-          <span
-            class="fa fa-info-circle text-info"
-            :title="
-              __(
-                'Configure AI document processing behavior, thresholds, and OCR settings.',
-              )
-            "
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-          ></span>
-        </div>
+        <info-popover
+          :subject="__('AI behavior settings')"
+          :content="
+            __(
+              'Configure AI document processing behavior, thresholds, and OCR settings.',
+            )
+          "
+        ></info-popover>
       </div>
       <div v-if="!sandbox_mode" class="card-body">
         <div v-if="loading" class="text-center py-3">
           <i class="fa fa-spinner fa-spin"></i>
-          {{ __('Loading settings...') }}
+          {{ __('Loading settings…') }}
         </div>
 
         <template v-else>
@@ -35,13 +31,14 @@
 
           <div class="row mb-3">
             <label class="col-form-label col-sm-4">
-              {{ __('AI Processing') }}
+              {{ __('AI processing') }}
             </label>
             <div class="col-sm-8">
               <div class="form-check form-switch">
                 <input
                   id="ai_enabled"
                   v-model="form.ai_enabled"
+                  aria-describedby="ai_enabled-hint"
                   class="form-check-input"
                   type="checkbox"
                 />
@@ -49,25 +46,32 @@
                   {{ __('Enable AI document processing') }}
                 </label>
               </div>
-              <small class="form-text text-muted">
+              <div id="ai_enabled-hint" class="form-text">
                 {{
                   __(
                     'When disabled, new documents are still accepted but stay unprocessed until AI processing is enabled.',
                   )
                 }}
-              </small>
+              </div>
             </div>
           </div>
 
           <div class="row mb-3">
-            <label class="col-form-label col-sm-4">
-              {{ __('Prompt Context') }}
-            </label>
+            <field-label
+              class="col-form-label col-sm-4"
+              :text="__('Prompt context')"
+              :help="
+                __(
+                  'Each AI step uses prior prompt/response pairs from this document as conversation context.',
+                )
+              "
+            ></field-label>
             <div class="col-sm-8">
               <div class="form-check form-switch">
                 <input
                   id="prompt_chat_history_enabled"
                   v-model="form.prompt_chat_history_enabled"
+                  aria-describedby="prompt_chat_history_enabled-hint"
                   class="form-check-input"
                   type="checkbox"
                 />
@@ -78,25 +82,32 @@
                   {{ __('Use previous document prompt/response history') }}
                 </label>
               </div>
-              <small class="form-text text-muted">
+              <div id="prompt_chat_history_enabled-hint" class="form-text">
                 {{
                   __(
-                    'When enabled, each AI step uses prior prompt/response pairs from this document as conversation context. This can improve accuracy for complex documents but increases processing time and token usage.',
+                    'Can help with complex documents, but takes more time and tokens.',
                   )
                 }}
-              </small>
+              </div>
             </div>
           </div>
 
           <div class="row mb-3">
-            <label class="col-form-label col-sm-4">
-              {{ __('Record Automatically') }}
-            </label>
+            <field-label
+              class="col-form-label col-sm-4"
+              :text="__('Record automatically')"
+              :help="
+                __(
+                  'Records a document without your review if its payee and account are certain and the payee has a consistent history. Check the results with the Review filter of your AI documents. Each payee can override the history rule in its Auto-recording setting. Works only while AI processing is on.',
+                )
+              "
+            ></field-label>
             <div class="col-sm-8">
               <div class="form-check form-switch">
                 <input
                   id="auto_record_enabled"
                   v-model="form.auto_record_enabled"
+                  aria-describedby="auto_record_enabled-hint"
                   class="form-check-input"
                   type="checkbox"
                 />
@@ -104,16 +115,12 @@
                   {{ __('Record transactions without review when it is safe') }}
                 </label>
               </div>
-              <small class="form-text text-muted">
-                {{
-                  __(
-                    'When enabled, a document is recorded as a normal transaction right away if its payee and account are identified for certain and the payee has a consistent history. You can check what was recorded with the Review filter of your AI documents. Each payee can override the history rule in its own Auto-recording setting. Nothing is recorded unless AI processing is on.',
-                  )
-                }}
+              <div id="auto_record_enabled-hint" class="form-text">
+                {{ __('Documents that are safe to record skip your review.') }}
                 <a :href="route('payees.auto-record-candidates')">
                   {{ __('Auto-record candidates') }}
                 </a>
-              </small>
+              </div>
               <HasError field="auto_record_enabled" :form="form" />
             </div>
           </div>
@@ -123,39 +130,26 @@
               for="generic_document_language"
               class="col-form-label col-sm-4"
             >
-              {{ __('Document Language') }}
+              {{ __('Document language') }}
             </label>
             <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="generic_document_language"
-                  v-model="form.generic_document_language"
-                  type="text"
-                  class="form-control"
-                  name="generic_document_language"
-                  maxlength="128"
-                  :placeholder="__('English')"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Optional free-text document language hint. Use the full language name, such as English or Hungarian, to help AI match and extract document content more precisely.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <small class="form-text text-muted">
+              <input
+                id="generic_document_language"
+                v-model="form.generic_document_language"
+                type="text"
+                class="form-control"
+                name="generic_document_language"
+                maxlength="128"
+                :placeholder="__('English')"
+                aria-describedby="generic_document_language-hint"
+              />
+              <div id="generic_document_language-hint" class="form-text">
                 {{
                   __(
                     'Optional. Use the full language name (for example English or Hungarian) to make AI matching and extraction more precise.',
                   )
                 }}
-              </small>
+              </div>
               <HasError field="generic_document_language" :form="form" />
             </div>
           </div>
@@ -164,48 +158,39 @@
 
           <!-- Document retention -->
           <h6 class="text-muted mb-3">
-            {{ __('Document Retention') }}
+            {{ __('Document retention') }}
           </h6>
 
           <div class="row mb-3">
-            <label
+            <field-label
               for="document_retention_days"
               class="col-form-label col-sm-4"
-            >
-              {{ __('Delete finalized documents after (days)') }}
-            </label>
+              :text="__('Delete closed documents after (days)')"
+              :help="
+                __(
+                  'Finalized, automatically recorded, duplicate and dismissed documents older than this are deleted daily, together with their stored files and received emails. Their transactions are kept. For older documents in any other status you get a daily reminder email instead.',
+                )
+              "
+            ></field-label>
             <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="document_retention_days"
-                  v-model.number="form.document_retention_days"
-                  type="number"
-                  class="form-control"
-                  name="document_retention_days"
-                  min="1"
-                  max="3650"
-                  :placeholder="__('Keep forever')"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Finalized documents older than this are deleted daily, together with their stored files and received emails. The transactions created from them are kept.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <small class="form-text text-muted">
+              <input
+                id="document_retention_days"
+                v-model.number="form.document_retention_days"
+                type="number"
+                class="form-control"
+                name="document_retention_days"
+                min="1"
+                max="3650"
+                :placeholder="__('Keep forever')"
+                aria-describedby="document_retention_days-hint document_retention_days-help"
+              />
+              <div id="document_retention_days-hint" class="form-text">
                 {{
                   __(
-                    'Optional. Documents that are not finalized are never deleted; you get a daily reminder email about the old ones instead. Leave blank to keep everything.',
+                    'Deletion cannot be undone. Leave blank to keep everything.',
                   )
                 }}
-              </small>
+              </div>
               <HasError field="document_retention_days" :form="form" />
             </div>
           </div>
@@ -214,7 +199,7 @@
 
           <!-- Category matching -->
           <h6 class="text-muted mb-3">
-            {{ __('Category Matching') }}
+            {{ __('Category matching') }}
           </h6>
 
           <div
@@ -227,45 +212,46 @@
           </div>
 
           <div class="row mb-3">
-            <label for="category_matching_mode" class="col-form-label col-sm-4">
-              {{ __('Matching Mode') }}
-            </label>
+            <field-label
+              for="category_matching_mode"
+              class="col-form-label col-sm-4"
+              :text="__('Matching mode')"
+              :help="
+                __(
+                  'Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.',
+                )
+              "
+            ></field-label>
             <div class="col-sm-8">
-              <div class="input-group">
-                <select
-                  id="category_matching_mode"
-                  v-model="form.category_matching_mode"
-                  class="form-select"
-                  name="category_matching_mode"
-                >
-                  <option value="best_match">
-                    {{ __('Best match') }}
-                  </option>
-                  <option value="parent_only">
-                    {{ __('Parent only') }}
-                  </option>
-                  <option value="parent_preferred">
-                    {{ __('Parent preferred') }}
-                  </option>
-                  <option value="child_preferred">
-                    {{ __('Child preferred') }}
-                  </option>
-                  <option value="child_only">
-                    {{ __('Child only') }}
-                  </option>
-                </select>
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Controls whether AI prioritizes best semantic match, parent categories, or child categories when assigning document items.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
+              <select
+                id="category_matching_mode"
+                v-model="form.category_matching_mode"
+                class="form-select"
+                name="category_matching_mode"
+                aria-describedby="category_matching_mode-hint category_matching_mode-help"
+              >
+                <option value="best_match">
+                  {{ __('Best match') }}
+                </option>
+                <option value="parent_only">
+                  {{ __('Parent only') }}
+                </option>
+                <option value="parent_preferred">
+                  {{ __('Parent preferred') }}
+                </option>
+                <option value="child_preferred">
+                  {{ __('Child preferred') }}
+                </option>
+                <option value="child_only">
+                  {{ __('Child only') }}
+                </option>
+              </select>
+              <div id="category_matching_mode-hint" class="form-text">
+                {{
+                  __(
+                    'Sets which level of your category tree the AI assigns to document items.',
+                  )
+                }}
               </div>
               <HasError field="category_matching_mode" :form="form" />
             </div>
@@ -278,9 +264,13 @@
             <h6 class="text-muted mb-3">{{ section.title }}</h6>
 
             <div class="row mb-3">
-              <label class="col-form-label col-sm-4">
+              <div class="col-form-label col-sm-4">
                 {{ __('Strictness') }}
-              </label>
+                <info-popover
+                  :subject="section.title"
+                  :content="section.help"
+                ></info-popover>
+              </div>
               <div class="col-sm-8">
                 <div
                   class="btn-group flex-wrap"
@@ -347,38 +337,13 @@
             </div>
 
             <div v-show="expanded[section.key]">
-              <div
+              <ai-setting-row
                 v-for="field in section.fields"
                 :key="field.name"
-                class="row mb-3"
-              >
-                <label :for="field.name" class="col-form-label col-sm-4">
-                  {{ field.label }}
-                </label>
-                <div class="col-sm-8">
-                  <div class="input-group">
-                    <input
-                      :id="field.name"
-                      v-model.number="form[field.name]"
-                      type="number"
-                      class="form-control"
-                      :name="field.name"
-                      :step="field.step"
-                      :min="field.min"
-                      :max="field.max"
-                    />
-                    <span
-                      class="input-group-text btn btn-outline-input-info"
-                      data-coreui-toggle="tooltip"
-                      data-coreui-placement="top"
-                      :title="field.help"
-                    >
-                      <i class="fa fa-info-circle"></i>
-                    </span>
-                  </div>
-                  <HasError :field="field.name" :form="form" />
-                </div>
-              </div>
+                v-model="form[field.name]"
+                :field="field"
+                :form="form"
+              ></ai-setting-row>
             </div>
 
             <hr class="my-3" />
@@ -386,7 +351,7 @@
 
           <!-- OCR & Vision -->
           <h6 class="text-muted mb-3">
-            {{ __('OCR & Image Processing') }}
+            {{ __('OCR & image processing') }}
           </h6>
 
           <div v-if="!tesseractAvailable" class="alert alert-info mb-3">
@@ -398,210 +363,13 @@
             }}
           </div>
 
-          <div v-if="tesseractAvailable" class="row mb-3">
-            <label for="ocr_language" class="col-form-label col-sm-4">
-              {{ __('OCR Language') }}
-            </label>
-            <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="ocr_language"
-                  v-model="form.ocr_language"
-                  type="text"
-                  class="form-control"
-                  name="ocr_language"
-                  maxlength="64"
-                  placeholder="eng"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Tesseract OCR language code (e.g. eng, fra, deu). Use + to combine: eng+fra.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <HasError field="ocr_language" :form="form" />
-            </div>
-          </div>
-
-          <div class="row mb-3">
-            <label for="image_max_width_vision" class="col-form-label col-sm-4">
-              {{ __('Vision Max Width (px)') }}
-            </label>
-            <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="image_max_width_vision"
-                  v-model="form.image_max_width_vision"
-                  type="number"
-                  class="form-control"
-                  name="image_max_width_vision"
-                  min="1"
-                  max="65535"
-                  :placeholder="__('No limit')"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Maximum image width in pixels for Vision AI processing. Images wider than this will be downscaled.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <HasError field="image_max_width_vision" :form="form" />
-            </div>
-          </div>
-
-          <div class="row mb-3">
-            <label
-              for="image_max_height_vision"
-              class="col-form-label col-sm-4"
-            >
-              {{ __('Vision Max Height (px)') }}
-            </label>
-            <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="image_max_height_vision"
-                  v-model="form.image_max_height_vision"
-                  type="number"
-                  class="form-control"
-                  name="image_max_height_vision"
-                  min="1"
-                  max="65535"
-                  :placeholder="__('No limit')"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Maximum image height in pixels for Vision AI processing. Images taller than this will be downscaled.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <HasError field="image_max_height_vision" :form="form" />
-            </div>
-          </div>
-
-          <div class="row mb-3">
-            <label for="image_quality_vision" class="col-form-label col-sm-4">
-              {{ __('Vision Image Quality') }}
-            </label>
-            <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="image_quality_vision"
-                  v-model.number="form.image_quality_vision"
-                  type="number"
-                  class="form-control"
-                  name="image_quality_vision"
-                  min="1"
-                  max="100"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'JPEG quality (1-100) for images sent to Vision AI. Lower values reduce API costs but may impact accuracy.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <HasError field="image_quality_vision" :form="form" />
-            </div>
-          </div>
-
-          <div v-if="tesseractAvailable" class="row mb-3">
-            <label
-              for="image_max_width_tesseract"
-              class="col-form-label col-sm-4"
-            >
-              {{ __('Tesseract Max Width (px)') }}
-            </label>
-            <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="image_max_width_tesseract"
-                  v-model="form.image_max_width_tesseract"
-                  type="number"
-                  class="form-control"
-                  name="image_max_width_tesseract"
-                  min="1"
-                  max="65535"
-                  :placeholder="__('No limit')"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Optional maximum image width in pixels for Tesseract OCR. Leave blank for no limit.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <HasError field="image_max_width_tesseract" :form="form" />
-            </div>
-          </div>
-
-          <div v-if="tesseractAvailable" class="row mb-0">
-            <label
-              for="image_max_height_tesseract"
-              class="col-form-label col-sm-4"
-            >
-              {{ __('Tesseract Max Height (px)') }}
-            </label>
-            <div class="col-sm-8">
-              <div class="input-group">
-                <input
-                  id="image_max_height_tesseract"
-                  v-model="form.image_max_height_tesseract"
-                  type="number"
-                  class="form-control"
-                  name="image_max_height_tesseract"
-                  min="1"
-                  max="65535"
-                  :placeholder="__('No limit')"
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Optional maximum image height in pixels for Tesseract OCR. Leave blank for no limit.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
-              <HasError field="image_max_height_tesseract" :form="form" />
-            </div>
-          </div>
+          <ai-setting-row
+            v-for="field in imageFields"
+            :key="field.name"
+            v-model="form[field.name]"
+            :field="field"
+            :form="form"
+          ></ai-setting-row>
         </template>
       </div>
       <div v-else class="card-body">
@@ -623,7 +391,9 @@
 
 <script>
   import { __ } from '@/shared/lib/i18n';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import AiSettingRow from '@/user/AiSettingRow.vue';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
+  import FieldLabel from '@/shared/ui/form/FieldLabel.vue';
   import * as toastHelpers from '@/shared/lib/toast';
   import Form from 'vform';
   import Swal from 'sweetalert2';
@@ -637,6 +407,9 @@
     components: {
       SubmitButton,
       HasError,
+      AiSettingRow,
+      InfoPopover,
+      FieldLabel,
     },
     props: {
       tesseractAvailable: {
@@ -696,18 +469,87 @@
           custom: __('Custom'),
         };
       },
+      imageFields() {
+        return [
+          {
+            name: 'ocr_language',
+            label: __('OCR language'),
+            help: __(
+              'Tesseract OCR language code (e.g. eng, fra, deu). Use + to combine: eng+fra.',
+            ),
+            type: 'text',
+            maxlength: 64,
+            placeholder: 'eng',
+            tesseract: true,
+          },
+          {
+            name: 'image_max_width_vision',
+            label: __('Vision max width (px)'),
+            help: __(
+              'Maximum image width in pixels for Vision AI processing. Images wider than this will be downscaled.',
+            ),
+            min: 1,
+            max: 65535,
+            placeholder: __('No limit'),
+          },
+          {
+            name: 'image_max_height_vision',
+            label: __('Vision max height (px)'),
+            help: __(
+              'Maximum image height in pixels for Vision AI processing. Images taller than this will be downscaled.',
+            ),
+            min: 1,
+            max: 65535,
+            placeholder: __('No limit'),
+          },
+          {
+            name: 'image_quality_vision',
+            label: __('Vision image quality'),
+            help: __(
+              'JPEG quality (1-100) for images sent to Vision AI. Lower values reduce API costs but may impact accuracy.',
+            ),
+            min: 1,
+            max: 100,
+          },
+          {
+            name: 'image_max_width_tesseract',
+            label: __('Tesseract max width (px)'),
+            help: __(
+              'Optional maximum image width in pixels for Tesseract OCR. Leave blank for no limit.',
+            ),
+            min: 1,
+            max: 65535,
+            placeholder: __('No limit'),
+            tesseract: true,
+          },
+          {
+            name: 'image_max_height_tesseract',
+            label: __('Tesseract max height (px)'),
+            help: __(
+              'Optional maximum image height in pixels for Tesseract OCR. Leave blank for no limit.',
+            ),
+            min: 1,
+            max: 65535,
+            placeholder: __('No limit'),
+            tesseract: true,
+          },
+        ].filter((field) => this.tesseractAvailable || !field.tesseract);
+      },
       strictnessSections() {
         return [
           {
             key: 'asset_matching',
-            title: __('Asset Matching'),
+            title: __('Asset matching'),
             hint: __(
-              'How sure the app has to be before it picks a payee or an account without asking the AI. Strict trusts only near-certain matches. Automatic recording relies only on matches that are certain by these values.',
+              'Strict trusts only near-certain payee and account matches.',
+            ),
+            help: __(
+              'How sure the app has to be before it picks a payee or an account without asking the AI. Automatic recording relies only on matches that are certain by these values.',
             ),
             fields: [
               {
                 name: 'asset_similarity_threshold',
-                label: __('Similarity Threshold'),
+                label: __('Similarity threshold'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -717,7 +559,7 @@
               },
               {
                 name: 'match_auto_accept_threshold',
-                label: __('Auto-accept Threshold'),
+                label: __('Auto-accept threshold'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -727,7 +569,7 @@
               },
               {
                 name: 'match_min_margin',
-                label: __('Match Margin'),
+                label: __('Match margin'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -737,7 +579,7 @@
               },
               {
                 name: 'asset_max_suggestions',
-                label: __('Max Suggestions'),
+                label: __('Max suggestions'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -749,14 +591,15 @@
           },
           {
             key: 'duplicate_detection',
-            title: __('Duplicate Transaction Detection'),
-            hint: __(
-              'How eagerly documents are flagged as possible duplicates of existing transactions. Strict flags more of them.',
+            title: __('Duplicate transaction detection'),
+            hint: __('Strict flags more documents as possible duplicates.'),
+            help: __(
+              'How eagerly documents are flagged as possible duplicates of existing transactions.',
             ),
             fields: [
               {
                 name: 'duplicate_date_window_days',
-                label: __('Date Window (days)'),
+                label: __('Date window (days)'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -766,7 +609,7 @@
               },
               {
                 name: 'duplicate_amount_tolerance_percent',
-                label: __('Amount Tolerance (%)'),
+                label: __('Amount tolerance (%)'),
                 step: 0.01,
                 min: 0,
                 max: 100,
@@ -776,7 +619,7 @@
               },
               {
                 name: 'duplicate_similarity_threshold',
-                label: __('Similarity Threshold'),
+                label: __('Similarity threshold'),
                 step: 0.01,
                 min: 0,
                 max: 1,
@@ -786,7 +629,7 @@
               },
               {
                 name: 'same_event_minutes',
-                label: __('Same Event Window (minutes)'),
+                label: __('Same event window (minutes)'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -799,8 +642,9 @@
           {
             key: 'auto_record',
             title: __('Auto-recording'),
-            hint: __(
-              'How much consistent history a payee needs before its documents are recorded without review. Strict records fewer documents automatically.',
+            hint: __('Strict records fewer documents without review.'),
+            help: __(
+              'How much consistent history a payee needs before its documents are recorded without review.',
             ),
             link: {
               href: this.route('payees.auto-record-candidates'),
@@ -809,7 +653,7 @@
             fields: [
               {
                 name: 'auto_record_min_history',
-                label: __('Minimum History'),
+                label: __('Minimum history'),
                 step: 1,
                 min: 1,
                 max: 255,
@@ -819,17 +663,17 @@
               },
               {
                 name: 'auto_record_wilson_min',
-                label: __('Minimum Consistency'),
+                label: __('Minimum consistency'),
                 step: 0.01,
                 min: 0,
                 max: 1,
                 help: __(
-                  'Lower confidence bound (0-1) of how often the payee has a single item in its usual category. 0.8 needs about 11 consistent transactions in a row.',
+                  'How consistently the payee must have a single item in its usual category (0-1). 0.8 needs about 11 consistent transactions in a row.',
                 ),
               },
               {
                 name: 'auto_record_amount_tolerance_percent',
-                label: __('Usual Amount Tolerance (%)'),
+                label: __('Usual amount tolerance (%)'),
                 step: 0.01,
                 min: 0,
                 max: 100,
@@ -839,12 +683,12 @@
               },
               {
                 name: 'itemization_timeout_days',
-                label: __('Receipt Wait (days)'),
+                label: __('Receipt wait (days)'),
                 step: 1,
                 min: 1,
                 max: 255,
                 help: __(
-                  'How long a bank notification of a payee that expects itemization waits for its receipt before it goes to review.',
+                  'How long a bank notification waits for its receipt before it goes to review, if the payee needs an itemized receipt.',
                 ),
               },
             ],
@@ -857,12 +701,6 @@
     },
     mounted() {
       this.loadSettings();
-      initializeBootstrapTooltips(this.$el);
-    },
-    updated() {
-      this.$nextTick(() => {
-        initializeBootstrapTooltips(this.$el);
-      });
     },
     methods: {
       loadSettings() {
@@ -904,7 +742,7 @@
           .catch((error) => {
             console.error('Failed to load AI behavior settings:', error);
             toastHelpers.showErrorToast(
-              __('Failed to load AI behavior settings.'),
+              __('Could not load the AI behavior settings.'),
             );
           })
           .finally(() => {

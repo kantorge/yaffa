@@ -37,7 +37,7 @@ The spread is taken from the stored percentiles instead of a median absolute dev
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `qualifying`           | passes `qualification()`                                                                                                                                                                                              |
 | `near`                 | not qualifying, policy not `never`, has a dominant category, and the lower bound is within 0.10 below the minimum, **or** the payee is perfectly consistent but has fewer than `auto_record_min_history` transactions |
-| `itemization_mismatch` | at least 5 transactions, and `multi_item_share ≥ 0.3` while _Summary sufficient_, or `≤ 0.05` while _Itemization expected_                                                                                            |
+| `itemization_mismatch` | at least 5 transactions, and `multi_item_share ≥ 0.3` while _Total is enough_, or `≤ 0.05` while _Itemized receipt needed_                                                                                            |
 | `template_candidates`  | at least 5 transactions, `amount_mode_share ≥ 0.8`, every transaction single item in the dominant category, and no template with this `payee_id`                                                                      |
 
 The 5-transaction floor of the last two groups is not in the specification; it keeps one-off payees out of them.

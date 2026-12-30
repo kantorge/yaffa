@@ -58,6 +58,7 @@
   import PriceHistoryCard from '@/investments/components/display/PriceHistoryCard.vue';
   import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
   import { filterByDateRange } from '@/shared/lib/date/filterByRange';
+  import { toIsoDateString } from '@/shared/lib/helpers';
   import { __ } from '@/shared/lib/i18n';
   import * as toastHelpers from '@/shared/lib/toast';
 
@@ -102,8 +103,9 @@
       return {
         allPrices: parsedPrices,
         displayPrices: null,
-        dateFrom: thirtyDaysAgo.toISOString().split('T')[0],
-        dateTo: today.toISOString().split('T')[0],
+        // Local calendar dates: toISOString() would give yesterday after local midnight, ahead of UTC
+        dateFrom: toIsoDateString(thirtyDaysAgo),
+        dateTo: toIsoDateString(today),
         editingPrice: null,
         isUpdatingFromChart: false,
       };

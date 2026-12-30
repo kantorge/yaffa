@@ -43,11 +43,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="summary in withdrawalSummary"
-              :key="summary.currency_id"
-              :class="{ 'table-info': summary.currency_id === 0 }"
-            >
+            <tr v-for="summary in withdrawalSummary" :key="summary.currency_id">
               <td v-if="summary.currency_id === 0" colspan="2">
                 {{ summary.currency_name }}
               </td>
@@ -57,7 +53,13 @@
               </td>
               <td>{{ summary.count }}</td>
               <td>
-                {{ toFormattedCurrency(summary.sum, locale, summary.currency) }}
+                {{
+                  toFormattedCurrency(
+                    displayedSum(summary),
+                    locale,
+                    summary.currency,
+                  )
+                }}
                 <span
                   v-if="
                     summary.currency_id !== 0 &&
@@ -71,11 +73,7 @@
               </td>
             </tr>
 
-            <tr
-              v-for="summary in depositSummary"
-              :key="summary.currency_id"
-              :class="{ 'table-info': summary.currency_id === 0 }"
-            >
+            <tr v-for="summary in depositSummary" :key="summary.currency_id">
               <td v-if="summary.currency_id === 0" colspan="2">
                 {{ summary.currency_name }}
               </td>
@@ -85,7 +83,13 @@
               </td>
               <td>{{ summary.count }}</td>
               <td>
-                {{ toFormattedCurrency(summary.sum, locale, summary.currency) }}
+                {{
+                  toFormattedCurrency(
+                    displayedSum(summary),
+                    locale,
+                    summary.currency,
+                  )
+                }}
                 <span
                   v-if="
                     summary.currency_id !== 0 &&
@@ -99,12 +103,12 @@
               </td>
             </tr>
 
-            <tr class="table-info">
+            <tr>
               <td colspan="2">{{ __('Transfers') }}</td>
               <td>{{ countTransfers }}</td>
               <td></td>
             </tr>
-            <tr class="table-info">
+            <tr>
               <td colspan="2">
                 {{ __('Investment transactions') }}
               </td>
@@ -309,6 +313,12 @@
     },
     mounted() {},
     methods: {
+      // Only base-currency amounts can be adjusted for inflation, and they must match the total
+      displayedSum(summary) {
+        return summary.currency_id === this.baseCurrency.id
+          ? summary.sum_base
+          : summary.sum;
+      },
       __,
       toFormattedCurrency,
     },

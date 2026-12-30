@@ -36,7 +36,7 @@
         <div class="card-header">
             <div class="card-title">
                 @isset($category->id)
-                    {{ __('Modify category') }}
+                    {{ __('Edit category') }}
                 @else
                     {{ __('Add new category') }}
                 @endisset
@@ -59,56 +59,47 @@
             </div>
 
             <div class="row mb-3">
-                <label for="description" class="col-form-label col-sm-3">
-                    {{ __('Description') }}
-                </label>
-                <div class="col-sm-9">
-                    <div class="position-relative">
-                        <textarea
-                            class="form-control"
-                            id="description"
-                            name="description"
-                            rows="3"
-                            style="padding-right: 40px;"
-                        >{{ old('description', $category->description ?? '') }}</textarea>
-                        <div class="position-absolute" style="top: 8px; right: 8px;">
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-outline-info"
-                                data-coreui-toggle="tooltip"
-                                data-coreui-placement="top"
-                                title="{{ __('The description helps AI to better match transactions to this category during document processing.') }}"
-                            >
-                                <i class="fa fa-info-circle"></i>
-                            </button>
-                        </div>
+                <div class="col-form-label col-sm-3 pt-0">
+                    <span id="status_label">{{ __('Status') }}</span>
+                    <x-help-popover
+                        id="active-help"
+                        :subject="__('Status')"
+                        :content="__('Inactive categories cannot be selected when entering transactions.')"
+                    />
+                </div>
+                <div class="col-sm-9" role="group" aria-labelledby="status_label">
+                    <div class="form-check">
+                        <input
+                            id="active"
+                            class="form-check-input"
+                            name="active"
+                            type="checkbox"
+                            value="1"
+                            @checked(old() ? old('active') == '1' : ($category->active ?? true))
+                            aria-describedby="active-help"
+                        >
+                        <label for="active" class="form-check-label">{{ __('Active') }}</label>
                     </div>
                 </div>
             </div>
 
             <div class="row mb-3">
-                <label for="active" class="col-form-label col-sm-3">
-                    {{ __('Active') }}
-                </label>
+                <div class="col-form-label col-sm-3">
+                    <label for="description" class="mb-0">{{ __('Description') }}</label>
+                    <x-help-popover
+                        id="description-help"
+                        :subject="__('Description')"
+                        :content="__('The description helps AI to better match transactions to this category during document processing.')"
+                    />
+                </div>
                 <div class="col-sm-9">
-                    <input
-                        id="active"
-                        class="form-check-input"
-                        name="active"
-                        type="checkbox"
-                        value="1"
-                        @if (old())
-                            @if (old('active') == '1')
-                                checked="checked"
-                            @endif
-                        @elseif(isset($category))
-                            @if ($category['active'] == '1')
-                                checked="checked"
-                            @endif
-                        @else
-                            checked="checked"
-                        @endif
-                    >
+                    <textarea
+                        class="form-control"
+                        id="description"
+                        name="description"
+                        rows="3"
+                        aria-describedby="description-help"
+                    >{{ old('description', $category->description ?? '') }}</textarea>
                 </div>
             </div>
 
@@ -118,9 +109,11 @@
                 </label>
                 <div class="col-sm-9">
                     <select
-                        class="form-control"
+                        class="form-select"
                         id="parent_id"
                         name="parent_id"
+                        @disabled($parentLocked)
+                        @if ($parentLocked) aria-describedby="parent_id_status" @endif
                         placeholder="{{ __('Parent category') }}"
                     >
                         <option value=''>{{ __('< No parent category >') }}</option>
@@ -141,16 +134,41 @@
                                 {{ $name }}
                             </option>
                         @endforeach
-
                     </select>
+                    @if ($parentLocked)
+                        <div class="form-text" id="parent_id_status">
+                            {{ __('A category with subcategories cannot have a parent category.') }}
+                        </div>
+                    @endif
                 </div>
             </div>
 
             <div class="row mb-3">
-                <label for="calculate_budget_suggestions" class="col-form-label col-sm-3">
-                    {{ __('Calculate budget suggestions') }}
-                </label>
+                <div id="default_aggregation_label" class="col-form-label col-sm-3">
+                    {{ __('Default aggregation') }}
+                </div>
                 <div class="col-sm-9">
+                    <div class="btn-group" role="group" aria-labelledby="default_aggregation_label">
+                        @foreach (['month' => __('Month'), 'quarter' => __('Quarter'), 'year' => __('Year')] as $value => $label)
+                            <input
+                                type="radio"
+                                class="btn-check"
+                                name="default_aggregation"
+                                id="default_aggregation_{{ $value }}"
+                                value="{{ $value }}"
+                                @checked(old('default_aggregation', $category->default_aggregation ?? 'month') === $value)
+                            >
+                            <label class="btn btn-outline-primary" for="default_aggregation_{{ $value }}">{{ $label }}</label>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div id="budget_suggestions_label" class="col-form-label col-sm-3 pt-0">
+                    {{ __('Budget suggestions') }}
+                </div>
+                <div class="col-sm-9" role="group" aria-labelledby="budget_suggestions_label">
                     @php
                         $selectedParentId = old() ? old('parent_id') : ($category->parent_id ?? null);
                         $parentSuggestionsOff = $selectedParentId && in_array((int) $selectedParentId, $parentsSuggestionsOff, true);
@@ -158,44 +176,26 @@
                         $suggestionsOn = old() ? old('calculate_budget_suggestions') == '1' : $ownSuggestions;
                     @endphp
                     <input type="hidden" id="calculate_budget_suggestions_hidden" name="calculate_budget_suggestions" value="{{ $parentSuggestionsOff && $suggestionsOn ? 1 : 0 }}">
-                    <input
-                        id="calculate_budget_suggestions"
-                        class="form-check-input"
-                        name="calculate_budget_suggestions"
-                        type="checkbox"
-                        value="1"
-                        @checked($suggestionsOn)
-                        @disabled($parentSuggestionsOff)
-                    >
-                    <div
-                        class="form-text"
-                        id="calculate_budget_suggestions_help"
-                        data-default="{{ __('When off, the budget review skips this category and its subcategories.') }}"
-                        data-excluded="{{ __('Excluded via parent category') }}"
-                    >
-                        @if ($parentSuggestionsOff)
+                    <div class="form-check">
+                        <input
+                            id="calculate_budget_suggestions"
+                            class="form-check-input"
+                            name="calculate_budget_suggestions"
+                            type="checkbox"
+                            value="1"
+                            @checked($suggestionsOn)
+                            @disabled($parentSuggestionsOff)
+                            @if ($parentSuggestionsOff) aria-describedby="calculate_budget_suggestions_status" @endif
+                        >
+                        <label for="calculate_budget_suggestions" class="form-check-label">{{ __('Include in the budget review') }}</label>
+                        <div
+                            class="form-text"
+                            id="calculate_budget_suggestions_status"
+                            @if (! $parentSuggestionsOff) hidden @endif
+                        >
                             {{ __('Excluded via parent category') }}
-                        @else
-                            {{ __('When off, the budget review skips this category and its subcategories.') }}
-                        @endif
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="row mb-3">
-                <label for="default_aggregation" class="col-form-label col-sm-3">
-                    {{ __('Default aggregation') }}
-                </label>
-                <div class="col-sm-9">
-                    <select
-                        class="form-control"
-                        id="default_aggregation"
-                        name="default_aggregation"
-                    >
-                        <option value="month" @if (old('default_aggregation') == 'month') selected="selected" @elseif(isset($category) && $category->default_aggregation == 'month') selected="selected" @endif>{{ __('Month') }}</option>
-                        <option value="quarter" @if (old('default_aggregation') == 'quarter') selected="selected" @elseif(isset($category) && $category->default_aggregation == 'quarter') selected="selected" @endif>{{ __('Quarter') }}</option>
-                        <option value="year" @if (old('default_aggregation') == 'year') selected="selected" @elseif(isset($category) && $category->default_aggregation == 'year') selected="selected" @endif>{{ __('Year') }}</option>
-                    </select>
                 </div>
             </div>
             <div class="row mb-3">

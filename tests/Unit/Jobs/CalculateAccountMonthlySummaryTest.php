@@ -225,16 +225,30 @@ class CalculateAccountMonthlySummaryTest extends TestCase
         ])
             ->get();
 
-        // When observing the number of records, we need to take into account the partial overlap
-        $this->assertCount(14, $summaryRecords);
+        // One row per flow: 12 expense months (withdrawal) and 12 investment months (dividend),
+        // 10 of them overlapping
+        $this->assertCount(24, $summaryRecords);
+        $this->assertEqualsCanonicalizing(['expense', 'investment'], $summaryRecords->pluck('flow')->unique()->values()->all());
+        $summaryRecords->where('flow', 'expense')->each(fn ($record) => $this->assertSummaryAmountEquals(-100, $record->amount));
+        $summaryRecords->where('flow', 'investment')->each(fn ($record) => $this->assertSummaryAmountEquals(50, $record->amount));
+
+        // The per-flow rows add up to the previous single net row per month
+        $netByMonth = $summaryRecords
+            ->groupBy(fn ($record) => $record->date->format('Y-m-d'))
+            ->map(fn ($records) => $records->reduce(fn ($sum, $record) => $sum->plus($record->amount->getAmount()), BigDecimal::zero()))
+            ->sortKeys();
+
+        $this->assertSame(
+            array_map(fn (int $i) => now()->startOfMonth()->subMonths(2)->addMonths($i)->format('Y-m-d'), range(0, 13)),
+            $netByMonth->keys()->all()
+        );
 
         // Define the expected values for the standard transaction
         $expectedBalance = [-100, -100, -50, -50, -50, -50, -50, -50, -50, -50, -50, -50, 50, 50];
 
-        // Loop through the summary records and check that the date and the amount is correct
-        $summaryRecords->each(function ($summaryRecord, $index) use ($expectedBalance) {
-            $this->assertEquals($summaryRecord->date, now()->subMonths(2)->startOfMonth()->addMonths($index));
-            $this->assertSummaryAmountEquals($expectedBalance[$index], $summaryRecord->amount);
+        $this->assertCount(14, $netByMonth);
+        $netByMonth->values()->each(function (BigDecimal $net, $index) use ($expectedBalance) {
+            $this->assertTrue($net->isEqualTo($expectedBalance[$index]), "Month {$index}: {$net}");
         });
 
         Carbon::resetMonthsOverflow();
@@ -528,6 +542,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
      */
     public function test_account_balance_forecast_compounds_at_the_next_calendar_year_boundary(): void
     {
+        // Mid-year, so the horizon crosses exactly one year boundary.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         Carbon::useMonthsOverflow(false);
 
         /** @var User $user */
@@ -685,6 +701,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
      */
     public function test_account_balance_budget_compounds_at_the_next_calendar_year_boundary(): void
     {
+        // Mid-year, so the 14-month horizon crosses exactly one year boundary.
+        $this->travelTo(Carbon::create(2026, 6, 15));
         Carbon::useMonthsOverflow(false);
 
         /** @var User $user */
@@ -724,7 +742,8 @@ class CalculateAccountMonthlySummaryTest extends TestCase
 
         $this->assertGreaterThan(0, $records->count());
         $records->each(function ($record) use ($budgetStart) {
-            $expectedMultiplier = $record->date->year > $budgetStart->year ? 1.1 : 1.0;
+            // Once per calendar-year boundary crossed (a run started in December reaches two of them)
+            $expectedMultiplier = 1.1 ** ($record->date->year - $budgetStart->year);
             $this->assertEqualsWithDelta(-100 * $expectedMultiplier, $record->amount->getAmount()->toFloat(), 0.001);
         });
 

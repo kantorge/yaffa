@@ -76,7 +76,7 @@ Across YAFFA, categories influence how money is entered, suggested, reviewed, co
 ## Core Logic / Rules
 
 - A category belongs to one user and is part of that user's personal financial structure.
-- Categories can be organized into a simple parent-child hierarchy.
+- Categories can be organized into a simple parent-child hierarchy, one level deep: a parent must be a top-level category, and a category that has subcategories cannot get a parent (enforced by `CategoryRequest`; the edit form locks the field).
 - Categories can be renamed or reorganized as a user's understanding evolves.
 - Categories can be made inactive instead of deleted, which preserves history while reducing clutter.
 - A category cannot be deleted if doing so would break existing records or linked behavior.

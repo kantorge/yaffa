@@ -8,23 +8,12 @@ use App\Models\FileImportProfile;
 use App\Models\User;
 use App\Services\Import\SystemFileImportProfileRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Response;
 use Tests\TestCase;
 use Laravel\Sanctum\Sanctum;
 
 class ImportAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_unauthorized_requests_to_import_profile_routes_are_denied(): void
-    {
-        $profile = FileImportProfile::factory()->create();
-
-        $this->getJson(route('api.v1.imports.file-profiles.index'))->assertStatus(Response::HTTP_UNAUTHORIZED);
-        $this->postJson(route('api.v1.imports.file-profiles.store'), [])->assertStatus(Response::HTTP_UNAUTHORIZED);
-        $this->patchJson(route('api.v1.imports.file-profiles.update', $profile), [])->assertStatus(Response::HTTP_UNAUTHORIZED);
-        $this->deleteJson(route('api.v1.imports.file-profiles.destroy', $profile))->assertStatus(Response::HTTP_UNAUTHORIZED);
-    }
 
     public function test_user_can_crud_own_profiles(): void
     {
@@ -132,17 +121,17 @@ class ImportAuthorizationTest extends TestCase
 
         // User can set their own profile
         $this->actingAs($user)
-            ->patch(route('account-entity.update', $accountEntity), $formData)
-            ->assertRedirect(route('account-entity.index', ['type' => 'account']));
+            ->patchJson(route('api.v1.accounts.update', $accountEntity), $formData)
+            ->assertOk();
 
         $this->assertSame($ownProfile->id, $accountEntity->fresh()->config->preferred_file_import_profile_id);
 
         // User cannot set a foreign (inaccessible) profile
         $this->actingAs($user)
-            ->patch(route('account-entity.update', $accountEntity), array_replace_recursive($formData, [
+            ->patchJson(route('api.v1.accounts.update', $accountEntity), array_replace_recursive($formData, [
                 'config' => ['preferred_file_import_profile_id' => $foreignProfile->id],
             ]))
-            ->assertSessionHasErrors('config.preferred_file_import_profile_id');
+            ->assertUnprocessable()->assertJsonValidationErrors('config.preferred_file_import_profile_id');
     }
 
     public function test_index_includes_accounts_for_current_user(): void

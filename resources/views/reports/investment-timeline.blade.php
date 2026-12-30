@@ -41,7 +41,7 @@
                 <div class="card-body">
                     <div id="chart-placeholder" style="width: 100%; height: 700px; display: flex; align-items: center; justify-content: center;">
                         <i class="fa fa-spinner fa-spin" style="font-size: 24px; margin-right: 10px;"></i>
-                        <span>{{ __('Loading chart...') }}</span>
+                        <span>{{ __('Loading chart…') }}</span>
                     </div>
                     <div id="chart" style="width: 100%; height: 700px; display: none;"></div>
                 </div>

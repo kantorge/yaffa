@@ -10,8 +10,10 @@ use App\Models\Transaction;
 use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
 use App\Models\TransactionSchedule;
+use App\Models\User;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -308,6 +310,11 @@ class TransactionService
                 dispatch_sync($job);
             }
 
+            // Transfers never use up a budget
+            if ($transaction->transaction_type !== TransactionTypeEnum::TRANSFER && $transaction->date->isSameMonth(now())) {
+                $this->recalculateCurrentMonthBudgets($transaction->user, [$accountFrom, $accountTo]);
+            }
+
             return;
         }
 
@@ -321,6 +328,30 @@ class TransactionService
         if ($accountTo?->isAccount()) {
             CalculateAccountMonthlySummary::dispatchNamed($transaction->user, 'account_balance-forecast', $accountTo);
         }
+    }
+
+    /**
+     * The current month's budget rows count only the unspent remainder, which depends on this
+     * month's recorded transactions: refresh the budget buckets those transactions can use up,
+     * the given accounts' own and the bucket without an account.
+     *
+     * @param array<int, AccountEntity|null> $accountEntities
+     */
+    public function recalculateCurrentMonthBudgets(User $user, array $accountEntities): void
+    {
+        if (!$user->budgets()->where('active', true)->exists()) {
+            return;
+        }
+
+        $accounts = collect($accountEntities)
+            ->filter(fn (?AccountEntity $accountEntity) => $accountEntity?->isAccount())
+            ->unique('id');
+
+        foreach ($accounts as $accountEntity) {
+            CalculateAccountMonthlySummary::dispatchNamed($user, 'account_balance-budget', $accountEntity);
+        }
+
+        CalculateAccountMonthlySummary::dispatchNamed($user, 'account_balance-budget');
     }
 
     private function recalculateSummaryInvestment(Transaction $transaction): void
@@ -340,29 +371,42 @@ class TransactionService
         /** @var AccountEntity $account */
         $account = $config->account;
 
-        if (!$transaction->schedule) {
-            // This is a simple transaction with no schedule attached
-            // As the investment summaries store the cummulated value, we need to recalculate all months
-            // Theoretically, an investment transaction always has an account
-            CalculateAccountMonthlySummary::dispatchNamed($transaction->user, 'investment_value-fact', $account);
+        $this->recalculateInvestmentSummaries($transaction->user, $account, $transaction->date);
+    }
 
-            // As the change probably affects the balance of the account, we also need to recalculate the standard summaries for the account
-            CalculateAccountMonthlySummary::dispatchNamed(
-                $transaction->user,
-                'account_balance-fact',
-                $account,
-                $transaction->date->clone()->startOfMonth(),
-                $transaction->date->clone()->endOfMonth()
-            );
-        }
+    /**
+     * Refresh the summaries of an account after a change of an investment transaction.
+     *
+     * @param Carbon|null ...$dates The dates the transaction had before and after the change; none for a schedule
+     */
+    public function recalculateInvestmentSummaries(User $user, AccountEntity $account, ?Carbon ...$dates): void
+    {
+        $months = collect($dates)
+            ->filter()
+            ->map(fn (Carbon $date) => $date->clone()->startOfMonth())
+            ->unique(fn (Carbon $month) => $month->format('Y-m'));
 
-        if ($transaction->schedule) {
-            // This is a scheduled transaction, we need to recalculate the entire forecast for the account, as the baseline changes
-            CalculateAccountMonthlySummary::dispatchNamed($transaction->user, 'account_balance-forecast', $account);
+        if ($months->isEmpty()) {
+            // A scheduled transaction has no date, and changes only the forecast
+            CalculateAccountMonthlySummary::dispatchNamed($user, 'account_balance-forecast', $account);
+        } else {
+            // The investment value is cumulative: every month from the first affected one changes
+            CalculateAccountMonthlySummary::dispatchNamed($user, 'investment_value-fact', $account, $months->min());
+
+            // The cash flow changes only in the affected months
+            foreach ($months as $month) {
+                CalculateAccountMonthlySummary::dispatchNamed(
+                    $user,
+                    'account_balance-fact',
+                    $account,
+                    $month,
+                    $month->clone()->endOfMonth()
+                );
+            }
         }
 
         // We always need to recalculate the entire forecast for the account, as the baseline changes
-        CalculateAccountMonthlySummary::dispatchNamed($transaction->user, 'investment_value-forecast', $account);
+        CalculateAccountMonthlySummary::dispatchNamed($user, 'investment_value-forecast', $account);
     }
 
     private function getStandardConfig(Transaction $transaction): ?TransactionDetailStandard

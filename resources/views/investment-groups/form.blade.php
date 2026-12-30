@@ -28,7 +28,7 @@
         <div class="card-header">
             <div class="card-title">
                 @isset($investmentGroup['id'])
-                    {{ __('Modify investment group') }}
+                    {{ __('Edit investment group') }}
                 @else
                     {{ __('Add investment group') }}
                 @endisset

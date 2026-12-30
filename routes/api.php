@@ -18,6 +18,7 @@ use App\Http\Controllers\API\CurrencyRateApiController;
 use App\Http\Controllers\API\FileImportProfileApiController;
 use App\Http\Controllers\API\GoogleDriveConfigApiController;
 use App\Http\Controllers\API\ImportApiController;
+use App\Http\Controllers\API\InflationRateApiController;
 use App\Http\Controllers\API\InvestmentApiController;
 use App\Http\Controllers\API\InvestmentGroupApiController;
 use App\Http\Controllers\API\InvestmentPriceApiController;
@@ -61,6 +62,16 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('currency-rates.destroy');
     Route::post('/currency-rates/{currency}/retrieve-missing', [CurrencyRateApiController::class, 'retrieveMissingCurrencyRateToBase'])
         ->name('currency-rates.retrieve-missing');
+
+    // Inflation rate endpoints
+    Route::get('/inflation-rates', [InflationRateApiController::class, 'index'])
+        ->name('inflation-rates.index');
+    Route::post('/inflation-rates', [InflationRateApiController::class, 'store'])
+        ->name('inflation-rates.store');
+    Route::patch('/inflation-rates/{inflationRate}', [InflationRateApiController::class, 'update'])
+        ->name('inflation-rates.update');
+    Route::delete('/inflation-rates/{inflationRate}', [InflationRateApiController::class, 'destroy'])
+        ->name('inflation-rates.destroy');
 
     // InvestmentPrice endpoints
     Route::get('/investment-prices/{investment}', [InvestmentPriceApiController::class, 'index'])
@@ -173,6 +184,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // Account endpoints
     Route::get('/accounts', [AccountApiController::class, 'getList'])
         ->name('accounts.index');
+    Route::post('/accounts', [AccountApiController::class, 'storeAccount'])
+        ->name('accounts.store');
+    Route::get('/accounts/form-options', [AccountApiController::class, 'getFormOptions'])
+        ->name('accounts.form-options');
     Route::get('/accounts/investment', [AccountApiController::class, 'getAccountListForInvestments'])
         ->name('accounts.investment');
     Route::get('/accounts/balance', [AccountApiController::class, 'getAccountBalance'])
@@ -186,9 +201,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/accounts/{accountEntity}', [AccountApiController::class, 'getItem'])
         ->whereNumber('accountEntity')
         ->name('accounts.show');
+    Route::patch('/accounts/{accountEntity}', [AccountApiController::class, 'updateAccount'])
+        ->whereNumber('accountEntity')
+        ->name('accounts.update');
     Route::post('/accounts/{accountEntity}/monthly-summary', [AccountApiController::class, 'recalculateMonthlySummary'])
         ->whereNumber('accountEntity')
         ->name('accounts.monthly-summary');
+    Route::patch('/accounts/{accountEntity}/cash-band', [AccountApiController::class, 'patchCashBand'])
+        ->whereNumber('accountEntity')
+        ->name('accounts.cash-band');
 
     // AccountEntity endpoints
     Route::patch('/account-entities/{accountEntity}', [AccountEntityApiController::class, 'patchActive'])
@@ -371,6 +392,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('reports.cashflow');
     Route::get('/reports/recharges/summary', [RechargeApiController::class, 'summary'])
         ->name('reports.recharges.summary');
+    Route::get('/reports/cash-plan', [ReportApiController::class, 'cashPlan'])
+        ->name('reports.cash-plan');
     Route::get(
         '/reports/waterfall/{transactionType}/{dataType}/{year}/{month?}',
         [ReportApiController::class, 'getCategoryWaterfallData']
@@ -401,9 +424,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::patch('/users/me/password', [UserApiController::class, 'changePassword'])
         ->name('users.me.password');
     Route::get('/users/me/preferences/{key}', [UserApiController::class, 'getPreference'])
+        ->where('key', '[A-Za-z0-9_-]{1,100}')
         ->name('users.me.preferences.get');
     Route::put('/users/me/preferences/{key}', [UserApiController::class, 'setPreference'])
+        ->where('key', '[A-Za-z0-9_-]{1,100}')
         ->name('users.me.preferences.set');
+    Route::put('/users/me/dashboard-layout', [UserApiController::class, 'updateDashboardLayout'])
+        ->name('users.me.dashboard-layout');
+    Route::put('/users/me/theme', [UserApiController::class, 'updateTheme'])
+        ->name('users.me.theme');
 
     // Combined at-a-glance data for the mobile app
     Route::get('/summary', [SummaryApiController::class, 'show'])

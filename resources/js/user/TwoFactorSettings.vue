@@ -1,7 +1,7 @@
 <template>
   <div id="twoFactorSettings" class="card">
     <div class="card-header">
-      <div class="card-title">{{ __('Two-Factor Authentication') }}</div>
+      <div class="card-title">{{ __('Two-factor authentication') }}</div>
     </div>
     <div v-if="sandbox_mode" class="card-body">
       <div class="alert alert-warning mb-0">
@@ -14,11 +14,11 @@
     </div>
     <div v-else class="card-body">
       <div v-if="loading" class="text-muted">
-        {{ __('Loading two-factor authentication status...') }}
+        {{ __('Loading two-factor authentication status…') }}
       </div>
 
       <div v-else-if="loadError" class="alert alert-danger mb-0" role="alert">
-        {{ __('Unable to load two-factor authentication status.') }}
+        {{ __('Could not load the two-factor authentication status.') }}
       </div>
 
       <template v-else>
@@ -146,7 +146,7 @@
           </div>
           <div class="modal-body">
             <div v-if="enrolling" class="text-muted">
-              {{ __('Generating your secret key...') }}
+              {{ __('Generating your secret key…') }}
             </div>
 
             <div v-else-if="enrollment">
@@ -260,7 +260,7 @@
           console.error(error);
           this.loadError = true;
           toastHelpers.showErrorToast(
-            __('Unable to load two-factor authentication status.'),
+            __('Could not load the two-factor authentication status.'),
           );
         } finally {
           this.loading = false;
@@ -282,7 +282,7 @@
         } catch (error) {
           console.error(error);
           toastHelpers.showErrorToast(
-            __('Unable to start two-factor enrollment.'),
+            __('Could not start the two-factor setup.'),
           );
           if (this.enrollModal) {
             this.enrollModal.hide();
@@ -333,7 +333,7 @@
           } else {
             console.error(error);
             toastHelpers.showErrorToast(
-              __('Unable to confirm two-factor authentication.'),
+              __('Could not confirm two-factor authentication.'),
             );
           }
         } finally {
@@ -356,7 +356,7 @@
           console.error(error);
           toastHelpers.showErrorToast(
             __(
-              'Unable to copy the recovery codes automatically. Please copy them manually.',
+              'Could not copy the recovery codes automatically. Please copy them manually.',
             ),
           );
         }
@@ -415,7 +415,7 @@
           } else {
             console.error(error);
             toastHelpers.showErrorToast(
-              __('Unable to disable two-factor authentication.'),
+              __('Could not disable two-factor authentication.'),
             );
           }
         } finally {
@@ -450,7 +450,7 @@
           } else {
             console.error(error);
             toastHelpers.showErrorToast(
-              __('Unable to regenerate recovery codes.'),
+              __('Could not regenerate the recovery codes.'),
             );
           }
         } finally {

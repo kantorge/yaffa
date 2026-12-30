@@ -30,7 +30,8 @@ class CurrencyRequest extends FormRequest
             'iso_code' => [
                 'required',
                 'string',
-                'size:3',
+                // A code that Intl.NumberFormat accepts: anything else breaks the display of amounts
+                'regex:/^[A-Z]{3}$/',
                 Rule::unique('currencies')->where(fn ($query) => $query
                     ->where('user_id', $this->user()->id)
                     ->when($this->currency, fn ($query) => $query->where('id', '!=', $this->currency->id))),

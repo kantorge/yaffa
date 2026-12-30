@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Models\TransactionSchedule;
 use App\Models\User;
 use App\Services\SandboxDemoDataExporter;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +45,8 @@ class SandboxDemoDataExporterTest extends TestCase
             'count' => null,
         ]);
 
-        app(SandboxDemoDataExporter::class)->shiftDates(12);
+        // A year: budgets move by 12 months, schedules by 366 days (2008 is a leap year), which lands on the same days
+        app(SandboxDemoDataExporter::class)->shiftDates(Carbon::parse('2008-01-01'), Carbon::parse('2009-01-01'));
 
         $fresh = Budget::findOrFail($budget->id);
         $this->assertSame('2008-06-01', $fresh->start_date->toDateString());
@@ -57,7 +59,7 @@ class SandboxDemoDataExporterTest extends TestCase
         $this->assertSame('2009-01-31', $schedule->end_date->toDateString());
 
         // ...and shifts back to the original (UNTIL on the last day of a 31-day month round-trips)
-        app(SandboxDemoDataExporter::class)->shiftDates(-12);
+        app(SandboxDemoDataExporter::class)->shiftDates(Carbon::parse('2009-01-01'), Carbon::parse('2008-01-01'));
         $this->assertSame('2018-04-30', Budget::findOrFail($budget->id)->end_date->toDateString());
     }
 }

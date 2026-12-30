@@ -25,6 +25,8 @@ use Recurr\Exception\InvalidWeekday;
  * Base-currency amounts are not stored: like the transactions API, they are derived from the
  * user's monthly average currency rates. Each overview is one aggregate query grouped by
  * currency, month and transaction type (bounded by months x currencies), converted in PHP.
+ * The *_adjusted totals are the same amounts in the prices of the latest year with a recorded
+ * inflation rate, or null if the user has no rates.
  * Always call it in the request context of the owning user (CurrencyTrait reads auth()).
  */
 class AssetOverviewService
@@ -33,15 +35,17 @@ class AssetOverviewService
 
     private const int SCALE = 4;
 
-    public function __construct(private readonly RecurrenceRuleService $recurrenceRuleService)
-    {
+    public function __construct(
+        private readonly RecurrenceRuleService $recurrenceRuleService,
+        private readonly InflationAdjustmentService $inflationAdjustmentService,
+    ) {
     }
 
     /**
      * Payee totals are transaction-level: what was paid to (withdrawals) and received from
      * (deposits) the payee. Schedules are excluded.
      *
-     * @return array{count: int, first_date: string|null, last_date: string|null, withdrawal_total: string, deposit_total: string, rates_missing: bool}
+     * @return array{count: int, first_date: string|null, last_date: string|null, withdrawal_total: string, deposit_total: string, withdrawal_total_adjusted: string|null, deposit_total_adjusted: string|null, rates_missing: bool}
      */
     public function payeeOverview(User $user, AccountEntity $payee): array
     {
@@ -69,7 +73,7 @@ class AssetOverviewService
     /**
      * Category totals are item-level, over the category and its children. Schedules are excluded.
      *
-     * @return array{count: int, first_date: string|null, last_date: string|null, withdrawal_total: string, deposit_total: string, rates_missing: bool}
+     * @return array{count: int, first_date: string|null, last_date: string|null, withdrawal_total: string, deposit_total: string, withdrawal_total_adjusted: string|null, deposit_total_adjusted: string|null, rates_missing: bool}
      */
     public function categoryOverview(User $user, Category $category): array
     {
@@ -121,7 +125,7 @@ class AssetOverviewService
     }
 
     /**
-     * @return array{count: int, first_date: string|null, last_date: string|null, withdrawal_total: string, deposit_total: string, rates_missing: bool}
+     * @return array{count: int, first_date: string|null, last_date: string|null, withdrawal_total: string, deposit_total: string, withdrawal_total_adjusted: string|null, deposit_total_adjusted: string|null, rates_missing: bool}
      */
     private function aggregate(User $user, Builder $query, string $amountSql): array
     {
@@ -143,6 +147,8 @@ class AssetOverviewService
             TransactionType::WITHDRAWAL->value => BigDecimal::zero(),
             TransactionType::DEPOSIT->value => BigDecimal::zero(),
         ];
+        $adjustedTotals = $totals;
+        $inflation = $this->inflationAdjustmentService->forUser($user);
         $ratesMissing = false;
         foreach ($rows as $row) {
             // A transaction without a currency is in the base currency
@@ -154,20 +160,33 @@ class AssetOverviewService
             if ($baseCurrency && $rate === null && $currencyId !== $baseCurrency->id) {
                 $ratesMissing = true;
             }
-            $totals[$row->transaction_type] = $totals[$row->transaction_type]
-                ->plus(BigDecimal::of($row->total)->multipliedBy($rate ?? '1'));
+            $amount = BigDecimal::of($row->total)->multipliedBy($rate ?? '1');
+            $totals[$row->transaction_type] = $totals[$row->transaction_type]->plus($amount);
+
+            $factor = $this->inflationAdjustmentService->factorForYear($inflation, (int) mb_substr($row->month, 0, 4));
+            $adjustedTotals[$row->transaction_type] = $adjustedTotals[$row->transaction_type]
+                ->plus($amount->multipliedBy((string) $factor));
         }
 
         return [
             'count' => (int) $rows->sum('cnt'),
             'first_date' => $rows->min('first_date'),
             'last_date' => $rows->max('last_date'),
-            'withdrawal_total' => (string) $totals[TransactionType::WITHDRAWAL->value]
-                ->toScale(self::SCALE, RoundingMode::HalfUp),
-            'deposit_total' => (string) $totals[TransactionType::DEPOSIT->value]
-                ->toScale(self::SCALE, RoundingMode::HalfUp),
+            'withdrawal_total' => $this->formatTotal($totals[TransactionType::WITHDRAWAL->value]),
+            'deposit_total' => $this->formatTotal($totals[TransactionType::DEPOSIT->value]),
+            'withdrawal_total_adjusted' => $inflation === null
+                ? null
+                : $this->formatTotal($adjustedTotals[TransactionType::WITHDRAWAL->value]),
+            'deposit_total_adjusted' => $inflation === null
+                ? null
+                : $this->formatTotal($adjustedTotals[TransactionType::DEPOSIT->value]),
             'rates_missing' => $ratesMissing,
         ];
+    }
+
+    private function formatTotal(BigDecimal $total): string
+    {
+        return (string) $total->toScale(self::SCALE, RoundingMode::HalfUp);
     }
 
     /**

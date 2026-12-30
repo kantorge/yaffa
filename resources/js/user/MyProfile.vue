@@ -4,10 +4,10 @@
       <change-password></change-password>
     </div>
     <div class="col-lg-6 mb-3">
-      <user-settings></user-settings>
+      <two-factor-settings></two-factor-settings>
     </div>
     <div class="col-lg-6 mb-3">
-      <two-factor-settings></two-factor-settings>
+      <user-settings></user-settings>
     </div>
     <div class="col-lg-6 mb-3">
       <api-token-manager></api-token-manager>

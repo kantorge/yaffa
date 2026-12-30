@@ -8,13 +8,13 @@
     >
       <div class="card-header">
         <div class="card-title">
-          {{ __('Change Password') }}
+          {{ __('Change password') }}
         </div>
       </div>
       <div v-if="!sandbox_mode" class="card-body">
         <div class="row mb-3">
           <label for="current_password" class="col-form-label col-sm-3">
-            {{ __('Current Password') }}
+            {{ __('Current password') }}
           </label>
           <div class="col-sm-9">
             <input
@@ -23,7 +23,7 @@
               type="password"
               class="form-control"
               name="current_password"
-              :placeholder="__('Current Password')"
+              :placeholder="__('Current password')"
               required
             />
             <HasError :form="form" field="current_password" />
@@ -31,7 +31,7 @@
         </div>
         <div class="row mb-3">
           <label for="password" class="col-form-label col-sm-3">
-            {{ __('New Password') }}
+            {{ __('New password') }}
           </label>
           <div class="col-sm-9">
             <input
@@ -40,7 +40,7 @@
               type="password"
               class="form-control"
               name="password"
-              :placeholder="__('New Password')"
+              :placeholder="__('New password')"
               required
             />
             <HasError :form="form" field="password" />
@@ -71,7 +71,7 @@
       </div>
       <div v-if="!sandbox_mode" class="card-footer">
         <SubmitButton class="btn btn-primary" :form="form">
-          {{ __('Change Password') }}
+          {{ __('Change password') }}
         </SubmitButton>
       </div>
     </form>

@@ -61,6 +61,12 @@ class AccountTest extends TestCase
         return false;
     }
 
+    protected function resourceAuthSupportsWrite(): bool
+    {
+        // Accounts and payees are only written through the API.
+        return false;
+    }
+
     protected function createResourceForAuthTest(User $user): AccountEntity
     {
         return $this->createAccountForUser($user);
@@ -120,7 +126,7 @@ class AccountTest extends TestCase
         $response->assertViewIs('accounts.index');
     }
 
-    public function test_user_can_access_create_form(): void
+    public function test_create_page_redirects_to_the_account_list_modal(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -132,8 +138,7 @@ class AccountTest extends TestCase
             ->actingAs($user)
             ->get(route("{$this->base_route}.create", ['type' => 'account']));
 
-        $response->assertStatus(Response::HTTP_OK);
-        $response->assertViewIs('accounts.form');
+        $response->assertRedirectToRoute("{$this->base_route}.index", ['type' => 'account', 'create' => 1]);
     }
 
     public function test_user_cannot_create_an_account_with_missing_data(): void
@@ -146,7 +151,7 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->postJson(
-                route("{$this->base_route}.store", ['type' => 'account']),
+                route('api.v1.accounts.store'),
                 [
                     'name' => '',
                     'active' => 1,
@@ -174,38 +179,26 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->postJson(
-                route("{$this->base_route}.store", ['type' => 'account']),
+                route('api.v1.accounts.store'),
                 $attributes
             );
 
-        $response->assertRedirectToRoute("{$this->base_route}.index", ['type' => 'account']);
+        $response->assertCreated()
+            ->assertJsonPath('config.currency.id', $attributes['config']['currency_id'])
+            ->assertJsonPath('config.account_group.id', $attributes['config']['account_group_id']);
 
         $model = new $this->base_model();
 
         $this->assertDatabaseHas($model->getTable(), $baseAttributes);
     }
 
-    public function test_user_can_edit_an_existing_account(): void
+    public function test_edit_page_redirects_to_the_account_list_modal(): void
     {
         $account = $this->createAccountAndUser();
-        $user = $account->user;
 
-        $response = $this
-            ->actingAs($user)
-            ->get(
-                route(
-                    "{$this->base_route}.edit",
-                    ['type' => 'account', 'account_entity' => $account->id]
-                )
-            );
-
-        $response->assertStatus(200);
-        $response->assertViewIs('accounts.form');
-        // Plain decimal only; Money's string form ("HUF 0.00") would fail validation on save
-        $response->assertSee(
-            'value="' . $account->config->opening_balance->getAmount()->strippedOfTrailingZeros() . '"',
-            false
-        );
+        $this->actingAs($account->user)
+            ->get(route("{$this->base_route}.edit", ['account_entity' => $account->id]))
+            ->assertRedirectToRoute("{$this->base_route}.index", ['type' => 'account', 'edit' => $account->id]);
     }
 
     public function test_user_cannot_update_an_account_with_missing_data(): void
@@ -216,10 +209,7 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patchJson(
-                route(
-                    "{$this->base_route}.update",
-                    ['type' => 'account', 'account_entity' => $account->id]
-                ),
+                route('api.v1.accounts.update', $account),
                 [
                     'id' => $account->id,
                     'name' => '',
@@ -240,10 +230,7 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patchJson(
-                route(
-                    "{$this->base_route}.update",
-                    ['type' => 'account', 'account_entity' => $account->id]
-                ),
+                route('api.v1.accounts.update', $account),
                 [
                     'name' => $attributes['name'],
                     'active' => $account->active,
@@ -256,11 +243,8 @@ class AccountTest extends TestCase
                 ]
             );
 
-        $response->assertRedirectToRoute("{$this->base_route}.index", ['type' => 'account']);
-        $notifications = session('notification_collection');
-        $successNotificationExists = collect($notifications)
-            ->contains(fn ($notification) => $notification['type'] === 'success');
-        $this->assertTrue($successNotificationExists);
+        $response->assertOk()->assertJsonPath('name', $attributes['name']);
+        $this->assertSame($attributes['name'], $account->fresh()->name);
     }
 
     public function test_form_request_enforces_opening_balance_boundaries(): void
@@ -277,7 +261,7 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->postJson(
-                route("{$this->base_route}.store", ['type' => 'account']),
+                route('api.v1.accounts.store'),
                 $attributes
             );
 
@@ -288,7 +272,7 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->postJson(
-                route("{$this->base_route}.store", ['type' => 'account']),
+                route('api.v1.accounts.store'),
                 $attributes
             );
 
@@ -299,11 +283,11 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->postJson(
-                route("{$this->base_route}.store", ['type' => 'account']),
+                route('api.v1.accounts.store'),
                 $attributes
             );
 
-        $response->assertRedirectToRoute("{$this->base_route}.index", ['type' => 'account']);
+        $response->assertCreated();
 
         $this->assertDatabaseHas('accounts', $attributes['config']);
     }
@@ -339,10 +323,7 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patchJson(
-                route(
-                    "{$this->base_route}.update",
-                    ['type' => 'account', 'account_entity' => $account->id]
-                ),
+                route('api.v1.accounts.update', $account),
                 [
                     'name' => $account->name,
                     'active' => $account->active,
@@ -362,10 +343,7 @@ class AccountTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patchJson(
-                route(
-                    "{$this->base_route}.update",
-                    ['type' => 'account', 'account_entity' => $account->id]
-                ),
+                route('api.v1.accounts.update', $account),
                 [
                     'name' => $account->name,
                     'active' => $account->active,
@@ -378,6 +356,6 @@ class AccountTest extends TestCase
                 ]
             );
 
-        $response->assertRedirectToRoute("{$this->base_route}.index", ['type' => 'account']);
+        $response->assertOk();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\API;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GetScheduledItemsRequest extends FormRequest
 {
@@ -18,8 +19,8 @@ class GetScheduledItemsRequest extends FormRequest
             'category_required' => ['nullable', 'boolean'],
             'categories'        => ['nullable', 'array'],
             'categories.*'      => ['integer'],
-            'accountSelection'  => ['nullable', 'string'],
-            'accountEntity'     => ['required_if:accountSelection,selected', 'integer'],
+            'accountSelection'  => ['nullable', 'string', Rule::in(['any', 'selected', 'none'])],
+            'accountEntity'     => ['nullable', 'integer', 'required_if:accountSelection,selected'],
             'includeBudgets'    => ['nullable', 'boolean'],
             'includeItemDetails' => ['nullable', 'boolean'],
         ];

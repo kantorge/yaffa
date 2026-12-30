@@ -35,6 +35,20 @@ class ScraperServiceTest extends TestCase
         $service->scrape('http://169.254.169.254/latest/meta-data/', 'body');
     }
 
+    public function test_scrape_refuses_unresolvable_host_without_dispatching_request(): void
+    {
+        Http::fake();
+
+        $this->expectException(UnsafeEndpointUrlException::class);
+        $this->expectExceptionMessageIsOrContains('Endpoint URL host could not be resolved.');
+
+        try {
+            (new ScraperService())->scrape('https://nope.invalid/price', '.price');
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
     public function test_scrape_returns_matched_selector_text(): void
     {
         Http::fake([

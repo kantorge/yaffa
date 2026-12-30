@@ -1,6 +1,7 @@
 <template>
   <div id="aiProviderConfigForm" class="card">
     <form
+      ref="formElement"
       accept-charset="UTF-8"
       autocomplete="off"
       @submit.prevent="onSubmit"
@@ -8,30 +9,27 @@
     >
       <div class="card-header d-flex justify-content-between">
         <div class="card-title">
-          {{ __('AI Provider Configuration') }}
+          {{ __('AI provider configuration') }}
         </div>
         <div>
-          <span
+          <info-popover
             v-if="!aiProcessingEnabled"
-            class="fa fa-exclamation-triangle text-warning me-2"
-            :title="
+            icon="fa-triangle-exclamation text-warning"
+            :subject="__('AI provider configuration')"
+            :content="
               __(
                 'These settings can be provided, but will not take effect until AI processing is enabled.',
               )
             "
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-          ></span>
-          <span
-            class="fa fa-info-circle text-info"
-            :title="
+          ></info-popover>
+          <info-popover
+            :subject="__('AI provider configuration')"
+            :content="
               __(
                 'Configure your AI provider to enable document processing. Your API key is encrypted and stored securely.',
               )
             "
-            data-coreui-toggle="tooltip"
-            data-coreui-placement="top"
-          ></span>
+          ></info-popover>
         </div>
       </div>
       <div v-if="!sandbox_mode" class="card-body">
@@ -46,7 +44,7 @@
             @click="showForm = true"
           >
             <i class="fa fa-plus"></i>
-            {{ __('Add AI Provider') }}
+            {{ __('Add AI provider') }}
           </button>
         </div>
 
@@ -56,36 +54,51 @@
               {{ __('Provider') }}
             </label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <select
-                  id="provider"
-                  v-model="form.provider"
-                  class="form-select"
-                  name="provider"
-                  @change="onProviderChange"
+              <select
+                id="provider"
+                v-model="form.provider"
+                class="form-select"
+                name="provider"
+                @change="onProviderChange"
+              >
+                <option value="">
+                  {{ __('Select provider…') }}
+                </option>
+                <option
+                  v-for="providerOption in providerOptions"
+                  :key="providerOption.key"
+                  :value="providerOption.key"
+                  :disabled="!providerOption.selectable"
                 >
-                  <option value="">
-                    {{ __('Select provider...') }}
-                  </option>
-                  <option
-                    v-for="providerOption in providerOptions"
-                    :key="providerOption.key"
-                    :value="providerOption.key"
-                    :disabled="!providerOption.selectable"
-                  >
-                    {{ providerOption.label }}
-                  </option>
-                </select>
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="__('Select the AI provider for document processing.')"
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+                  {{ providerOption.label }}
+                </option>
+              </select>
               <HasError field="provider" :form="form" />
+            </div>
+          </div>
+
+          <div v-if="isCustomModelProvider" class="row mb-3">
+            <label for="base_url" class="col-form-label col-sm-3">
+              {{ __('Base URL') }}
+            </label>
+            <div class="col-sm-9">
+              <input
+                id="base_url"
+                v-model="form.base_url"
+                type="url"
+                class="form-control"
+                name="base_url"
+                maxlength="2048"
+                placeholder="https://api.example.com/v1"
+              />
+              <HasError field="base_url" :form="form" />
+              <div class="form-text">
+                {{
+                  __(
+                    'Base URL of an OpenAI-compatible API, including the version path (for example /v1). The server must support the Responses API (/v1/responses).',
+                  )
+                }}
+              </div>
             </div>
           </div>
 
@@ -94,39 +107,37 @@
               {{ __('Model') }}
             </label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <select
-                  id="model"
-                  v-model="form.model"
-                  class="form-select"
-                  name="model"
-                  @change="onModelChange"
+              <input
+                v-if="isCustomModelProvider"
+                id="model"
+                v-model="form.model"
+                type="text"
+                class="form-control"
+                name="model"
+                maxlength="255"
+                :placeholder="__('Model name')"
+                @change="onModelChange"
+              />
+              <select
+                v-else
+                id="model"
+                v-model="form.model"
+                class="form-select"
+                name="model"
+                @change="onModelChange"
+              >
+                <option value="">
+                  {{ __('Select model…') }}
+                </option>
+                <option
+                  v-for="model in availableModels"
+                  :key="model.name"
+                  :value="model.name"
+                  :disabled="!model.selectable"
                 >
-                  <option value="">
-                    {{ __('Select model...') }}
-                  </option>
-                  <option
-                    v-for="model in availableModels"
-                    :key="model.name"
-                    :value="model.name"
-                    :disabled="!model.selectable"
-                  >
-                    {{ model.label }}
-                  </option>
-                </select>
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Select the AI model to use for processing. Different models have different capabilities and costs.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+                  {{ model.label }}
+                </option>
+              </select>
               <HasError field="model" :form="form" />
             </div>
           </div>
@@ -140,7 +151,10 @@
             </div>
           </div>
 
-          <div v-if="modelSupportsVision" class="row mb-3">
+          <div
+            v-if="modelSupportsVision || isCustomModelProvider"
+            class="row mb-3"
+          >
             <label for="vision_enabled" class="col-form-label col-sm-3">
               {{ __('Vision AI') }}
             </label>
@@ -157,51 +171,41 @@
                   {{ __('Enable Vision AI for images') }}
                 </label>
               </div>
-              <small class="form-text text-muted">
+              <div class="form-text">
                 {{
-                  __(
-                    'Uses the selected model to process image-based documents. Additional AI costs apply.',
-                  )
+                  isCustomModelProvider
+                    ? __(
+                        'Enable only if your model accepts image input, otherwise processing of images will fail.',
+                      )
+                    : __(
+                        'Uses the selected model to process image-based documents. Additional AI costs apply.',
+                      )
                 }}
-              </small>
+              </div>
             </div>
           </div>
 
           <div v-if="form.provider" class="row mb-3">
             <label for="api_key" class="col-form-label col-sm-3">
-              {{ __('API Key') }}
+              {{ __('API key') }}
             </label>
             <div class="col-sm-9">
-              <div class="input-group">
-                <input
-                  id="api_key"
-                  v-model="form.api_key"
-                  type="password"
-                  class="form-control"
-                  name="api_key"
-                  :placeholder="
-                    hasConfig && !providerChanged
-                      ? __('Leave blank to keep existing key')
-                      : __('Enter your API key')
-                  "
-                />
-                <span
-                  class="input-group-text btn btn-outline-input-info"
-                  data-coreui-toggle="tooltip"
-                  data-coreui-placement="top"
-                  :title="
-                    __(
-                      'Your API key from the provider. This will be encrypted before storage.',
-                    )
-                  "
-                >
-                  <i class="fa fa-info-circle"></i>
-                </span>
-              </div>
+              <input
+                id="api_key"
+                v-model="form.api_key"
+                type="password"
+                class="form-control"
+                name="api_key"
+                :placeholder="
+                  hasConfig && !providerChanged
+                    ? __('Leave blank to keep existing key')
+                    : __('Enter your API key')
+                "
+              />
               <HasError field="api_key" :form="form" />
-              <small
+              <div
                 v-if="hasConfig && !providerChanged"
-                class="form-text text-muted"
+                class="form-text"
                 dusk="api-key-hint"
               >
                 {{
@@ -209,7 +213,7 @@
                     'Current key is hidden. Enter a new key only if you want to change it.',
                   )
                 }}
-              </small>
+              </div>
             </div>
           </div>
 
@@ -258,7 +262,7 @@
 
             <button
               type="button"
-              class="btn btn-secondary me-2"
+              class="btn btn-outline-primary me-2"
               :disabled="!canTest || testingConnection"
               dusk="button-test-connection"
               @click="testConnection"
@@ -270,7 +274,7 @@
                   testingConnection ? 'fa-spinner fa-spin' : 'fa-plug',
                 ]"
               ></i
-              >{{ __('Test Connection') }}
+              >{{ __('Test connection') }}
             </button>
 
             <button
@@ -291,7 +295,7 @@
             dusk="button-delete-ai-config"
             @click="deleteConfig"
           >
-            <i class="fa me-1 fa-trash"></i>{{ __('Delete Configuration') }}
+            <i class="fa me-1 fa-trash"></i>{{ __('Delete configuration') }}
           </button>
         </div>
       </div>
@@ -314,7 +318,7 @@
 
 <script>
   import { __ } from '@/shared/lib/i18n';
-  import { initializeBootstrapTooltips } from '@/shared/lib/helpers';
+  import InfoPopover from '@/shared/ui/InfoPopover.vue';
   import * as toastHelpers from '@/shared/lib/toast';
   import Form from 'vform';
   import {
@@ -328,12 +332,14 @@
     components: {
       SubmitButton,
       HasError,
+      InfoPopover,
     },
     data: () => ({
       form: new Form({
         provider: '',
         model: '',
         api_key: '',
+        base_url: '',
         vision_enabled: false,
       }),
       configId: null,
@@ -393,6 +399,9 @@
             : `${name} (${__('Deprecated')})`,
         }));
       },
+      isCustomModelProvider() {
+        return Boolean(this.providers[this.form.provider]?.custom_models);
+      },
       selectedProviderSupported() {
         if (!this.form.provider) {
           return true;
@@ -412,7 +421,7 @@
         );
       },
       selectedModelSupported() {
-        if (!this.form.model) {
+        if (!this.form.model || this.isCustomModelProvider) {
           return true;
         }
 
@@ -453,6 +462,7 @@
         return (
           this.form.provider &&
           this.form.model &&
+          (!this.isCustomModelProvider || this.form.base_url) &&
           (this.form.api_key || (this.hasConfig && !this.providerChanged))
         );
       },
@@ -469,12 +479,6 @@
     },
     mounted() {
       this.loadConfig();
-      initializeBootstrapTooltips(this.$el);
-    },
-    updated() {
-      this.$nextTick(() => {
-        initializeBootstrapTooltips(this.$el);
-      });
     },
     methods: {
       isProviderSupported(providerData) {
@@ -501,6 +505,7 @@
               this.originalProvider = response.data.provider;
               this.form.provider = response.data.provider;
               this.form.model = response.data.model;
+              this.form.base_url = response.data.base_url || '';
               this.form.vision_enabled = Boolean(response.data.vision_enabled);
               this.form.api_key = ''; // Don't populate API key for security
               this.hasConfig = true;
@@ -520,11 +525,12 @@
       onProviderChange() {
         // Reset model when provider changes
         this.form.model = '';
+        this.form.base_url = '';
         this.form.vision_enabled = false;
         this.testResult = null;
       },
       onModelChange() {
-        if (!this.modelSupportsVision) {
+        if (!this.modelSupportsVision && !this.isCustomModelProvider) {
           this.form.vision_enabled = false;
         }
         this.testResult = null;
@@ -580,8 +586,15 @@
           });
       },
       testConnection() {
-        this.testingConnection = true;
         this.testResult = null;
+        this.form.errors.clear();
+
+        // The button does not submit the form, so trigger the native checks (e.g. URL format) here
+        if (!this.$refs.formElement.reportValidity()) {
+          return;
+        }
+
+        this.testingConnection = true;
 
         // A new provider cannot be expected to accept the key stored for the previous
         // one, so only fall back to the existing key when the provider hasn't changed.
@@ -592,6 +605,9 @@
           model: this.form.model,
           api_key: this.form.api_key || (useExistingKey ? '__existing__' : ''),
         };
+        if (this.isCustomModelProvider) {
+          testData.base_url = this.form.base_url;
+        }
 
         axios
           .post(this.route('api.v1.ai.config.test'), testData)
@@ -602,6 +618,11 @@
             };
           })
           .catch((error) => {
+            if (error.response?.status === 422 && error.response.data?.errors) {
+              this.form.errors.set(error.response.data.errors);
+              return;
+            }
+
             this.testResult = {
               success: false,
               message:
@@ -650,7 +671,7 @@
               .catch((error) => {
                 console.error(error);
                 toastHelpers.showErrorToast(
-                  __('Failed to delete configuration. Please try again.'),
+                  __('Could not delete the configuration. Please try again.'),
                 );
               });
           }

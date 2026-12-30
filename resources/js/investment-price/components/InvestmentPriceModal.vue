@@ -6,8 +6,8 @@
           <h5 class="modal-title">
             {{
               isEditMode
-                ? __('Edit Investment Price')
-                : __('Add Investment Price')
+                ? __('Edit investment price')
+                : __('Add investment price')
             }}
           </h5>
           <button
@@ -25,6 +25,7 @@
                 id="priceDate"
                 v-model="formData.date"
                 type="date"
+                max="9999-12-31"
                 class="form-control"
                 :class="{ 'is-invalid': errors.date }"
                 required
@@ -251,11 +252,6 @@
           date: this.formData.date,
           price: this.formData.price,
         };
-
-        // Include id when updating for validation rule to work
-        if (this.isEditMode) {
-          data.id = this.editPrice.id;
-        }
 
         try {
           let response;

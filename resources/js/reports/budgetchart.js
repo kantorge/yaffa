@@ -1,8 +1,5 @@
 // Chart components
-import * as am4core from '@amcharts/amcharts4/core';
-import * as am4charts from '@amcharts/amcharts4/charts';
-import am4themes_animated from '@amcharts/amcharts4/themes/animated';
-import am4themes_kelly from '@amcharts/amcharts4/themes/kelly';
+import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
 
 // DataTables
 import 'datatables.net-bs5';
@@ -29,16 +26,24 @@ import {
 import * as toastHelpers from '@/shared/lib/toast';
 import {
   applyAmChartsColorTheme,
+  chartColors,
   COLOR_MODE_EVENT,
 } from '@/shared/lib/ui/amchartsColorTheme';
 import { confirmDelete } from '@/shared/lib/confirm';
-import { createApp } from 'vue';
+import { createApp, h, reactive } from 'vue';
 import BudgetForm from '@/reports/components/BudgetForm.vue';
 import BudgetQuickView from '@/reports/components/BudgetQuickView.vue';
 import BudgetSuggestions from '@/reports/components/BudgetSuggestions.vue';
 import { computeMovingAverage } from '@/reports/movingAverage';
 import { spreadBudget } from '@/reports/budgetSpread';
 import { applyRecommended, indexSeries } from '@/reports/budgetSuggestions';
+import {
+  adjustMonthMap,
+  adjustRows,
+  getInflationAdjustment,
+  loadInflationAdjusted,
+} from '@/shared/lib/inflation';
+import InflationSwitch from '@/shared/ui/reports/InflationSwitch.vue';
 import { installRouteGlobal } from '@/shared/lib/vue/installRouteGlobal';
 
 // Category tree
@@ -176,9 +181,8 @@ let chart,
 function initChart() {
   if (chart) chart.dispose();
 
-  applyAmChartsColorTheme(am4core);
+  applyAmChartsColorTheme(am4core, am4themes_dark);
   am4core.useTheme(am4themes_animated);
-  am4core.useTheme(am4themes_kelly);
 
   chart = am4core.create('chartdiv', am4charts.XYChart);
   window.chart = chart;
@@ -213,8 +217,8 @@ function initChart() {
     const range = axis.axisRanges.create();
     range.date = new Date(now.getFullYear(), now.getMonth(), 1);
     range.endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    range.axisFill.fill = am4core.color('#396478');
-    range.axisFill.fillOpacity = 0.4;
+    range.axisFill.fill = am4core.color(chartColors().highlight);
+    range.axisFill.fillOpacity = 0.3;
     range.grid.strokeOpacity = 0;
   });
 
@@ -222,13 +226,14 @@ function initChart() {
   chart.yAxes.push(new am4charts.ValueAxis());
 
   // Consistent color pairing: "Actual" (fact) and "Actual trend" share one color family
-  // (blue); "Scheduled" and "Budget + schedules" - both plan/projection series - share
-  // another (purple), so the chart reads as two pairs rather than four unrelated colors.
-  const colorActual = am4core.color('#2E86C1');
-  const colorMovingAverage = am4core.color('#1B4F72');
-  const colorForecastFill = am4core.color('#b39ddb');
-  const colorForecastStroke = am4core.color('#7e57c2');
-  const colorRecommended = am4core.color('#e67e22');
+  // (orange); "Scheduled" and "Budget + schedules" - both plan/projection series - share
+  // another (blue), so the chart reads as two pairs rather than four unrelated colors.
+  const colors = chartColors();
+  const colorActual = am4core.color(colors.actual);
+  const colorMovingAverage = am4core.color(colors.actualTrend);
+  const colorForecastFill = am4core.color(colors.plannedFill);
+  const colorForecastStroke = am4core.color(colors.planned);
+  const colorRecommended = am4core.color(colors.recommended);
 
   seriesActual = chart.series.push(new am4charts.ColumnSeries());
   seriesActual.dataFields.valueY = 'actual';
@@ -261,7 +266,7 @@ function initChart() {
   seriesMovingAverage.tooltip.background.fill = colorMovingAverage;
 
   // The forecasted value of active scheduled transactions - stacked on top of "Actual" so the
-  // two bars read as "so far + what's still expected this period." Lighter purple fill and a
+  // two bars read as "so far + what's still expected this period." Lighter blue fill and a
   // dashed border distinguish it as a plan/forecast rather than recorded fact.
   seriesForecast = chart.series.push(new am4charts.ColumnSeries());
   seriesForecast.dataFields.valueY = 'forecast';
@@ -316,6 +321,17 @@ function initChart() {
   seriesRecommended.tooltip.getFillFromObject = false;
   seriesRecommended.tooltip.background.fill = colorRecommended;
 
+  // amCharts picks a readable text colour only for tooltips which inherit their background
+  [
+    seriesActual,
+    seriesMovingAverage,
+    seriesForecast,
+    seriesExpected,
+    seriesRecommended,
+  ].forEach(({ tooltip }) => {
+    tooltip.label.fill = tooltip.background.fill.alternative;
+  });
+
   // Actual bars open the matching transactions in a new tab, forecast bars jump to the
   // scheduled transactions table
   seriesActual.columns.template.cursorOverStyle =
@@ -343,19 +359,26 @@ function initChart() {
   chart.cursor = new am4charts.XYCursor();
 }
 
-initChart();
+// amCharts downloads while the report data is fetched; everything touching the chart waits for it
+let am4core, am4charts, am4themes_animated, am4themes_dark;
+const chartReady = loadAmCharts().then((amCharts) => {
+  ({ am4core, am4charts, am4themes_animated, am4themes_dark } = amCharts);
+  initChart();
+});
 
 // Set AmCharts zoom in functionality for button (set up once; dateAxis is module-level)
 const btnZoomIn = document.getElementById('btnZoomIn');
 if (btnZoomIn) {
-  btnZoomIn.addEventListener('click', function () {
-    // Zoom to current month +/- 13 months
-    const currentDate = new Date();
-    dateAxis.zoomToDates(
-      new Date(currentDate.setMonth(currentDate.getMonth() - 13)),
-      new Date(currentDate.setMonth(currentDate.getMonth() + 26)),
-    );
-  });
+  btnZoomIn.addEventListener('click', () =>
+    chartReady.then(() => {
+      // Zoom to current month +/- 13 months
+      const currentDate = new Date();
+      dateAxis.zoomToDates(
+        new Date(currentDate.setMonth(currentDate.getMonth() - 13)),
+        new Date(currentDate.setMonth(currentDate.getMonth() + 26)),
+      );
+    }),
+  );
 }
 
 let rawData = [];
@@ -409,7 +432,7 @@ let reloadData = function () {
           ? __(
               'Loading the budget chart timed out. Please try again with fewer categories, or try again later.',
             )
-          : __('Failed to load the budget chart: :error', {
+          : __('Could not load the budget chart: :error', {
               error: jqXHR.statusText || textStatus,
             });
 
@@ -488,6 +511,30 @@ let reloadData = function () {
     });
 };
 
+// Only the displayed values are adjusted: rawData, the detail tables and the budget suggestions
+// always use the original amounts
+const inflationState = reactive({
+  adjusted: loadInflationAdjusted(),
+  earliestYear: null,
+});
+
+// The switch hides itself without rates, its list must be hidden too
+document
+  .getElementById('inflationSwitch')
+  .classList.toggle('d-none', !getInflationAdjustment());
+
+createApp({
+  render: () =>
+    h(InflationSwitch, {
+      modelValue: inflationState.adjusted,
+      earliestYear: inflationState.earliestYear,
+      'onUpdate:modelValue': (value) => {
+        inflationState.adjusted = value;
+        updateChart(rawData);
+      },
+    }),
+}).mount('#inflationSwitch');
+
 // The recommendation covers all accounts and the categories of the last check
 function showsRecommended() {
   return (
@@ -498,6 +545,11 @@ function showsRecommended() {
 }
 
 function updateChart(rawData) {
+  if (!chart) {
+    chartReady.then(() => updateChart(rawData));
+    return;
+  }
+
   const spreadNote = document.getElementById('budget-spread-note');
 
   if (rawData.length === 0) {
@@ -535,6 +587,12 @@ function updateChart(rawData) {
       }));
     rawData = rawData.concat(extra).sort((a, b) => a.date - b.date);
   }
+
+  // Adjusted by month, after a budget is spread and before the months are grouped, so that every
+  // month uses the inflation of its own year
+  const inflation = inflationState.adjusted ? getInflationAdjustment() : null;
+  inflationState.earliestYear = Number(rawData[0].period.slice(0, 4));
+  rawData = adjustRows(rawData, ['actual', 'budget', 'forecast'], inflation);
 
   // Aggregate the data by quarter or year, based on user selection
   if (aggregation === 'quarter') {
@@ -702,7 +760,12 @@ function updateChart(rawData) {
     row.expected = expected === 0 ? null : expected;
   });
   if (showsRecommended()) {
-    applyRecommended(data, aggregation, rawData, recommended.byMonth);
+    applyRecommended(
+      data,
+      aggregation,
+      rawData,
+      adjustMonthMap(recommended.byMonth, inflation),
+    );
   }
 
   // Update the chart settings
@@ -870,7 +933,7 @@ installRouteGlobal(suggestionsApp);
 const suggestionsPanel = suggestionsApp.mount('#budgetSuggestionsApp');
 
 function confirmAndDelete(routeName, routeParams, id) {
-  confirmDelete(__('Are you sure to want to delete this item?'), {
+  confirmDelete(__('Are you sure you want to delete this item?'), {
     confirmButtonText: __('Delete'),
   }).then((result) => {
     if (!result.isConfirmed) {
@@ -885,7 +948,7 @@ function confirmAndDelete(routeName, routeParams, id) {
       })
       .catch(function (error) {
         toastHelpers.showErrorToast(
-          __('Error deleting (#:id): :error', {
+          __('Could not delete (#:id): :error', {
             id,
             error: error.response?.data?.message || error.message,
           }),
@@ -994,7 +1057,10 @@ window.table = $(tableSelector).DataTable({
       },
     },
   ],
-  order: [[4, 'desc'], [5, 'desc']],
+  order: [
+    [4, 'desc'],
+    [5, 'desc'],
+  ],
   deferRender: true,
   scrollY: '400px',
   scrollCollapse: true,
@@ -1286,7 +1352,8 @@ if ($('input[name=table_filter_account_scope]:checked').val() !== 'selected') {
   accountSelect.disable();
 }
 
-document.addEventListener(COLOR_MODE_EVENT, () => {
+document.addEventListener(COLOR_MODE_EVENT, async () => {
+  await chartReady;
   initChart();
   if (rawData && rawData.length > 0) {
     updateChart(rawData);

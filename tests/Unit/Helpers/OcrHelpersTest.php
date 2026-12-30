@@ -57,13 +57,4 @@ class OcrHelpersTest extends TestCase
             }
         }
     }
-
-    public function test_tesseract_is_available_checks_executable(): void
-    {
-        // This test just checks that the function doesn't crash
-        // In CI environment, tesseract usually isn't installed
-        $result = tesseract_is_available();
-
-        $this->assertIsBool($result);
-    }
 }

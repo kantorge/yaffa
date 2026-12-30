@@ -20,7 +20,7 @@
             :transaction="transactionData"
             :simplified="true"
             :from-modal="true"
-            :ai-document-id="aiDocumentId"
+            :ai-document-id="draftAiDocumentId ?? aiDocumentId"
             :transaction-template-id="templateId"
             :swal-target-selector="'#modal-transaction-form-standard'"
             @cancel="onCancel"
@@ -77,6 +77,8 @@
         action: 'create',
         // The template the draft comes from, if any (see transaction-templates/useTemplate.js)
         templateId: null,
+        // The AI document a draft event asks to finalize; overrides the aiDocumentId prop until the next draft
+        draftAiDocumentId: null,
         // Set right before a programmatic hide() so the hide.coreui.modal listener
         // lets it through once without re-running the dirty check.
         forceClose: false,
@@ -88,7 +90,7 @@
       modalTitle() {
         const titles = new Map([
           ['create', __('Add new transaction')],
-          ['edit', __('Modify existing transaction')],
+          ['edit', __('Edit existing transaction')],
           ['clone', __('Clone existing transaction')],
           ['enter', __('Enter scheduled transaction instance')],
           ['replace', __('Clone scheduled transaction and close base item')],
@@ -236,13 +238,14 @@
       },
       onInitiateEnterInstance(transaction) {
         this.templateId = null;
+        this.draftAiDocumentId = null;
         this.action = 'enter';
         this.transactionData = transaction;
 
         this.modal.show();
       },
-      onInitiateCreateDraft(transaction) {
-        this.action = 'finalize';
+      onInitiateCreateDraft(transaction, action) {
+        this.action = action;
         this.transactionData = transaction;
 
         this.modal.show();
@@ -262,21 +265,13 @@
         }
 
         this.templateId = event.detail.templateId ?? null;
-        this.onInitiateCreateDraft(event.detail.transaction);
+        this.draftAiDocumentId = event.detail.aiDocumentId ?? null;
+        // A plain new transaction with some preset values asks for 'create'
+        this.onInitiateCreateDraft(
+          event.detail.transaction,
+          event.detail.action ?? 'finalize',
+        );
       },
     },
   };
 </script>
-
-<style scoped>
-  @media (min-width: 992px) {
-    .modal-xxl {
-      --cui-modal-width: 1400px;
-    }
-  }
-  @media (min-width: 1200px) {
-    .modal-xxl {
-      --cui-modal-width: 1800px;
-    }
-  }
-</style>

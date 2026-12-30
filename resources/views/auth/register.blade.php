@@ -7,7 +7,7 @@
             <div class="col-md-6">
                 <div class="card mb-4 mx-4">
                     <div class="card-body p-4">
-                        @include('template.components.flag-bar')
+                        @include('template.components.language-selector')
                         <h1>{{ __('Register') }}</h1>
                         <p class="text-medium-emphasis">{{ __('Create an account to start using YAFFA') }}</p>
                         <form
@@ -92,26 +92,25 @@
                                     <select
                                         class="form-select @error('language') is-invalid @enderror"
                                         id="language"
+                                        aria-describedby="language-help"
                                         name="language"
                                     >
                                         @foreach ($languages as $code => $language)
                                             <option
                                                 value="{{ $code }}"
-                                                @if ((old() && old('language') === $code) || Config::get('app.locale') === $code)
-                                                    selected="selected"
-                                                @endif
+                                                @selected(old('language', app()->getLocale()) === $code)
                                             >
-                                                {{ __($language) }}
+                                                {{ $language }}
                                             </option>
                                         @endforeach
                                     </select>
-                                    <span
-                                        class="input-group-text btn btn-info"
-                                        data-coreui-toggle="tooltip"
-                                        data-coreui-placement="right"
-                                        title="{{ __('Controls the language used in YAFFA.') }}"
-                                    >
-                                        <i class="fa fa-info-circle"></i>
+                                    <span class="input-group-text">
+                                        <x-help-popover
+                                            id="language-help"
+                                            :subject="__('Language')"
+                                            :content="__('Controls the language used in YAFFA.')"
+                                            placement="left"
+                                        />
                                     </span>
 
                                     @error('language')
@@ -129,25 +128,26 @@
                                     <select
                                         class="form-select @error('locale') is-invalid @enderror"
                                         id="locale"
+                                        aria-describedby="locale-help"
                                         name="locale"
                                     >
+                                        @php
+                                            // Without earlier input, preselect the first locale of the current language
+                                            $selectedLocale = old('locale', array_find(array_keys($locales), fn ($code) => str_starts_with($code, app()->getLocale() . '-')));
+                                        @endphp
                                         @foreach ($locales as $code => $locale)
-                                            <option value="{{ $code }}"
-                                                @if ((old() && old('locale') === $code) || Config::get('app.locale') === $code)
-                                                    selected="selected"
-                                                @endif
-                                            >
+                                            <option value="{{ $code }}" @selected($selectedLocale === $code)>
                                                 {{ $locale }}
                                             </option>
                                         @endforeach
                                     </select>
-                                    <span
-                                            class="input-group-text btn btn-info"
-                                            data-coreui-toggle="tooltip"
-                                            data-coreui-placement="right"
-                                            title="{{ __('Controls how numbers, dates, currencies are formatted.') }}"
-                                    >
-                                        <i class="fa fa-info-circle"></i>
+                                    <span class="input-group-text">
+                                        <x-help-popover
+                                            id="locale-help"
+                                            :subject="__('Locale')"
+                                            :content="__('Controls how numbers, dates, currencies are formatted.')"
+                                            placement="left"
+                                        />
                                     </span>
 
                                     @error('locale')
@@ -165,6 +165,7 @@
                                     <select
                                             class="form-select @error('default_data') is-invalid @enderror"
                                             id="default_data"
+                                            aria-describedby="default_data-help"
                                             name="default_data"
                                     >
                                         @foreach ($defaultAssetOptions as $key => $value)
@@ -174,13 +175,13 @@
                                             </option>
                                         @endforeach
                                     </select>
-                                    <span
-                                            class="input-group-text btn btn-info"
-                                            data-coreui-toggle="tooltip"
-                                            data-coreui-placement="right"
-                                            title="{{ __('YAFFA can create some accounts, currencies and categories for a convenient start. You can customize these anytime.') }}"
-                                    >
-                                        <i class="fa fa-info-circle"></i>
+                                    <span class="input-group-text">
+                                        <x-help-popover
+                                            id="default_data-help"
+                                            :subject="__('Starting assets')"
+                                            :content="__('Creates starter accounts, currencies and categories you can change later.')"
+                                            placement="left"
+                                        />
                                     </span>
 
                                     @error('default_data')
@@ -198,6 +199,7 @@
                                     <select
                                             class="form-select @error('base_currency') is-invalid @enderror"
                                             id="base_currency"
+                                        aria-describedby="base_currency-help"
                                             name="base_currency"
                                     >
                                         @foreach ($availableCurrencies as $key => $value)
@@ -211,13 +213,13 @@
                                             </option>
                                         @endforeach
                                     </select>
-                                    <span
-                                            class="input-group-text btn btn-info"
-                                            data-coreui-toggle="tooltip"
-                                            data-coreui-placement="right"
-                                            title="{{ __('The currency that is generally used in reports, charts and summaries. You can add several other currencies to fit your needs, and change this setting later.') }}"
-                                    >
-                                        <i class="fa fa-info-circle"></i>
+                                    <span class="input-group-text">
+                                        <x-help-popover
+                                            id="base_currency-help"
+                                            :subject="__('Base currency')"
+                                            :content="__('The currency that is generally used in reports, charts and summaries. You can add several other currencies to fit your needs, and change this setting later.')"
+                                            placement="left"
+                                        />
                                     </span>
 
                                     @error('base_currency')
@@ -233,7 +235,7 @@
                             </button>
                         </form>
                         <p class="text-medium-emphasis mt-3">
-                            {{ __('Do you have an account?') }}
+                            {{ __('Already have an account?') }}
                             <a href="{{ route('login') }}">{{ __('Click here to sign in') }}</a>
                         </p>
                     </div>

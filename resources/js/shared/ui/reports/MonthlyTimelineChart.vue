@@ -17,19 +17,22 @@
 <script>
   import Decimal from 'decimal.js';
   import { applyMatchingItemsOnly } from '@/shared/lib/reports';
-  import * as am4core from '@amcharts/amcharts4/core';
-  import * as am4charts from '@amcharts/amcharts4/charts';
-  import am4themes_animated from '@amcharts/amcharts4/themes/animated';
+  import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
   import {
     applyAmChartsLocalization,
     AMCHARTS_NUMBER_FORMAT_DEFAULTS,
   } from '@/shared/lib/i18n/amcharts';
   import {
     applyAmChartsColorTheme,
+    chartColors,
     COLOR_MODE_EVENT,
   } from '@/shared/lib/ui/amchartsColorTheme';
 
-  am4core.useTheme(am4themes_animated);
+  // Set by mounted() once amCharts is loaded
+  let am4core = null;
+  let am4charts = null;
+  let am4themes_animated = null;
+  let am4themes_dark = null;
 
   export default {
     name: 'MonthlyTimelineChart',
@@ -85,7 +88,17 @@
         immediate: true,
       },
     },
-    mounted() {
+    async mounted() {
+      const amCharts = await loadAmCharts();
+      if (!am4core) {
+        ({ am4core, am4charts, am4themes_animated, am4themes_dark } = amCharts);
+        am4core.useTheme(am4themes_animated);
+      }
+      // Unmounted while amCharts was loading
+      if (this.$.isUnmounted) {
+        return;
+      }
+
       this.createChart();
       this.chart.data = this.chartData;
       this._colorModeHandler = () => {
@@ -103,7 +116,8 @@
     },
     methods: {
       createChart() {
-        applyAmChartsColorTheme(am4core);
+        applyAmChartsColorTheme(am4core, am4themes_dark);
+        const colors = chartColors();
 
         let chart = am4core.create(
           this.$refs.chartContainer,
@@ -147,7 +161,8 @@
         seriesDeposit.dataFields.dateX = 'date';
         seriesDeposit.name = 'Deposits';
         seriesDeposit.tooltipText = '{name}: [bold]{valueY}[/]';
-        seriesDeposit.columns.template.fill = am4core.color('green');
+        seriesDeposit.fill = am4core.color(colors.income);
+        seriesDeposit.columns.template.strokeOpacity = 0;
         seriesDeposit.strokeOpacity = 0;
         seriesDeposit.clustered = false;
 
@@ -156,18 +171,21 @@
         seriesWithdrawal.dataFields.dateX = 'date';
         seriesWithdrawal.name = 'Withdrawals';
         seriesWithdrawal.tooltipText = '{name}: [bold]{valueY}[/]';
-        seriesWithdrawal.columns.template.fill = am4core.color('red');
+        seriesWithdrawal.fill = am4core.color(colors.expense);
+        seriesWithdrawal.columns.template.strokeOpacity = 0;
         seriesWithdrawal.strokeOpacity = 0;
         seriesWithdrawal.clustered = false;
 
         let seriesCashFlow = chart.series.push(new am4charts.LineSeries());
         seriesCashFlow.dataFields.valueY = 'cashFlow';
         seriesCashFlow.dataFields.dateX = 'date';
+        seriesCashFlow.stroke = am4core.color(colors.total);
+        seriesCashFlow.fill = am4core.color(colors.total);
         seriesCashFlow.name = 'Monthly cash flow';
         seriesCashFlow.tooltipText = '{name}: [bold]{valueY}[/]';
 
         let bullet = seriesCashFlow.bullets.push(new am4charts.CircleBullet());
-        bullet.circle.fill = am4core.color('#fff');
+        bullet.circle.fill = am4core.color(colors.surface);
         bullet.circle.strokeWidth = 2;
 
         chart.cursor = new am4charts.XYCursor();

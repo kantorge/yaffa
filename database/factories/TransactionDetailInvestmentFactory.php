@@ -30,8 +30,7 @@ class TransactionDetailInvestmentFactory extends Factory
      *   When present, the other side is resolved to match its currency instead of being
      *   picked independently at random - otherwise the two can end up in different
      *   currencies and MoneyCast's currency-mismatch guard (price vs dividend/tax/commission)
-     *   throws, since nothing else in the app enforces this invariant yet (see
-     *   TransactionRequest's "TODO: validate currency of account and investment").
+     *   throws. TransactionRequest enforces this for requests, but factories bypass it.
      */
     private function withUser(User $user, array $configAttributes = []): array
     {
@@ -147,7 +146,7 @@ class TransactionDetailInvestmentFactory extends Factory
     {
         return $this->state(fn (array $attributes) => array_merge(
             [
-                'price' => $this->faker->randomFloat(4, 0.0001, 100),  //TODO: dynamic based on related investment price range
+                'price' => $this->faker->randomFloat(4, 0.0001, 100),
                 'quantity' => $this->faker->randomFloat(4, 1, 100),
                 'commission' => $this->faker->randomFloat(4, 0.0001, 100),
                 'tax' => $this->faker->randomFloat(4, 0.0001, 100),
@@ -167,7 +166,7 @@ class TransactionDetailInvestmentFactory extends Factory
     {
         return $this->state(fn (array $attributes) => array_merge(
             [
-                'price' => $this->faker->randomFloat(4, 0.0001, 100),  //TODO: dynamic based on related investment price range
+                'price' => $this->faker->randomFloat(4, 0.0001, 100),
                 'quantity' => $this->faker->randomFloat(4, 1, 100),
                 'commission' => $this->faker->randomFloat(4, 0.0001, 100),
                 'tax' => $this->faker->randomFloat(4, 0.0001, 100),

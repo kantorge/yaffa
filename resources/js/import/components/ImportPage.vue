@@ -8,10 +8,8 @@
           </div>
           <div class="card-body">
             <ImportSourceSelector
+              ref="sourceSelector"
               v-model="sourceType"
-              :accounts="accounts"
-              :selected-account-id="selectedAccountId"
-              :loading-accounts="loadingAccounts"
               :disabled="loading"
               @update:selected-account-id="onAccountChange"
             />
@@ -19,12 +17,12 @@
             <ImportUploadCard
               ref="uploadCard"
               :source-type="sourceType"
-              :account-id="selectedAccountId"
+              :account-id="loadingAccount ? '' : selectedAccountId"
               :profiles="profiles"
-              :loading-profiles="loadingProfiles"
+              :loading-profiles="loadingProfiles || loadingAccount"
               :selected-profile-id="selectedProfileId"
               :qif-profiles="qifProfiles"
-              :loading-qif-profiles="loadingQifProfiles"
+              :loading-qif-profiles="loadingQifProfiles || loadingAccount"
               :selected-qif-profile-id="selectedQifProfileId"
               :loading="loading"
               :progress="uploadProgress"
@@ -118,8 +116,11 @@
       return {
         sourceType: 'qif',
         selectedAccountId: '',
-        accounts: [],
-        loadingAccounts: false,
+        // Details of the selected account, null until loaded
+        selectedAccount: null,
+        // Profile choice and upload are locked while true: the account's preferred profile is not applied yet
+        loadingAccount: false,
+        accountRequestId: 0,
         profiles: [],
         loadingProfiles: false,
         selectedProfileId: null,
@@ -131,14 +132,13 @@
         uploadError: null,
         drafts: [],
         parseWarnings: [],
-        selectedAccountCurrency: null,
         finalizingDraftIndex: null,
         isRevertingSourceType: false,
       };
     },
     computed: {
       accountCurrency() {
-        return this.selectedAccountCurrency;
+        return this.selectedAccount?.config?.currency ?? null;
       },
     },
     watch: {
@@ -180,7 +180,7 @@
             await this.fetchProfiles();
           }
           if (this.selectedAccountId) {
-            this.autoSelectProfile(this.selectedAccountId);
+            this.autoSelectProfile();
           }
         } else if (newType === 'qif') {
           this.selectedProfileId = null;
@@ -188,13 +188,12 @@
             await this.fetchQifProfiles();
           }
           if (this.selectedAccountId) {
-            this.autoSelectProfile(this.selectedAccountId);
+            this.autoSelectProfile();
           }
         }
       },
     },
     mounted() {
-      this.fetchAccounts();
       this.fetchQifProfiles();
       window.addEventListener('transaction-created', this.onTransactionCreated);
     },
@@ -205,21 +204,6 @@
       );
     },
     methods: {
-      async fetchAccounts() {
-        this.loadingAccounts = true;
-        try {
-          const response = await axios.get('/api/v1/accounts', {
-            params: { limit: 0 },
-          });
-          this.accounts = Array.isArray(response.data) ? response.data : [];
-        } catch (_error) {
-          this.uploadError = __(
-            'Unable to load accounts. Please refresh the page and try again.',
-          );
-        } finally {
-          this.loadingAccounts = false;
-        }
-      },
       async fetchProfiles() {
         this.loadingProfiles = true;
         try {
@@ -250,12 +234,10 @@
           this.loadingQifProfiles = false;
         }
       },
-      autoSelectProfile(accountId) {
-        const account = this.accounts.find(
-          (a) => String(a.id) === String(accountId),
-        );
+      autoSelectProfile() {
         const preferredId =
-          account?.config?.preferred_file_import_profile_id ?? null;
+          this.selectedAccount?.config?.preferred_file_import_profile_id ??
+          null;
 
         if (this.sourceType === 'csv') {
           const inCsvProfiles = preferredId
@@ -299,29 +281,39 @@
             },
           });
           if (!result.isConfirmed) {
+            this.$refs.sourceSelector.showAccount(this.selectedAccountId);
             return;
           }
         }
 
         this.selectedAccountId = value;
-        this.selectedAccountCurrency = null;
+        this.selectedAccount = null;
+        this.selectedProfileId = null;
+        this.selectedQifProfileId = null;
         this.resetParseState();
 
-        if (value) {
-          try {
-            const accountResponse = await axios.get(
-              `/api/v1/accounts/${value}`,
-            );
-            this.selectedAccountCurrency =
-              accountResponse.data?.config?.currency ?? null;
-          } catch {
-            // Non-critical, amounts will format without currency symbol
-          }
+        const requestId = ++this.accountRequestId;
+        this.loadingAccount = Boolean(value);
+        if (!value) {
+          return;
         }
 
-        if (value) {
-          this.autoSelectProfile(value);
+        let account = null;
+        try {
+          const response = await axios.get(`/api/v1/accounts/${value}`);
+          account = response.data;
+        } catch {
+          // Non-critical: no currency symbol and no preferred profile
         }
+
+        // Another account may have been picked in the meantime
+        if (requestId !== this.accountRequestId) {
+          return;
+        }
+
+        this.loadingAccount = false;
+        this.selectedAccount = account;
+        this.autoSelectProfile();
       },
       onProfileChange(value) {
         this.selectedProfileId = value;

@@ -1,5 +1,8 @@
 <template>
   <div class="card mb-3">
+    <div v-if="$slots.header" class="card-header">
+      <slot name="header"></slot>
+    </div>
     <div class="card-body no-datatable-search">
       <table
         id="ai-document-table"
@@ -47,9 +50,15 @@
       type: Object,
       default: () => ({}),
     },
+    // Emit 'finalize' with the document id instead of opening the document page to finalize it
+    finalizeInPlace: {
+      type: Boolean,
+      default: false,
+    },
   });
 
-  const emit = defineEmits(['review-counts']);
+  // 'document-changed': a row action changed or deleted a document on the server
+  const emit = defineEmits(['review-counts', 'finalize', 'document-changed']);
 
   const tableElement = ref(null);
   const table = ref(null);
@@ -206,7 +215,7 @@
   const renderMatchHint = ({ isMatched }) => {
     if (isMatched) {
       return `
-        <span class="text-muted small ms-1" title="${escapeHtml(__('Matched database entity'))}">
+        <span class="text-muted small ms-1" title="${escapeHtml(__('Matched record'))}">
           <i class="fa fa-check-circle text-success"></i>
         </span>`;
     }
@@ -426,7 +435,7 @@
 
   const showReviewError = (error) =>
     toastHelpers.showErrorToast(
-      __('Error while reviewing document: :errorMessage', {
+      __('Could not review the document: :errorMessage', {
         errorMessage: error.response?.data?.message || error.message,
       }),
     );
@@ -473,6 +482,7 @@
           ? __('Transaction marked as checked')
           : __('Conflict resolved'),
       );
+      emit('document-changed');
     } catch (error) {
       showReviewError(error);
     } finally {
@@ -518,6 +528,7 @@
           count: originIds.length,
         }),
       );
+      emit('document-changed');
     } catch (error) {
       showReviewError(error);
     } finally {
@@ -566,10 +577,11 @@
             }),
           );
           toastHelpers.showSuccessToast(response.data.message);
+          emit('document-changed');
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while reprocessing document: :errorMessage', {
+            __('Could not reprocess the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -604,10 +616,11 @@
         .then(() => {
           row.remove().draw();
           toastHelpers.showSuccessToast(__('Document deleted'));
+          emit('document-changed');
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while deleting document: :errorMessage', {
+            __('Could not delete the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -635,10 +648,11 @@
         table.value.draw(false);
         emitReviewCounts();
         toastHelpers.showSuccessToast(response.data.message);
+        emit('document-changed');
       })
       .catch((error) => {
         toastHelpers.showErrorToast(
-          __('Error while dismissing document: :errorMessage', {
+          __('Could not dismiss the document: :errorMessage', {
             errorMessage: error.response?.data?.error || error.message,
           }),
         );
@@ -873,7 +887,8 @@
       order: [[COLUMN_INDEX.receivedAt, 'desc']],
       autoWidth: false,
       deferRender: true,
-      scrollY: '500px',
+      // Fills the window, next to the long column of filters
+      scrollY: 'max(650px, calc(100vh - 18rem))',
       scrollCollapse: true,
       stateSave: false,
       processing: true,
@@ -978,6 +993,11 @@
           contextMenuClasses: ['text-primary fw-bold'],
           isHidden: (row) => row.status !== 'ready_for_review',
           action: (selectedRows) => {
+            if (props.finalizeInPlace) {
+              emit('finalize', selectedRows[0].id);
+              return;
+            }
+
             // The draft is built in the viewer, which opens the finalize form on load
             window.location.href = route('ai-documents.show', {
               aiDocument: selectedRows[0].id,

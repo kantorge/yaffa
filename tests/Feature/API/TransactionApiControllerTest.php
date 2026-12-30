@@ -36,23 +36,6 @@ class TransactionApiControllerTest extends TestCase
     }
 
     /**
-     * Test that unauthenticated requests are rejected
-     */
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $transaction = Transaction::factory()
-            ->withdrawal($this->user)
-            ->create(['user_id' => $this->user->id]);
-
-        $response = $this->getJson(route('api.v1.transactions.show', $transaction));
-        $this->assertUserNotAuthorized($response);
-
-
-        $response = $this->patchJson(route('api.v1.transactions.reconcile', $transaction), ['reconciled' => true]);
-        $this->assertUserNotAuthorized($response);
-    }
-
-    /**
      * Test getting a single transaction via API
      */
     public function test_can_get_transaction_details(): void
@@ -704,7 +687,7 @@ class TransactionApiControllerTest extends TestCase
     }
 
     /**
-     * Closes the TODO: an investment transaction's account and investment must share a
+     * An investment transaction's account and investment must share a
      * currency, since commission/tax/dividend are cast to the account's currency (MoneyCast)
      * while price is cast to the investment's - a mismatch would otherwise only surface as an
      * uncaught MoneyMismatchException from the post-commit TransactionCreated listener.

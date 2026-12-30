@@ -10,7 +10,6 @@ class VerificationController extends Controller
 {
     public function notice(Request $request)
     {
-        // TODO: can this be achieved with middlewares?
         $user = $request->user();
         if ($user->hasVerifiedEmail()) {
             return to_route('home');

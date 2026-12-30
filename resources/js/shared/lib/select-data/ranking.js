@@ -58,6 +58,17 @@ export function standardUsage(
   return aggregateUsage(ofType, (r) => r[own]);
 }
 
+/** Usage of own accounts in standard transactions, whichever side they are on (e.g. to pick an import target). */
+export function standardAccountUsage(usage) {
+  const rows = usage.standard.flatMap((r) => [
+    // The other side of a withdrawal or deposit is a payee, not an account
+    ...(r.type !== 'deposit' ? [{ ...r, id: r.account_from_id }] : []),
+    ...(r.type !== 'withdrawal' ? [{ ...r, id: r.account_to_id }] : []),
+  ]);
+
+  return aggregateUsage(rows, (r) => r.id);
+}
+
 /** Usage of investments, optionally only for one account. */
 export function investmentUsage(usage, { accountId = null } = {}) {
   return aggregateUsage(usage.investment, (r) =>

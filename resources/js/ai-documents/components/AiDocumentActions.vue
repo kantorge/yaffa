@@ -71,11 +71,11 @@
       <li
         class="list-group-item d-flex justify-content-between align-items-center"
       >
-        {{ __('Category learning') }}
+        {{ __('Learned categories') }}
         <a
           class="btn btn-sm btn-outline-info"
           :href="categoryLearningUrl"
-          :title="__('Category learning')"
+          :title="__('Learned categories')"
         >
           <i class="fa fa-fw fa-graduation-cap"></i>
         </a>

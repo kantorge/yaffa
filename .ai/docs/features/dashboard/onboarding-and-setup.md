@@ -50,6 +50,7 @@ This dashboard content helps new users understand what is still missing before Y
 - Steps are marked complete based on actual user data rather than static assumptions.
 - A guided tour can be launched when the relevant onboarding step supports it.
 - Users can temporarily hide or permanently dismiss the widget.
+- On the dashboard, a dismissed card can be added back from the widget gallery. Saving the layout undoes the dismissal.
 
 ## Confidence Level
 

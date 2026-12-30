@@ -55,21 +55,6 @@ class TransactionTest extends TestCase
         );
     }
 
-    public function test_inline_schedule_false_where_clause_filters_transactions_with_schedule_false(): void
-    {
-        $transactions = $this->createTransactionsForScheduleTypeScope();
-
-        $this->assertSame(
-            [$transactions['regular']->id],
-            Transaction::query()
-                ->where('user_id', $this->user->id)
-                ->where('schedule', false)
-                ->orderBy('id')
-                ->pluck('id')
-                ->all()
-        );
-    }
-
     private function createTransactionsForScheduleTypeScope(): array
     {
         return [

@@ -1,41 +1,14 @@
 <template>
-  <div id="widgetTransactionTemplates" class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-      <div class="card-title mb-0">
-        {{ __('widget.transactionTemplates.cardTitle') }}
-      </div>
-      <a
-        :href="indexUrl"
-        class="btn btn-sm btn-outline-secondary"
-        :title="__('widget.transactionTemplates.manage')"
-      >
-        <i class="fa fa-fw fa-gear"></i>
-      </a>
-    </div>
-    <ul v-if="state === 'loading'" class="list-group list-group-flush">
-      <li
-        v-for="i in 3"
-        :key="i"
-        aria-hidden="true"
-        class="list-group-item placeholder-glow"
-      >
-        <span class="placeholder col-12"></span>
-      </li>
-    </ul>
-    <ul v-else-if="state === 'error'" class="list-group list-group-flush">
-      <li class="list-group-item list-group-item-danger">
-        {{ __('widget.transactionTemplates.loadError') }}
-      </li>
-    </ul>
-    <div v-else-if="templates.length === 0" class="card-body">
-      <p class="mb-2 text-muted">
-        {{ __('widget.transactionTemplates.empty') }}
-      </p>
-      <a :href="indexUrl" class="btn btn-sm btn-outline-primary">
-        {{ __('widget.transactionTemplates.createFirst') }}
-      </a>
-    </div>
-    <ul v-else class="list-group list-group-flush">
+  <widget-card
+    id="widgetTransactionTemplates"
+    :title="__('widget.transactionTemplates.cardTitle')"
+    :state="state"
+    :message="
+      state === 'empty' ? __('widget.transactionTemplates.empty') : null
+    "
+    :min-body-height="MIN_BODY_HEIGHT"
+  >
+    <ul class="list-group list-group-flush">
       <li
         v-for="template in templates"
         :key="template.id"
@@ -58,21 +31,36 @@
         </button>
       </li>
     </ul>
-  </div>
+
+    <template #footer>
+      <div class="text-end">
+        <a :href="indexUrl" class="btn btn-sm btn-outline-primary">
+          {{ __('widget.transactionTemplates.manage') }}
+        </a>
+      </div>
+    </template>
+  </widget-card>
 </template>
 
 <script>
   import { __ } from '@/shared/lib/i18n';
+  import WidgetCard from '@/shared/ui/WidgetCard.vue';
   import { useTemplate } from '@/transaction-templates/useTemplate';
 
   const LIMIT = 6;
+  // Three rows with a payee
+  const MIN_BODY_HEIGHT = 180;
 
   export default {
     name: 'TransactionTemplates',
 
+    components: {
+      WidgetCard,
+    },
+
     data() {
       return {
-        // Expected values: loading, loaded, error
+        // State of WidgetCard
         state: 'loading',
         templates: [],
         busyId: null,
@@ -90,11 +78,15 @@
         )
         .then((response) => {
           this.templates = response.data;
-          this.state = 'loaded';
+          this.state = this.templates.length ? 'ready' : 'empty';
         })
         .catch(() => {
           this.state = 'error';
         });
+    },
+
+    beforeCreate() {
+      this.MIN_BODY_HEIGHT = MIN_BODY_HEIGHT;
     },
 
     methods: {

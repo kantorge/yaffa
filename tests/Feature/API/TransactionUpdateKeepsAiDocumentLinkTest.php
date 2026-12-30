@@ -28,8 +28,8 @@ it('keeps the AI document link when a transaction is edited', function (): void 
         'config' => [
             'account_from_id' => $transaction->config->account_from_id,
             'account_to_id' => $transaction->config->account_to_id,
-            'amount_from' => 10,
-            'amount_to' => 10,
+            'amount_from' => 10 * $transaction->transactionItems->count(),
+            'amount_to' => 10 * $transaction->transactionItems->count(),
         ],
         'items' => $transaction->transactionItems->map(fn ($item) => [
             'amount' => 10,

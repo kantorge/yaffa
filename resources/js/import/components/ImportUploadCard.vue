@@ -3,19 +3,6 @@
     <div class="col-12 col-lg-5">
       <label class="form-label" for="import-file">
         {{ __('File') }}
-        <span class="form-text"
-          >(
-          {{
-            sourceType === 'qif'
-              ? __('Accepted formats: :format', {
-                  format: '.qif, .txt',
-                })
-              : __('Accepted formats: :format', {
-                  format: '.csv',
-                })
-          }}
-          )
-        </span>
       </label>
       <input
         id="import-file"
@@ -24,8 +11,16 @@
         class="form-control"
         :accept="acceptedFileTypes"
         :disabled="loading"
+        aria-describedby="import-file-hint"
         @change="handleFileSelection"
       />
+      <div id="import-file-hint" class="form-text">
+        {{
+          __('Accepted formats: :format', {
+            format: sourceType === 'qif' ? '.qif, .txt' : '.csv',
+          })
+        }}
+      </div>
     </div>
 
     <template v-if="sourceType === 'csv'">
@@ -43,7 +38,7 @@
           <option :value="null">
             {{
               loadingProfiles
-                ? __('Loading profiles...')
+                ? __('Loading profiles…')
                 : __('— Select a profile —')
             }}
           </option>
@@ -122,7 +117,7 @@
           role="status"
           aria-hidden="true"
         ></i>
-        {{ loading ? __('Parsing...') : __('Upload and parse') }}
+        {{ loading ? __('Parsing…') : __('Upload and parse') }}
       </button>
     </div>
 

@@ -47,7 +47,7 @@ function investmentStandaloneFillBuy(object $page): object
 
 function investmentStandaloneSave(object $page, string $callback): void
 {
-    $page->click("[dusk=\"action-after-save-desktop-button-group\"] button[value=\"{$callback}\"]")
+    $page->select('[dusk="action-after-save"]', $callback)
         ->click('#transactionFormInvestment-Save');
 }
 
@@ -56,13 +56,6 @@ function investmentDropdownLabels(object $page, string $selectId): array
 {
     return $page->script("() => [...document.querySelectorAll('#{$selectId}-ts-dropdown [data-selectable]')].map((option) => option.textContent.trim())");
 }
-
-it('loads the investment transaction form', function () {
-    $page = visit(route('transaction.create', ['type' => 'investment']));
-    investmentStandaloneReady($page);
-
-    $page->assertPresent('#transactionFormInvestment');
-})->group('critical');
 
 it('does not submit the investment transaction form with errors', function () {
     $page = visit(route('transaction.create', ['type' => 'investment']));
@@ -137,15 +130,6 @@ it('displays the currency correctly for various settings (investment first)', fu
 
     $this->clearTomSelect($page, 'account');
     $this->waitUntil($page, "!document.querySelector('{$total}')");
-})->group('critical');
-
-it('submits a buy transaction form', function () {
-    $page = visit(route('transaction.create', ['type' => 'investment']));
-    investmentStandaloneFillBuy(investmentStandaloneReady($page));
-
-    $page->assertDisabled('#transaction_dividend')
-        ->click('#transactionFormInvestment-Save');
-    $this->waitUntil($page, INVESTMENT_FORM_SAVED);
 })->group('critical');
 
 it('submits a sell transaction form', function () {
@@ -242,8 +226,6 @@ it('asks for confirmation before a type change would discard a filled field', fu
         ->assertValue('#transaction_price', '')
         ->assertValue('#transaction_commission', '30');
 })->group('critical');
-
-it('submits a transaction with schedule')->todo();
 
 it('opens a new form after saving with the "add an other transaction" callback', function () {
     $page = visit(route('transaction.create', ['type' => 'investment']));

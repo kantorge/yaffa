@@ -1,0 +1,120 @@
+// The classic theme: the original look of YAFFA, with a dark sidebar and indigo actions.
+// Only one theme stylesheet is loaded at a time (see template/master.blade.php).
+@import "app";
+
+// Custom row color for DataTables
+table.dataTable tr.table-danger {
+    background-color: #fadddd !important;
+}
+table.dataTable tr.table-warning {
+    background-color: #feefd0 !important;
+}
+
+// Dark mode: translucent tints instead of the light pastels above, with light text
+// (Bootstrap's .table-danger/.table-warning set dark text for the pastel backgrounds).
+[data-coreui-theme="dark"] table.dataTable {
+    // Neutral tint on the regular (not overdue / due today) schedule rows, so all rows look unified
+    &#scheduleTable tbody tr:not(.table-danger):not(.table-warning) {
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+    tr.table-danger {
+        background-color: rgba(var(--cui-danger-rgb), 0.12) !important;
+    }
+    tr.table-warning {
+        background-color: rgba(var(--cui-warning-rgb), 0.10) !important;
+    }
+    tr.table-danger,
+    tr.table-warning {
+        --cui-table-color: var(--cui-body-color);
+        // Bootstrap tints the borders yellow/red here; keep the neutral dark-mode border
+        --cui-table-border-color: rgba(255, 255, 255, 0.15);
+        color: var(--cui-body-color);
+    }
+    // Colored accent on the left edge: tells the two states apart even with a subtle tint
+    tr.table-danger > td:first-child {
+        border-left: 3px solid rgba(var(--cui-danger-rgb), 0.6);
+    }
+    tr.table-warning > td:first-child {
+        border-left: 3px solid rgba(var(--cui-warning-rgb), 0.6);
+    }
+}
+
+.sidebar-brand-form input,
+.sidebar-brand-form select {
+    border-color: var(--cui-border-color);
+}
+
+.sidebar-brand-form input::placeholder {
+    color: var(--cui-secondary-color);
+    opacity: 1;
+}
+
+.sidebar-brand-form select {
+    // The sidebar is always a dark surface but [data-coreui-theme="dark"] is not set
+    // in light mode, so the caret SVG must be explicitly overridden to the light variant.
+    --cui-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='rgba%28255%2C 255%2C 255%2C 0.87%29' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+// Adjust regular card title style
+div.card-header > div.card-title,
+div.card-header > button > .card-title {
+    margin-bottom: 0;
+    font-weight: bold;
+    font-size: 1.15em;
+}
+
+.sidebar-brand a {
+    color: $sidebar-brand-color;
+}
+
+// The main sidebar is dark in both color modes
+.sidebar-main {
+    @extend .sidebar-dark;
+}
+
+// Preserve the submenu background contrast on the dark main sidebar in v5.
+// CoreUI v5 defaults to transparent; we restore the slightly-darker group background.
+.sidebar-main .sidebar-nav .nav-group.show > .nav-group-items {
+    background-color: rgba(0, 0, 0, 0.15);
+}
+
+// Add a subtle separator above each nav group to increase section contrast.
+.sidebar-main .sidebar-nav .nav-group {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 0.25rem;
+}
+
+// Elevate the main sidebar to secondary-bg in both light and dark mode.
+// .sidebar-dark sets its own dark CSS variables internally, so --cui-secondary-bg
+// always resolves to #323a49 here regardless of the page's color mode.
+.sidebar-main {
+    --cui-sidebar-bg: var(--cui-secondary-bg);
+}
+
+[data-coreui-theme="dark"] .card-header,
+[data-coreui-theme="dark"] .card-footer {
+  background-color: var(--cui-secondary-bg);  // #323a49 — elevated frame
+}
+
+// Panel next to the login form
+.card.auth-brand-panel {
+    --cui-card-bg: var(--cui-primary);
+    --cui-card-color: #fff;
+    color: #fff;
+
+    .btn-outline-primary {
+        --cui-btn-color: #fff;
+        --cui-btn-border-color: #fff;
+        --cui-btn-hover-color: var(--cui-primary);
+        --cui-btn-hover-bg: #fff;
+        --cui-btn-hover-border-color: #fff;
+    }
+    .btn-link {
+        --cui-btn-color: #fff;
+        --cui-btn-hover-color: #fff;
+    }
+    // The logo has a dark outline: a thin light contour keeps it visible
+    img {
+        filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+    }
+}

@@ -11,9 +11,9 @@
     :currency="toCurrency"
     delete-route="api.v1.currency-rates.destroy"
     delete-route-param="currencyRate"
-    :deleting-message="__('Deleting rate...')"
+    :deleting-message="__('Deleting rate…')"
     :deleted-message="__('Currency rate deleted')"
-    :delete-failed-message="__('Failed to delete rate')"
+    :delete-failed-message="__('Could not delete the rate')"
     @edit-item="$emit('edit-rate', $event)"
     @delete-item="$emit('delete-rate', $event)"
   />

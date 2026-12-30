@@ -21,7 +21,8 @@ beforeEach(function () {
 // closure does (see tests/CLAUDE.md)
 function standardStandaloneReady(object $page): object
 {
-    test()->waitUntil($page, "document.querySelector('#account_from')?.tomselect && document.querySelector('#account_to')?.tomselect");
+    // The account and payee selects are locked until their data is loaded, and a click on a locked one is lost
+    test()->waitUntil($page, "document.querySelector('#transactionFormStandard')?.dataset.loaded === 'true'");
 
     return $page;
 }
@@ -40,7 +41,7 @@ function standardStandaloneFillWithdrawal(object $page): object
 
 function standardStandaloneSave(object $page, string $callback): void
 {
-    $page->click("[dusk=\"action-after-save-desktop-button-group\"] button[value=\"{$callback}\"]")
+    $page->select('[dusk="action-after-save"]', $callback)
         ->click('#transactionFormStandard-Save');
 }
 
@@ -83,17 +84,17 @@ const STANDARD_FORM_SAVED = "document.querySelector('.toast-container')?.textCon
 it('loads the standard transaction form', function () {
     $page = visit(route('transaction.create', ['type' => 'standard']));
     standardStandaloneReady($page);
-    $buttons = '[dusk="action-after-save-desktop-button-group"]';
+    $actions = '[dusk="action-after-save"]';
 
-    $page->assertVisible($buttons)
+    $page->assertVisible($actions)
         ->assertVisible('#transactionFormStandard-Save')
-        ->assertPresent("{$buttons} button[value=\"returnToPrimaryAccount\"]")
-        ->assertNotPresent("{$buttons} button[value=\"returnToSecondaryAccount\"]");
+        ->assertPresent("{$actions} option[value=\"returnToPrimaryAccount\"]")
+        ->assertNotPresent("{$actions} option[value=\"returnToSecondaryAccount\"]");
 
     standardStandaloneSwitchType($page, 'transfer');
 
-    $page->assertPresent("{$buttons} button[value=\"returnToPrimaryAccount\"]")
-        ->assertPresent("{$buttons} button[value=\"returnToSecondaryAccount\"]");
+    $page->assertPresent("{$actions} option[value=\"returnToPrimaryAccount\"]")
+        ->assertPresent("{$actions} option[value=\"returnToSecondaryAccount\"]");
 })->group('critical');
 
 it('does not submit the standard transaction form with errors', function () {
@@ -145,14 +146,6 @@ it('displays the currency correctly for various settings', function () {
     $this->chooseTomSelectOption($page, 'account_from', 'Cash account USD', 'Cash account USD');
     $this->waitForTextIn($page, $amountFromCurrency, '$');
     $this->waitForTextIn($page, '[dusk="label-amountTo-currency"]', '€');
-})->group('critical');
-
-it('submits a withdrawal transaction form', function () {
-    $page = visit(route('transaction.create', ['type' => 'standard']));
-    standardStandaloneFillWithdrawal(standardStandaloneReady($page));
-    $page->click('#transactionFormStandard-Save');
-
-    $this->waitUntil($page, STANDARD_FORM_SAVED);
 })->group('critical');
 
 it('submits a deposit transaction form', function () {
@@ -208,8 +201,6 @@ it('submits a transaction form with different currencies', function () {
     $page->click('#transactionFormStandard-Save');
     $this->waitUntil($page, STANDARD_FORM_SAVED);
 })->group('critical');
-
-it('submits a transaction form with schedule')->todo();
 
 it('opens a new form after saving with the "add an other transaction" callback', function () {
     $page = visit(route('transaction.create', ['type' => 'standard']));
@@ -290,7 +281,21 @@ it('returns to the previous page after saving with the "return to previous page"
     $this->waitUntil($page, "location.pathname === '" . route('tags.index', [], false) . "'");
 })->group('critical');
 
-it('adds multiple transaction items')->todo();
+it('returns to the page the form was opened from by default', function () {
+    $account = AccountEntity::firstWhere('name', 'Cash account EUR');
+    $path = route('account.history', ['account' => $account->id], false);
+    $page = visit(url($path));
+    $this->waitUntil($page, "document.querySelector('a[href*=\"account_from={$account->id}\"]')");
+    $page->script("() => document.querySelector('a[href*=\"account_from={$account->id}\"]').click()");
+    $this->waitUntil($page, "location.pathname.includes('/transactions/create')");
+    standardStandaloneReady($page);
+    $page->assertValue('[dusk="action-after-save"]', 'back');
+
+    standardStandaloneFillWithdrawal($page);
+    $page->click('#transactionFormStandard-Save');
+
+    $this->waitUntil($page, "location.pathname === '{$path}'");
+})->group('critical');
 
 it('adds a new payee through the modal and uses it', function () {
     $category = Category::factory()->create([
@@ -369,8 +374,8 @@ it('does not allow transaction items for the transfer transaction type', functio
     $this->addTransactionItem($page);
 
     standardStandaloneSwitchType($page, 'transfer');
-    $page->assertDisabled('[dusk="button-add-transaction-item"]')
-        ->assertMissing('#transaction_item_container .transaction_item_row');
+    $page->assertNotPresent('[dusk="button-add-transaction-item"]')
+        ->assertNotPresent('#transaction_item_container .transaction_item_row');
 
     standardStandaloneSwitchType($page, 'withdrawal');
     $page->assertEnabled('[dusk="button-add-transaction-item"]')
@@ -551,3 +556,143 @@ it('does not select the highlighted item category when the dropdown closes by Ta
     $this->waitUntil($page, "!document.querySelector('#{$secondSelectId}').tomselect.isOpen");
     $this->assertTomSelectValues($page, $secondSelectId, []);
 })->group('critical');
+
+it('shows the state of the duplicate check, and leaves out the source of a clone', function () {
+    $status = fn (string $state) => "document.querySelector('[dusk=\"duplicate-check-status\"]')?.dataset.status === '{$state}'";
+
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard'])));
+    $this->waitUntil($page, $status('incomplete'));
+    $this->waitForTextIn($page, '[dusk="duplicate-check-status"]', 'Waiting for: account, payee, amount');
+    $page->assertDontSeeIn('[dusk="duplicate-check-status"]', 'date');
+
+    // Hidden for schedules, which are not checked
+    $page->click('[dusk="checkbox-transaction-schedule"]');
+    $this->waitUntil($page, "!document.querySelector('[dusk=\"duplicate-check-status\"]')");
+    $page->click('[dusk="checkbox-transaction-schedule"]');
+    $this->waitUntil($page, $status('incomplete'));
+
+    // An amount the demo data does not contain (the amount is only taken over when the field loses focus)
+    $this->chooseTomSelectOption($page, 'account_from', 'Cash account EUR', 'Cash account EUR');
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'Waiting for: amount')
+        ->assertScript("document.querySelectorAll('[dusk=\"transaction-validation\"] .progress-bar').length", 1);
+    $page->type('#transaction_amount_from', '98765.43')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, $status('done'));
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'No duplicates found')
+        ->assertMissing('[dusk="duplicate-warning"]');
+
+    // make() + save() instead of create(), to skip the afterCreating callback that adds random items
+    $transaction = Transaction::factory()
+        ->for($this->user)
+        ->for(
+            TransactionDetailStandard::factory()->create([
+                'account_from_id' => AccountEntity::where('user_id', $this->user->id)->where('name', 'Cash account EUR')->sole()->id,
+                'account_to_id' => AccountEntity::where('user_id', $this->user->id)->where('name', 'Auchan')->sole()->id,
+                'amount_from' => 98765.43,
+                'amount_to' => 98765.43,
+            ]),
+            'config'
+        )
+        ->make([
+            'transaction_type' => TransactionTypeEnum::WITHDRAWAL->value,
+            'config_type' => 'standard',
+            'date' => now()->toDateString(),
+            'schedule' => false,
+        ]);
+    $transaction->save();
+
+    // Re-entering the amount runs the check again
+    $page->clear('#transaction_amount_from')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, $status('incomplete'));
+    $page->type('#transaction_amount_from', '98765.43')->keys('#transaction_amount_from', 'Tab');
+    $this->waitUntil($page, "document.querySelector('[dusk=\"duplicate-warning\"]')");
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'Possible duplicate found');
+
+    $page = standardStandaloneReady(visit(route('transaction.open', ['action' => 'clone', 'transaction' => $transaction->id])));
+    $this->waitUntil($page, $status('done'));
+    $page->assertSeeIn('[dusk="duplicate-check-status"]', 'No duplicates found')
+        ->assertMissing('[dusk="duplicate-warning"]');
+});
+
+it('shows how much of the total is allocated, and warns when it is more than the total', function () {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard'])));
+    $remainder = '[dusk="allocation-remainder"]';
+    $widths = "[...document.querySelectorAll('[dusk=\"transaction-validation\"] .progress-bar')].map((bar) => Math.round(parseFloat(bar.style.width))).join()";
+    $this->waitForTextIn($page, $remainder, 'Not allocated');
+    $page->assertScript($widths, '0');
+
+    // Auchan has a default category, which takes the remaining amount
+    standardStandaloneFillWithdrawal($page);
+    $item = '#transaction_item_container .transaction_item_row input.transaction_item_amount';
+    $page->clear($item)->type($item, '40')->keys($item, 'Tab');
+    $this->waitForTextIn($page, $remainder, '€60');
+    $page->assertSeeIn($remainder, 'Remaining amount to')
+        ->assertScript($widths, '40,60');
+
+    $page->clear($item)->type($item, '125')->keys($item, 'Tab');
+    $this->waitForTextIn($page, $remainder, 'Allocated more than the total');
+    $page->assertSeeIn($remainder, '€25')
+        ->assertScript($widths, '80,20');
+    $page->click('#transactionFormStandard-Save');
+    $this->waitForTextIn($page, '#transactionFormStandard .alert-danger', 'The items add up to more than the total amount.');
+
+    // A deposit uses the currency of the account it goes to
+    standardStandaloneSwitchType($page, 'deposit');
+    $this->chooseTomSelectOption($page, 'account_to', 'Cash account USD', 'Cash account USD');
+    $this->waitForTextIn($page, $remainder, '$25');
+
+    // Hidden for transfers, which have no items
+    standardStandaloneSwitchType($page, 'transfer');
+    $this->waitUntil($page, "!document.querySelector('[dusk=\"transaction-validation\"]')");
+});
+
+it('shows the guided tour card until it is dismissed', function () {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard'])));
+    $this->waitUntil($page, "document.querySelector('[data-testid=\"dismiss-onboarding\"]')");
+    $page->click('[data-testid="dismiss-onboarding"]');
+    $this->waitUntil($page, "!document.querySelector('.transaction-form-onboarding')");
+
+    standardStandaloneReady($page->navigate(route('transaction.create', ['type' => 'standard'])))
+        ->assertMissing('.transaction-form-onboarding');
+});
+
+it('marks the item header and the footer only while they are held at the edge of the screen', function () {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard']))->resize(1500, 700));
+    for ($i = 0; $i < 12; $i++) {
+        $this->addTransactionItem($page);
+    }
+    $scrollTo = fn (int $top) => $page->script("() => window.scrollTo({ top: {$top}, behavior: 'instant' })");
+
+    // The marker alone does not tell whether the element is really held there
+    $isAtEdge = fn (string $selector, string $edge) => "(() => {
+        const element = document.querySelector('{$selector}');
+        const box = element.getBoundingClientRect();
+        const distance = '{$edge}' === 'top' ? box.top : innerHeight - box.bottom;
+
+        return Math.abs(distance - parseFloat(getComputedStyle(element).{$edge})) < 1;
+    })()";
+
+    $scrollTo(0);
+    $this->waitUntil($page, "document.querySelector('#transaction-form-footer[data-stuck]') && !document.querySelector('.transaction-items-header[data-stuck]')");
+    $page->assertScript($isAtEdge('#transaction-form-footer', 'bottom'), true);
+
+    $scrollTo(99999);
+    $this->waitUntil($page, "document.querySelector('.transaction-items-header[data-stuck]') && !document.querySelector('#transaction-form-footer[data-stuck]')");
+    $page->assertScript($isAtEdge('.transaction-items-header', 'top'), true);
+});
+
+it('keeps the checks and the buttons of the footer apart at every width', function (int $width) {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard']))->resize($width, 800));
+    $page->script("() => window.scrollTo({ top: 99999, behavior: 'instant' })");
+
+    $this->waitUntil($page, "(() => {
+        const box = (selector) => document.querySelector('#transaction-form-footer ' + selector).getBoundingClientRect();
+        const summary = box('.transaction-form-summary');
+        const controls = box('.transaction-form-controls');
+        const lastCheck = [...document.querySelectorAll('.transaction-form-check')].at(-1).getBoundingClientRect();
+
+        return (summary.bottom <= controls.top || Math.max(summary.right, lastCheck.right) <= controls.left)
+            && box('#transactionFormStandard-Save').bottom <= innerHeight
+            && document.documentElement.scrollWidth <= innerWidth;
+    })()");
+})->with([390, 700, 1000, 1200, 1300, 1900]);

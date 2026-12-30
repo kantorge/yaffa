@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\Theme;
+use App\Models\Concerns\SerializesDatesWithOffset;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -42,6 +45,8 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @property string $account_details_date_range
  * @property bool $auto_merge_standard_transaction_items
  * @property Carbon|null $recharge_start_date
+ * @property list<array{type: string, x: int, w: int}>|null $dashboard_layout
+ * @property Theme|null $theme
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, AccountGroup> $accountGroups
@@ -98,6 +103,8 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @property-read int|null $category_learning_count
  * @property-read Collection<int, GoogleDriveConfig> $googleDriveConfigs
  * @property-read int|null $google_drive_configs_count
+ * @property-read Collection<int, InflationRate> $inflationRates
+ * @property-read int|null $inflation_rates_count
  * @property-read Collection<int, InvestmentProviderConfig> $investmentProviderConfigs
  * @property-read int|null $investment_provider_configs_count
  * @property-read Collection<int, ReceivedMail> $receivedMails
@@ -107,15 +114,25 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @mixin \Eloquent
  */
 #[Fillable('name', 'email', 'password', 'language', 'locale', 'start_date', 'end_date', 'account_details_date_range', 'auto_merge_standard_transaction_items', 'recharge_start_date')]
-#[Hidden('password', 'remember_token')]
-class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoFactorAuthenticatable
+#[Hidden('password', 'remember_token', 'dashboard_layout', 'theme')]
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, Onboardable, TwoFactorAuthenticatable
 {
     use GetsOnboarded;
     use HasApiTokens;
     use HasFactory;
     use HasFlags;
     use Notifiable;
+    use SerializesDatesWithOffset;
     use TwoFactorAuthentication;
+
+    /**
+     * New users get the modern theme. Users from before themes existed keep null in the database.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'theme' => Theme::ModernSystem->value,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -130,6 +147,8 @@ class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoF
             'end_date' => 'datetime',
             'auto_merge_standard_transaction_items' => 'boolean',
             'recharge_start_date' => 'date',
+            'dashboard_layout' => 'array',
+            'theme' => Theme::class,
         ];
     }
 
@@ -273,6 +292,14 @@ class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoF
     }
 
     /**
+     * @return HasMany<InflationRate, $this>
+     */
+    public function inflationRates(): HasMany
+    {
+        return $this->hasMany(InflationRate::class);
+    }
+
+    /**
      * @return HasMany<CategoryLearning, $this>
      */
     public function categoryLearning(): HasMany
@@ -294,5 +321,13 @@ class User extends Authenticatable implements MustVerifyEmail, Onboardable, TwoF
     public function investmentProviderConfigs(): HasMany
     {
         return $this->hasMany(InvestmentProviderConfig::class);
+    }
+
+    /**
+     * Notifications sent with notify() are rendered in the person's language.
+     */
+    public function preferredLocale(): string
+    {
+        return $this->language;
     }
 }

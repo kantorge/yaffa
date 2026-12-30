@@ -3,6 +3,7 @@ import 'datatables.net-bs5';
 import {
   booleanToTableIcon,
   genericDataTablesActionButton,
+  initializeStandardExternalSearch,
 } from '@/shared/lib/datatable';
 import {
   getDataTablesLanguageOptions,
@@ -46,7 +47,7 @@ const table = $(dataTableSelector).DataTable({
     },
     {
       data: 'iso_code',
-      title: __('ISO Code'),
+      title: __('ISO code'),
     },
     {
       data: 'auto_update',
@@ -144,11 +145,14 @@ const table = $(dataTableSelector).DataTable({
               __('Rates') +
               '"><i class="fa-solid fa-fw fa-chart-line"></i></a> ' +
               genericDataTablesActionButton(data, 'delete') +
-              '<a href="' +
+              // A form, as changing the base currency must not be a GET request
+              '<form method="POST" class="d-inline" action="' +
               window.route('currencies.setDefault', data) +
-              '" class="btn btn-xs btn-primary data-set-default" title="' +
+              '"><input type="hidden" name="_token" value="' +
+              window.csrfToken +
+              '"><button type="submit" class="btn btn-xs btn-primary data-set-default" title="' +
               __('Set as default') +
-              '"><i class="fa-solid fa-fw fa-building-columns"></i></a>'
+              '"><i class="fa-solid fa-fw fa-building-columns"></i></button></form>'
             : '')
         );
       },
@@ -160,13 +164,19 @@ const table = $(dataTableSelector).DataTable({
   order: [
     [0, 'asc'], // Name
   ],
+  scrollY: '500px',
+  scrollCollapse: true,
+  paging: false,
 });
+
+// Listener for external search field
+initializeStandardExternalSearch(table);
 
 $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
   const button = $(this);
   const id = Number(button.data('id'));
 
-  confirmDelete(__('Are you sure to want to delete this item?')).then(
+  confirmDelete(__('Are you sure you want to delete this item?')).then(
     (result) => {
       if (!result.isConfirmed) {
         return;
@@ -192,8 +202,7 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
         })
         .catch(function (error) {
           toastHelpers.showErrorToast(
-            error.response?.data?.error ||
-              __('Error while trying to delete currency'),
+            error.response?.data?.error || __('Could not delete the currency'),
           );
         })
         .finally(function () {
@@ -204,14 +213,19 @@ $(dataTableSelector).on('click', '.data-delete:not(.busy)', function () {
 });
 
 // Create a confirmation dialog for the "Set as default" button
-$(dataTableSelector).on('click', 'a.data-set-default', function (event) {
-  event.preventDefault();
-  const url = $(this).attr('href');
-  confirmAction(
-    __('Are you sure you want to set this currency as the default one?'),
-  ).then((result) => {
-    if (result.isConfirmed) {
-      window.location.href = url;
-    }
-  });
-});
+$(dataTableSelector).on(
+  'submit',
+  'form:has(.data-set-default)',
+  function (event) {
+    event.preventDefault();
+    const form = this;
+    confirmAction(
+      __('Are you sure you want to set this currency as the default one?'),
+    ).then((result) => {
+      if (result.isConfirmed) {
+        // Native submit() skips the submit event, so this handler doesn't loop
+        form.submit();
+      }
+    });
+  },
+);

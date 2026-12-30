@@ -23,7 +23,7 @@
           />
           <label class="form-check-label small" for="show-drafts-filter">
             {{ __('Show drafts') }}
-            <span v-if="draftCount" class="badge bg-info text-dark ms-1">{{
+            <span v-if="draftCount" class="badge text-bg-info ms-1">{{
               draftCount
             }}</span>
           </label>
@@ -112,11 +112,9 @@
           />
           <label class="form-check-label small" for="filter-has-ai-document">
             {{ __('Has AI document match') }}
-            <span
-              v-if="hasAiDocumentCount"
-              class="badge bg-info text-dark ms-1"
-              >{{ hasAiDocumentCount }}</span
-            >
+            <span v-if="hasAiDocumentCount" class="badge text-bg-info ms-1">{{
+              hasAiDocumentCount
+            }}</span>
           </label>
         </div>
       </div>
@@ -186,7 +184,7 @@
                       v-if="draft.matched_payee.similarity >= 0.9"
                       class="fa fa-check-circle text-success ms-1"
                       :title="
-                        __('Matched database entity (:pct%)', {
+                        __('Matched record (:pct%)', {
                           pct: Math.round(draft.matched_payee.similarity * 100),
                         })
                       "
@@ -257,7 +255,7 @@
                   </span>
                   <span
                     v-if="visibleAiDocuments(draft).length"
-                    class="badge bg-info text-dark"
+                    class="badge text-bg-info"
                     :title="__('Related AI documents')"
                   >
                     <i class="fa fa-file-lines"></i>
@@ -758,13 +756,13 @@
           D: __('Date'),
           T: __('Amount'),
           P: __('Payee'),
-          M: __('Memo'),
+          M: __('Comment'),
           L: __('Category'),
           N: __('Reference'),
-          S: __('Split Category'),
-          E: __('Split Memo'),
-          $: __('Split Amount'),
-          '^': __('Entry End'),
+          S: __('Split category'),
+          E: __('Split comment'),
+          $: __('Split amount'),
+          '^': __('Entry end'),
         };
         return (rawEntry || '')
           .split('\n')

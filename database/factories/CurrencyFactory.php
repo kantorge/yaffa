@@ -70,7 +70,7 @@ class CurrencyFactory extends Factory
             }
 
             do {
-                $isoCode = Str::upper(Str::random(3));
+                $isoCode = Str::upper(fake()->lexify('???'));
             } while ($usedIsoCodes->contains($isoCode));
 
             $currency->fill([

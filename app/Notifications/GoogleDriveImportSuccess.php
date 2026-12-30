@@ -12,9 +12,9 @@ class GoogleDriveImportSuccess extends Notification
     use Queueable;
 
     /**
-     * @param array{imported:int, skipped_existing:int, skipped_unsupported:int, skipped_too_large:int, failed_downloads:int} $stats
+     * @param array{imported:int, skipped_existing:int, skipped_unsupported:int, skipped_too_large:int, failed_downloads:int, cleanup_failures:int} $stats
      */
-    public function __construct(public GoogleDriveConfig $config, public array $stats)
+    public function __construct(public GoogleDriveConfig $config, public array $stats, public bool $aiEnabled = true)
     {
     }
 
@@ -31,6 +31,7 @@ class GoogleDriveImportSuccess extends Notification
                 'user' => $notifiable,
                 'config' => $this->config,
                 'stats' => $this->stats,
+                'aiEnabled' => $this->aiEnabled,
             ]);
     }
 }

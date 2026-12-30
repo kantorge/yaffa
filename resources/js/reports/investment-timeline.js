@@ -1,14 +1,9 @@
-// Import AmCharts libraries
-import * as am4core from '@amcharts/amcharts4/core';
-import * as am4charts from '@amcharts/amcharts4/charts';
-import am4themes_animated from '@amcharts/amcharts4/themes/animated';
-import am4themes_kelly from '@amcharts/amcharts4/themes/kelly';
-am4core.useTheme(am4themes_animated);
-am4core.useTheme(am4themes_kelly);
+import { loadAmCharts } from '@/shared/lib/charts/loadAmCharts';
 
 import { __, toFormattedCurrency, toFormattedNumber } from '@/shared/lib/i18n';
 import {
   applyAmChartsColorTheme,
+  chartColors,
   COLOR_MODE_EVENT,
 } from '@/shared/lib/ui/amchartsColorTheme';
 import { applyAmChartsLocalization } from '@/shared/lib/i18n/amcharts';
@@ -18,12 +13,19 @@ import { investmentGroupTree } from '@/shared/lib/datatable';
 window.chartData = [];
 let chart;
 
+// amCharts downloads while the timeline data is fetched
+let am4core, am4charts, am4themes_dark;
+const chartReady = loadAmCharts().then((amCharts) => {
+  ({ am4core, am4charts, am4themes_dark } = amCharts);
+  am4core.useTheme(amCharts.am4themes_animated);
+});
+
 function initializeChart() {
   if (chart) {
     chart.dispose();
   }
 
-  applyAmChartsColorTheme(am4core);
+  applyAmChartsColorTheme(am4core, am4themes_dark);
 
   chart = am4core.create('chart', am4charts.XYChart);
   applyAmChartsLocalization(
@@ -67,8 +69,8 @@ function initializeChart() {
     var range = axis.axisRanges.create();
     range.date = new Date(now.getFullYear(), now.getMonth(), 1);
     range.endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    range.axisFill.fill = am4core.color('#396478');
-    range.axisFill.fillOpacity = 0.5;
+    range.axisFill.fill = am4core.color(chartColors().highlight);
+    range.axisFill.fillOpacity = 0.3;
     range.grid.strokeOpacity = 0;
   });
 
@@ -82,6 +84,8 @@ ${__('Estimated end value')}: {formatted_value}`;
   series1.dataFields.openDateX = 'start';
   series1.dataFields.dateX = 'end';
   series1.dataFields.categoryY = 'name';
+  series1.fill = am4core.color(chartColors().timeline);
+  series1.stroke = series1.fill;
   series1.columns.template.strokeOpacity = 1;
   series1.columns.template.height = am4core.percent(100);
 
@@ -89,7 +93,15 @@ ${__('Estimated end value')}: {formatted_value}`;
   chart.scrollbarY = new am4core.Scrollbar();
 }
 
+// Filters changed while the data or amCharts was loading are applied once the chart is created
+let filtersChanged = false;
+
 function filterData() {
+  filtersChanged = true;
+  if (!chart) {
+    return;
+  }
+
   const filterActive = document.querySelector(
     'input[name="table_filter_active"]:checked',
   ).value;
@@ -189,7 +201,12 @@ fetch('/api/v1/investments/timeline')
       return item;
     });
 
-    initializeChart();
+    return chartReady.then(() => {
+      initializeChart();
+      if (filtersChanged) {
+        filterData();
+      }
+    });
   })
   .then(() => {
     document.getElementById('chart-placeholder').style.display = 'none';
@@ -199,7 +216,8 @@ fetch('/api/v1/investments/timeline')
     toastHelpers.showErrorToast(__('Error: :error', { error: error.message }));
   });
 
-document.addEventListener(COLOR_MODE_EVENT, () => {
+document.addEventListener(COLOR_MODE_EVENT, async () => {
+  await chartReady;
   initializeChart();
   if (window.chartData && window.chartData.length > 0) {
     filterData();

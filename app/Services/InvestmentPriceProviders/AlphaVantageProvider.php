@@ -11,6 +11,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Facades\Log;
 use JsonException;
+use SensitiveParameter;
 
 class AlphaVantageProvider implements InvestmentPriceProvider
 {
@@ -51,7 +52,7 @@ class AlphaVantageProvider implements InvestmentPriceProvider
                 // Check for error messages from API
                 if (isset($data->{'Error Message'})) {
                     throw new InvalidPriceDataException(
-                        "Alpha Vantage API error: {$data->{'Error Message'}}",
+                        'Alpha Vantage API error: ' . $this->redactKey((string) $data->{'Error Message'}, $resolvedApiKey),
                         'alpha_vantage',
                         $investment->symbol
                     );
@@ -59,7 +60,7 @@ class AlphaVantageProvider implements InvestmentPriceProvider
 
                 if (isset($data->Note)) {
                     throw new PriceProviderException(
-                        "Alpha Vantage rate limit: {$data->Note}",
+                        'Alpha Vantage rate limit: ' . $this->redactKey((string) $data->Note, $resolvedApiKey),
                         'alpha_vantage',
                         $investment->symbol
                     );
@@ -94,15 +95,14 @@ class AlphaVantageProvider implements InvestmentPriceProvider
             return $prices;
         } catch (GuzzleException $e) {
             Log::error("AlphaVantage HTTP error for {$investment->symbol}", [
-                'exception' => $e->getMessage(),
+                'exception' => PriceProviderException::describeHttpFailure($e),
                 'code' => $e->getCode(),
             ]);
 
             throw new PriceProviderException(
-                "Failed to fetch prices from Alpha Vantage: {$e->getMessage()}",
+                'Failed to fetch prices from Alpha Vantage: ' . PriceProviderException::describeHttpFailure($e),
                 'alpha_vantage',
-                $investment->symbol,
-                $e
+                $investment->symbol
             );
         } catch (JsonException $e) {
             Log::error("AlphaVantage JSON parsing error for {$investment->symbol}", [
@@ -153,14 +153,14 @@ class AlphaVantageProvider implements InvestmentPriceProvider
 
             if (isset($data->{'Error Message'})) {
                 throw new PriceProviderException(
-                    "Alpha Vantage API error: {$data->{'Error Message'}}",
+                    'Alpha Vantage API error: ' . $this->redactKey((string) $data->{'Error Message'}, $apiKey),
                     'alpha_vantage'
                 );
             }
 
             if (isset($data->Note)) {
                 throw new PriceProviderException(
-                    "Alpha Vantage rate limit: {$data->Note}",
+                    'Alpha Vantage rate limit: ' . $this->redactKey((string) $data->Note, $apiKey),
                     'alpha_vantage'
                 );
             }
@@ -173,10 +173,8 @@ class AlphaVantageProvider implements InvestmentPriceProvider
             }
         } catch (GuzzleException $e) {
             throw new PriceProviderException(
-                "Failed to validate Alpha Vantage credentials: {$e->getMessage()}",
-                'alpha_vantage',
-                null,
-                $e
+                'Failed to validate Alpha Vantage credentials: ' . PriceProviderException::describeHttpFailure($e),
+                'alpha_vantage'
             );
         } catch (JsonException $e) {
             throw new PriceProviderException(
@@ -186,6 +184,14 @@ class AlphaVantageProvider implements InvestmentPriceProvider
                 $e
             );
         }
+    }
+
+    /**
+     * The API can repeat the key in its messages.
+     */
+    private function redactKey(string $message, #[SensitiveParameter] string $apiKey): string
+    {
+        return str_replace($apiKey, '***', $message);
     }
 
     public function getName(): string
@@ -200,7 +206,7 @@ class AlphaVantageProvider implements InvestmentPriceProvider
 
     public function getDescription(): string
     {
-        return __('Alpha Vantage is a leading provider of free APIs for historical and real-time data on stocks, forex (FX), and digital/crypto currencies.');
+        return __('Alpha Vantage provides free stock, forex and crypto price data.');
     }
 
     public function getInstructions(): string
@@ -231,7 +237,7 @@ class AlphaVantageProvider implements InvestmentPriceProvider
             'properties' => [
                 'api_key' => [
                     'type' => 'string',
-                    'label' => __('API Key'),
+                    'label' => __('API key'),
                     'minLength' => 8,
                     'maxLength' => 191,
                 ],

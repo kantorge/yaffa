@@ -28,7 +28,7 @@ class ApiTokenRequest extends FormRequest
      */
     public function rules(): array
     {
-        $maxExpiresAt = now()->addDays((int) config('yaffa.api_token_max_lifetime_days'));
+        $maxExpiresAt = now()->addDays((int) config('yaffa.api_token_max_lifetime_days'))->endOfDay();
 
         return [
             'name' => [

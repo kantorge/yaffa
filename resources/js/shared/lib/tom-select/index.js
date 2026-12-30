@@ -176,7 +176,7 @@ export function createRemoteSelect(
       no_results: () =>
         `<div class="no-results">${escape(__('No results found'))}</div>`,
       loading: () =>
-        `<div class="no-results">${escape(__('Searching...'))}</div>`,
+        `<div class="no-results">${escape(__('Searching…'))}</div>`,
     },
   });
 
@@ -199,7 +199,7 @@ export function createRemoteSelect(
     ts.refreshOptions(false);
   });
 
-  ts.control_input.placeholder = __('Type to search...');
+  ts.control_input.placeholder = __('Type to search…');
 
   // A pending request must not call back into a destroyed instance (e.g. one recreated on a
   // transaction type change)
@@ -373,7 +373,7 @@ export function createLocalSelect(
     ts.refreshOptions(false);
   });
 
-  ts.control_input.placeholder = __('Type to search...');
+  ts.control_input.placeholder = __('Type to search…');
 
   // Marks the grouped layout, so the taller dropdown styling applies to these selects only
   ts.dropdown.classList.add('ts-dropdown-grouped');

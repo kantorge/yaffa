@@ -396,7 +396,7 @@ table.contextualActions({
           .catch(function (error) {
             // Emit a custom event to global scope about the result
             toastHelpers.showErrorToast(
-              __('Error skipping transaction (#:transactionId): :error', {
+              __('Could not skip the transaction (#:transactionId): :error', {
                 transactionId: id,
                 error: error,
               }),
@@ -513,7 +513,7 @@ table.contextualActions({
         // Get confirmation from the user using SweetAlert
         Swal.fire({
           animation: false,
-          text: __('Are you sure to want to delete this item?'),
+          text: __('Are you sure you want to delete this item?'),
           icon: 'warning',
           showCancelButton: true,
           cancelButtonText: __('Cancel'),
@@ -556,7 +556,7 @@ table.contextualActions({
             .catch(function (error) {
               // Emit a custom event to global scope about the result
               toastHelpers.showErrorToast(
-                __('Error deleting (#:id): :error', {
+                __('Could not delete (#:id): :error', {
                   id: id,
                   error: error,
                 }),
@@ -627,10 +627,7 @@ window.onboardingTourSteps = [
     popover: {
       title: __('Schedules and budgets'),
       description: __(
-        'This page lists both scheduled transactions (a recurring withdrawal, deposit, ' +
-          'transfer or investment transaction) and standalone budgets (a spending or income ' +
-          'target for a category with no linked transaction). Use these actions to create ' +
-          'either one.',
+        'This page lists both scheduled transactions (a recurring withdrawal, deposit, transfer or investment transaction) and standalone budgets (a spending or income target for a category with no linked transaction). Use these actions to create either one.',
       ),
     },
   },
@@ -657,8 +654,7 @@ window.onboardingTourSteps = [
     popover: {
       title: __('Actions'),
       description: __(
-        'Right click on a row to open a context menu with actions. The available ' +
-          'actions depend on whether the row is a scheduled transaction or a budget.',
+        'Right click on a row to open a context menu with actions. The available actions depend on whether the row is a scheduled transaction or a budget.',
       ),
     },
   },

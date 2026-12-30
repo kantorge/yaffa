@@ -216,7 +216,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -244,7 +244,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -274,7 +274,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -304,7 +304,7 @@
                     <span class="text-muted small ms-1">
                       <i
                         class="fa fa-check-circle text-success"
-                        :title="__('Matched database entity')"
+                        :title="__('Matched record')"
                       ></i>
                     </span>
                   </template>
@@ -652,6 +652,7 @@
   import AiDocumentProcessingHistory from './AiDocumentProcessingHistory.vue';
   import Swal from 'sweetalert2';
   import { confirmDelete } from '@/shared/lib/confirm';
+  import { openFinalizeForm } from '../lib/openFinalizeForm';
 
   const aiDocument = ref(window.aiDocument || {});
   const statusLabels = window.aiDocumentStatusLabels || {};
@@ -825,7 +826,7 @@
       })
       .catch((error) => {
         transactionError.value = __(
-          'Error while loading the transaction: :errorMessage',
+          'Could not load the transaction: :errorMessage',
           { errorMessage: error.response?.data?.message || error.message },
         );
       })
@@ -861,7 +862,7 @@
       })
       .catch((error) => {
         toastHelpers.showErrorToast(
-          __('Error while reviewing document: :errorMessage', {
+          __('Could not review the document: :errorMessage', {
             errorMessage: error.response?.data?.message || error.message,
           }),
         );
@@ -1074,74 +1075,6 @@
     return value;
   };
 
-  const buildDraftTransaction = () => {
-    // Create a deep copy of the draft data to avoid mutating the original
-    const draft = JSON.parse(JSON.stringify(draftData.value || {}));
-
-    draft.config = draft.config || {};
-    draft.transaction_items = Array.isArray(draft.transaction_items)
-      ? draft.transaction_items
-      : [];
-
-    return draft;
-  };
-
-  const shouldOpenStandaloneFinalizeView = (draft) => {
-    if (draft.config_type !== 'standard') {
-      return false;
-    }
-
-    return (
-      Array.isArray(draft.transaction_items) &&
-      draft.transaction_items.length > 3
-    );
-  };
-
-  const submitDraftToStandaloneFinalizeView = (draft) => {
-    const csrfToken =
-      window.csrfToken ||
-      window.document
-        .querySelector('meta[name="csrf-token"]')
-        ?.getAttribute('content');
-
-    if (!csrfToken) {
-      toastHelpers.showErrorToast(__('Unable to open finalize view.'));
-      return;
-    }
-
-    const form = window.document.createElement('form');
-    form.method = 'POST';
-
-    const callbackValue =
-      new URLSearchParams(window.location.search).get('callback') || 'back';
-    const targetUrl = new URL(
-      route('transactions.createFromDraft'),
-      window.location.origin,
-    );
-    targetUrl.searchParams.set('callback', callbackValue);
-
-    form.action = targetUrl.toString();
-    form.style.display = 'none';
-
-    const addHiddenField = (name, value) => {
-      const input = window.document.createElement('input');
-      input.type = 'hidden';
-      input.name = name;
-      input.value = value;
-      form.appendChild(input);
-    };
-
-    addHiddenField('_token', csrfToken);
-    addHiddenField('transaction', JSON.stringify(draft));
-
-    if (aiDocument.value.id) {
-      addHiddenField('ai_document_id', String(aiDocument.value.id));
-    }
-
-    window.document.body.appendChild(form);
-    form.submit();
-  };
-
   const finalizeDocument = () => {
     // The button should be disabled if there's no draft data, but we add a check here just in case
     if (!hasDraftData.value) {
@@ -1149,22 +1082,7 @@
       return;
     }
 
-    const draft = buildDraftTransaction();
-
-    if (shouldOpenStandaloneFinalizeView(draft)) {
-      submitDraftToStandaloneFinalizeView(draft);
-      return;
-    }
-
-    // Always dispatch event to modal (for both investment and standard transactions)
-    window.dispatchEvent(
-      new CustomEvent('initiateCreateFromDraft', {
-        detail: {
-          type: draft.config_type || 'standard',
-          transaction: draft,
-        },
-      }),
-    );
+    openFinalizeForm(draftData.value, aiDocument.value.id);
   };
 
   const reprocessDocument = () => {
@@ -1207,7 +1125,7 @@
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while reprocessing document: :errorMessage', {
+            __('Could not reprocess the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -1241,7 +1159,7 @@
       })
       .catch((error) => {
         toastHelpers.showErrorToast(
-          __('Error while dismissing document: :errorMessage', {
+          __('Could not dismiss the document: :errorMessage', {
             errorMessage: error.response?.data?.error || error.message,
           }),
         );
@@ -1278,7 +1196,7 @@
         })
         .catch((error) => {
           toastHelpers.showErrorToast(
-            __('Error while deleting document: :errorMessage', {
+            __('Could not delete the document: :errorMessage', {
               errorMessage: error.response?.data?.message || error.message,
             }),
           );
@@ -1437,7 +1355,7 @@
       .catch((error) => {
         toastHelpers.showErrorToast(
           error.response?.data?.errors?.alias?.[0] ||
-            __('Unable to add the alias.'),
+            __('Could not add the alias.'),
         );
       });
   };

@@ -82,10 +82,8 @@ window.onboardingTourSteps = [
   {
     element: '#table',
     popover: {
-      title: __('Account Groups'),
-      description: __(
-        'Account groups serve as an organizational tool to streamline your financial overview.',
-      ),
+      title: __('Account groups'),
+      description: __('Use account groups to organize your accounts.'),
     },
   },
   {

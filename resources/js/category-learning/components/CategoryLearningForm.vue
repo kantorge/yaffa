@@ -3,8 +3,8 @@
     :id="id"
     ref="formModal"
     :action="action"
-    :new-title="__('Add new category learning entry')"
-    :edit-title="__('Edit category learning entry')"
+    :new-title="__('Add new learned category')"
+    :edit-title="__('Edit learned category')"
     :form="form"
     @submit="onSubmit"
   >
@@ -25,17 +25,26 @@
     </div>
 
     <div class="row mb-3">
-      <label :for="activeInputId" class="form-label col-sm-3">
-        {{ __('Active') }}
-      </label>
-      <div class="col-sm-9">
-        <input
-          :id="activeInputId"
-          v-model="form.active"
-          class="checkbox-inline"
-          type="checkbox"
-          value="1"
-        />
+      <div :id="activeInputId + '-label'" class="form-label col-sm-3">
+        {{ __('Status') }}
+      </div>
+      <div
+        class="col-sm-9"
+        role="group"
+        :aria-labelledby="activeInputId + '-label'"
+      >
+        <div class="form-check">
+          <input
+            :id="activeInputId"
+            v-model="form.active"
+            class="form-check-input"
+            type="checkbox"
+            value="1"
+          />
+          <label :for="activeInputId" class="form-check-label">
+            {{ __('Active') }}
+          </label>
+        </div>
       </div>
     </div>
 
@@ -55,7 +64,7 @@
     <div v-show="similarLearnings.length > 0" class="row mb-3">
       <hr />
       <span class="form-label col-sm-3">{{
-        __('Similar category learning entries')
+        __('Similar learned categories')
       }}</span>
       <div class="col-sm-9">
         <ul id="similar-learning-list" class="list-unstyled">
@@ -319,7 +328,7 @@
         } else {
           if (this.formUrl === null) {
             this.form.errors.set({
-              general: __('Failed to determine API endpoint'),
+              general: __('Could not determine the API endpoint'),
             });
 
             return;

@@ -86,10 +86,8 @@ window.onboardingTourSteps = [
   {
     element: '#table',
     popover: {
-      title: __('Investment Groups'),
-      description: __(
-        'Investment groups serve as an organizational tool to streamline your investment overview.',
-      ),
+      title: __('Investment groups'),
+      description: __('Use investment groups to organize your investments.'),
     },
   },
   {

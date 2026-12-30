@@ -26,7 +26,6 @@ class DatabaseSeeder extends Seeder
         $this->callWith(Fixed\PayeeSeeder::class, ['user' => $demoUser]);
         $this->callWith(Fixed\InvestmentGroupSeeder::class, ['user' => $demoUser]);
         $this->callWith(Fixed\InvestmentSeeder::class, ['user' => $demoUser]);
-        // TODO: seed investment prices
         $this->callWith(Fixed\TagSeeder::class, ['user' => $demoUser]);
         $this->callWith(Random\TransactionSeeder::class, ['user' => $demoUser]);
 
@@ -40,7 +39,6 @@ class DatabaseSeeder extends Seeder
         $this->callWith(Random\PayeeSeeder::class, ['user' => $otherUser, 'count' => 5]);
         $this->callWith(Random\InvestmentGroupSeeder::class, ['user' => $otherUser, 'count' => 3]);
         $this->callWith(Random\InvestmentSeeder::class, ['user' => $otherUser, 'count' => 5]);
-        // TODO: seed investment prices
         $this->callWith(Random\TagSeeder::class, ['user' => $otherUser, 'count' => 5]);
         $this->callWith(Random\TransactionSeeder::class, ['user' => $otherUser]);
     }

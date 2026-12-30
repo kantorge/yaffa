@@ -34,9 +34,9 @@ window.scheduleData = window.scheduleData.map(function (transaction) {
 
 // Define some settings, that are common for the two tables
 var dtColumnSettingPayee = {
-  title: __('Payee'),
+  title: __('Payee / Investment'),
   defaultContent: '',
-  render: function (_data, _type, row) {
+  render: function (_data, type, row) {
     if (row.config_type === 'standard') {
       if (row.transaction_type === 'withdrawal') {
         return row.account_to_name;
@@ -57,7 +57,7 @@ var dtColumnSettingPayee = {
       }
     }
     if (row.config_type === 'investment') {
-      return row.account_to_name;
+      return dataTableHelpers.investmentLabel(row.config.investment, type);
     }
     if (row.transaction_type === 'Opening balance') {
       return __('Opening balance');
@@ -85,7 +85,7 @@ let historyTable = $(selectorHistoryTable).DataTable({
             (row.config_type === 'standard' || row.config_type === 'investment')
             ? row.reconciled
               ? __('Reconciled')
-              : __('Uncleared')
+              : __('Unreconciled')
             : __('Unavailable');
         }
         return !row.schedule &&
@@ -532,7 +532,11 @@ scheduleTable.contextualActions({
 });
 
 $('input[name=reconciled]').on('change', function () {
-  $(selectorHistoryTable).DataTable().column(1).search(this.value).draw();
+  $(selectorHistoryTable)
+    .DataTable()
+    .column(1)
+    .search(this.value && `^${this.value}$`, true, false)
+    .draw();
 });
 
 $(selectorHistoryTable).on('click', 'i.reconcile', function () {

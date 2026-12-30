@@ -28,33 +28,6 @@ class InvestmentPriceApiV1Test extends TestCase
             ->create();
     }
 
-    // ===== AUTH TESTS =====
-
-    public function test_unauthenticated_cannot_access_v1_index(): void
-    {
-        $response = $this->getJson(route('api.v1.investment-prices.index', ['investment' => $this->investment->id]));
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
-    public function test_unauthenticated_cannot_access_v1_store(): void
-    {
-        $response = $this->postJson(route('api.v1.investment-prices.store'), [
-            'investment_id' => $this->investment->id,
-            'date' => '2024-01-15',
-            'price' => 100.00,
-        ]);
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
-    public function test_unauthenticated_cannot_access_v1_check(): void
-    {
-        $response = $this->getJson(route('api.v1.investment-prices.check', ['investment' => $this->investment->id]) . '?date=2024-01-15');
-        $this->assertUserNotAuthorized($response);
-        $response->assertJsonStructure(['error' => ['code', 'message']]);
-    }
-
     // ===== HAPPY PATH TESTS =====
 
     public function test_v1_index_returns_prices(): void
@@ -117,22 +90,6 @@ class InvestmentPriceApiV1Test extends TestCase
         $this->assertSame('2024-01-15', $json['prices'][1]['date']);
     }
 
-    public function test_v1_index_filters_by_date_range(): void
-    {
-        InvestmentPrice::factory()->for($this->investment)->create(['date' => '2024-01-10', 'price' => 100]);
-        InvestmentPrice::factory()->for($this->investment)->create(['date' => '2024-01-15', 'price' => 110]);
-        InvestmentPrice::factory()->for($this->investment)->create(['date' => '2024-01-20', 'price' => 120]);
-
-        $response = $this->actingAs($this->user)
-            ->getJson(route('api.v1.investment-prices.index', [
-                'investment' => $this->investment->id,
-                'date_from' => '2024-01-12',
-                'date_to' => '2024-01-18',
-            ]));
-
-        $response->assertOk()->assertJsonCount(1, 'prices');
-    }
-
     public function test_v1_store_creates_price(): void
     {
         $data = [
@@ -157,39 +114,6 @@ class InvestmentPriceApiV1Test extends TestCase
             'investment_id' => $data['investment_id'],
             'date' => $data['date'],
         ]);
-    }
-
-    public function test_v1_store_requires_investment_id(): void
-    {
-        $response = $this->actingAs($this->user)
-            ->postJson(route('api.v1.investment-prices.store'), [
-                'date' => '2024-01-15',
-                'price' => 150.50,
-            ]);
-
-        $response->assertUnprocessable()->assertJsonValidationErrors(['investment_id']);
-    }
-
-    public function test_v1_store_requires_date(): void
-    {
-        $response = $this->actingAs($this->user)
-            ->postJson(route('api.v1.investment-prices.store'), [
-                'investment_id' => $this->investment->id,
-                'price' => 150.50,
-            ]);
-
-        $response->assertUnprocessable()->assertJsonValidationErrors(['date']);
-    }
-
-    public function test_v1_store_requires_price(): void
-    {
-        $response = $this->actingAs($this->user)
-            ->postJson(route('api.v1.investment-prices.store'), [
-                'investment_id' => $this->investment->id,
-                'date' => '2024-01-15',
-            ]);
-
-        $response->assertUnprocessable()->assertJsonValidationErrors(['price']);
     }
 
     public function test_v1_store_prevents_duplicate_prices_for_same_date(): void

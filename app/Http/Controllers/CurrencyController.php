@@ -139,13 +139,20 @@ class CurrencyController extends Controller implements HasMiddleware
     public function setDefault(Currency $currency): RedirectResponse
     {
         /**
-         * @get("/currencies/{currency}/setDefault")
+         * @post("/currencies/{currency}/setDefault")
          * @name("currencies.setDefault")
          * @middlewares("web", "auth", "verified")
          */
         // Authenticate the user against the currency using CurrencyPolicy
         if ($currency->setToBase()) {
             self::addSimpleSuccessMessage(__('Base currency changed'));
+
+            // Inflation rates describe the base currency, so the recorded ones may no longer apply
+            if ($currency->user->inflationRates()->exists()) {
+                self::addSimpleWarningMessage(
+                    __('Please review your inflation rates, as they must match the base currency.')
+                );
+            }
 
             // Get all non-base, updatable currencies of the user, and dispatch the currency rate retrieval job
             $currencies = Currency::query()
@@ -157,7 +164,7 @@ class CurrencyController extends Controller implements HasMiddleware
                 GetCurrencyRatesJob::dispatch($currency);
             });
         } else {
-            self::addSimpleErrorMessage(__('Failed to change base currency'));
+            self::addSimpleErrorMessage(__('Could not change the base currency'));
         }
 
         return redirect()->back();

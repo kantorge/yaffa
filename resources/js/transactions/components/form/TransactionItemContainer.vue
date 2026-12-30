@@ -1,7 +1,7 @@
 <template>
-  <div class="card mb-3">
+  <div id="transaction-items-card" class="card mb-3">
     <div class="card-header d-flex justify-content-between">
-      <div class="card-title d-flex align-items-center gap-2">
+      <div class="card-title d-flex align-items-center flex-grow-1 gap-2">
         {{ __('Transaction items') }}
         <span
           v-if="autoMergeEnabled"
@@ -17,8 +17,9 @@
         <button
           v-if="canApplySuggestions"
           type="button"
-          class="btn btn-sm btn-outline-primary"
+          class="btn btn-sm btn-outline-primary ms-auto ms-md-0"
           :title="__('Apply usual items based on past statistics')"
+          :aria-label="__('Apply usual items')"
           :disabled="isLoadingSuggestions"
           @click="applyStandardTransactionItems"
         >
@@ -27,7 +28,9 @@
               isLoadingSuggestions ? 'fa fa-spinner fa-spin' : 'fa fa-magic'
             "
           ></i>
-          {{ __('Apply usual items') }}
+          <span class="d-none d-md-inline ms-1">{{
+            __('Apply usual items')
+          }}</span>
         </button>
       </div>
       <div>
@@ -36,67 +39,84 @@
           class="btn btn-sm btn-success ms-1"
           dusk="button-add-transaction-item"
           :title="__('New transaction item')"
-          :disabled="!enabled"
+          :aria-label="__('New transaction item')"
           @click="$emit('addTransactionItem')"
         >
           <i class="fa fa-plus"></i>
+          <span class="d-none d-md-inline ms-1">
+            {{ __('New transaction item') }}
+          </span>
         </button>
       </div>
     </div>
     <div id="transaction_item_container" class="card-body">
-      <template v-if="enabled">
-        <div
-          v-for="(item, index) in transactionItems"
-          :key="item.id"
-          class="list-group"
-        >
-          <transaction-item
-            :id="item.id"
-            :amount="item.amount"
-            :category_id="item.category_id ? Number(item.category_id) : null"
-            :category_full_name="item.category_full_name || null"
-            :recommended_category_id="item.recommended_category_id || null"
-            :recommended_category_full_name="
-              item.recommended_category_full_name || null
-            "
-            :description="item.description || null"
-            :match_type="item.match_type || null"
-            :confidence_score="item.confidence_score || null"
-            :tags="item.tags || []"
-            :tag-reminder="tagReminder"
-            :comment="item.comment"
-            :currency-symbol="currencySymbol"
-            :remaining-amount="remainingAmount"
-            :payee="payee"
-            @remove-item="removeItem(index)"
-            @update:amount="updateItemAmount(index, $event)"
-            @update:category_id="updateItemCategory(index, $event)"
-            @update:tags="updateItemTag(index, $event)"
-            @update:comment="updateItemComment(index, $event)"
-            @update:learn-recommendation="
-              updateItemLearnRecommendation(index, $event)
-            "
-          ></transaction-item>
+      <!-- One header for all rows; on narrower screens every item shows its own labels (see TransactionItem.vue) -->
+      <div
+        v-if="transactionItems.length > 0"
+        v-stuck
+        class="row d-none d-xl-flex mb-2 small fw-semibold transaction-items-header"
+        aria-hidden="true"
+      >
+        <div class="col-xl-4">{{ __('Category') }}</div>
+        <div class="col-xl-2">
+          {{ __('Amount') }}
+          <span v-if="currencySymbol">({{ currencySymbol }})</span>
         </div>
-      </template>
-      <div v-if="!enabled">
-        {{ __('Transaction items are disabled for this transaction type') }}
+        <div class="col-xl-2">{{ __('Tags') }}</div>
+        <div class="col-xl">{{ __('Comment') }}</div>
+        <!-- As wide as the remove buttons below, so that the columns line up -->
+        <div class="col-xl-auto">
+          <span class="btn btn-sm py-0 invisible">
+            <span class="fa fa-trash"></span>
+          </span>
+        </div>
       </div>
-      <div v-if="enabled && transactionItems.length === 0" class="not-set">
-        {{ __('No items added') }}
+      <transaction-item
+        v-for="(item, index) in transactionItems"
+        :id="item.id"
+        :key="item.id"
+        :amount="item.amount"
+        :category_id="item.category_id ? Number(item.category_id) : null"
+        :category_full_name="item.category_full_name || null"
+        :recommended_category_id="item.recommended_category_id || null"
+        :recommended_category_full_name="
+          item.recommended_category_full_name || null
+        "
+        :description="item.description || null"
+        :match_type="item.match_type || null"
+        :confidence_score="item.confidence_score || null"
+        :tags="item.tags || []"
+        :tag-reminder="tagReminder"
+        :comment="item.comment"
+        :currency-symbol="currencySymbol"
+        :remaining-amount="remainingAmount"
+        :payee="payee"
+        @remove-item="removeItem(index)"
+        @update:amount="updateItemAmount(index, $event)"
+        @update:category_id="updateItemCategory(index, $event)"
+        @update:tags="updateItemTag(index, $event)"
+        @update:comment="updateItemComment(index, $event)"
+        @update:learn-recommendation="
+          updateItemLearnRecommendation(index, $event)
+        "
+      ></transaction-item>
+      <div v-if="transactionItems.length === 0" class="text-muted">
+        {{
+          defaultCategoryName
+            ? __('No items added. The full amount goes to :category.', {
+                category: defaultCategoryName,
+              })
+            : __('No items added. The amount is not assigned to a category.')
+        }}
       </div>
-    </div>
-
-    <div v-if="transactionItems.length > 0" class="card-footer">
-      <div class="text-end">
+      <div v-else class="text-end mt-2">
         <button
           type="button"
-          class="btn btn-sm btn-success ms-1"
-          :title="__('New transaction item')"
-          :disabled="!enabled"
+          class="btn btn-sm btn-outline-success"
           @click="$emit('addTransactionItem')"
         >
-          <span class="fa fa-plus"></span>
+          <i class="fa fa-plus me-1"></i>
+          {{ __('New transaction item') }}
         </button>
       </div>
     </div>
@@ -111,16 +131,23 @@
   import { getPayeeCategoryStats } from '@/payee/payee-stats-api';
   import { buildUsualItems } from '@/shared/lib/select-data/usualItems';
   import { confirmDelete } from '@/shared/lib/confirm';
+  import { stuck } from '@/shared/lib/vue/stuckDirective';
 
   export default {
     components: {
       'transaction-item': TransactionItem,
     },
+    directives: { stuck },
     props: {
       transactionItems: Array,
       currencySymbol: String,
       remainingAmount: Number,
       payee: [Number, String],
+      // Show the "expects a tag" hint on items; off for schedules and templates
+      tagReminder: {
+        type: Boolean,
+        default: true,
+      },
       transactionType: {
         type: String,
         default: null,
@@ -137,14 +164,9 @@
         type: [Number, String],
         default: null,
       },
-      // Show the "expects a tag" hint on items; off for schedules and templates
-      tagReminder: {
-        type: Boolean,
-        default: true,
-      },
-      enabled: {
-        type: Boolean,
-        default: true,
+      defaultCategoryName: {
+        type: String,
+        default: null,
       },
       swalTargetSelector: {
         type: String,
@@ -174,7 +196,6 @@
         const amountFrom = Number(this.amountFrom);
 
         return (
-          this.enabled &&
           Number(this.payee) > 0 &&
           Number.isFinite(amountFrom) &&
           amountFrom > 0
@@ -285,7 +306,7 @@
             __('Usual items applied successfully.'),
           );
         } catch (error) {
-          toastHelpers.showErrorToast(__('Failed to apply usual items.'));
+          toastHelpers.showErrorToast(__('Could not apply the usual items.'));
           // Keep this for debugging in browser console without breaking UX.
           console.error('Error applying standard transaction items', error);
         } finally {
@@ -311,3 +332,29 @@
     },
   };
 </script>
+
+<style scoped>
+  /*
+   * Stays visible while a long list is scrolled, and is a colored band across the card only then. Its top edge goes slightly under
+   * the page header, whose height depends on the theme, so that no row shows between the two. In a dialog
+   * nothing is above it.
+   */
+  .transaction-items-header {
+    position: sticky;
+    top: 3.125rem;
+    z-index: 6;
+    /* From edge to edge of the card, with the columns still in line with the rows below */
+    margin-inline: calc(-1 * var(--cui-card-spacer-x));
+    padding: 0.625rem calc(var(--cui-card-spacer-x) - 0.75rem) 0.375rem;
+  }
+
+  .transaction-items-header[data-stuck] {
+    background: var(--yaffa-stuck-header-bg, var(--cui-secondary-bg));
+    color: var(--yaffa-stuck-header-color, inherit);
+    box-shadow: 0 0.25rem 0.5rem -0.125rem rgba(0, 0, 0, 0.3);
+  }
+
+  .modal .transaction-items-header {
+    top: 0;
+  }
+</style>

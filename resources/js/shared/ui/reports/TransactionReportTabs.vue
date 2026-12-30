@@ -1,7 +1,7 @@
 <template>
   <div class="card left-control-panel-toggle-card">
     <div
-      class="card-header d-flex align-items-center gap-2 left-control-panel-toggle-header"
+      class="card-header d-flex flex-wrap align-items-center gap-2 left-control-panel-toggle-header"
     >
       <slot name="header-prefix"></slot>
       <ul class="nav nav-tabs card-header-tabs">
@@ -35,7 +35,7 @@
           tabindex="0"
         >
           <transaction-summary
-            :transactions="transactions"
+            :transactions="reportTransactions"
             :busy="busy"
             :matching-items-only="matchingItemsOnly"
             :category-ids="categoryIds"
@@ -45,7 +45,7 @@
         <div
           v-if="hasTab('transaction-list')"
           id="tab-transaction-list"
-          class="tab-pane fade"
+          class="tab-pane fade no-datatable-search"
           :class="{ 'show active': activeTab === 'transaction-list' }"
           role="tabpanel"
           aria-labelledby="nav-transaction-list"
@@ -84,6 +84,8 @@
             :transactions="listTransactions"
             :busy="busy"
             :is-active="activeTab === 'transaction-list'"
+            :search="listSearch"
+            scroll-y="max(20rem, calc(100dvh - 24.5rem))"
             @transaction-deleted="$emit('transaction-deleted', $event)"
           ></transaction-table>
         </div>
@@ -97,7 +99,7 @@
           tabindex="3"
         >
           <transaction-timeline
-            :transactions="transactions"
+            :transactions="reportTransactions"
             :busy="busy"
             :matching-items-only="matchingItemsOnly"
             :category-ids="categoryIds"
@@ -114,7 +116,7 @@
           tabindex="4"
         >
           <category-details
-            :transactions="transactions"
+            :transactions="reportTransactions"
             :busy="busy"
             :matching-items-only="matchingItemsOnly"
             :category-ids="categoryIds"
@@ -135,6 +137,7 @@
             :busy="busy"
             :is-drill-down="!!drillDownFilter"
             :use-breakdown-cache="useBreakdownCache"
+            :inflation-adjusted="inflationAdjusted"
             :matching-items-only="matchingItemsOnly"
             :category-ids="categoryIds"
             :tag-ids="tagIds"
@@ -151,7 +154,7 @@
           tabindex="6"
         >
           <transaction-waterfall
-            :transactions="transactions"
+            :transactions="reportTransactions"
             :busy="busy"
             :matching-items-only="matchingItemsOnly"
             :category-ids="categoryIds"
@@ -165,6 +168,10 @@
 
 <script>
   import { __ } from '@/shared/lib/i18n';
+  import {
+    adjustTransactions,
+    getInflationAdjustment,
+  } from '@/shared/lib/inflation';
   import TransactionSummary from './TransactionSummary.vue';
   import TransactionTimeline from './TransactionTimeline.vue';
   import CategoryDetails from './CategoryDetails.vue';
@@ -203,6 +210,10 @@
       useBreakdownCache: { type: Boolean, default: true },
       // Find transactions only: monthly breakdown drill-down, filters the list in memory
       drillDownFilter: { type: Object, default: null },
+      // Search text of the list. The page displays the field (TableSearchListItem) with its actions
+      listSearch: { type: String, default: '' },
+      // Owned by the page, which displays the switch with its other actions
+      inflationAdjusted: { type: Boolean, default: false },
     },
     emits: [
       'drill-down',
@@ -231,6 +242,13 @@
           id,
           label: labels[id],
         }));
+      },
+      // The list shows the recorded amounts, and the monthly breakdown adjusts its own aggregate
+      // (its cache must stay unadjusted), so both get the original transactions
+      reportTransactions() {
+        return this.inflationAdjusted
+          ? adjustTransactions(this.transactions, getInflationAdjustment())
+          : this.transactions;
       },
       listTransactions() {
         if (!this.drillDownFilter) {

@@ -111,7 +111,7 @@ let dtHistory = $(selectorHistoryTable).DataTable({
             (row.config_type === 'standard' || row.config_type === 'investment')
             ? row.reconciled
               ? __('Reconciled')
-              : __('Uncleared')
+              : __('Unreconciled')
             : __('Unavailable');
         }
         return !row.schedule &&
@@ -366,7 +366,7 @@ let dtSchedule = $(selectorScheduleTable).DataTable({
     }
 
     // Mute category cell with 'not set' value
-    if (data.categories.length === 0) {
+    if (data.config_type === 'standard' && data.categories.length === 0) {
       $('td', row).eq(2).addClass('not-set');
     }
   },
@@ -492,7 +492,7 @@ dtSchedule.contextualActions({
           })
           .catch(function (error) {
             toastHelpers.showErrorToast(
-              __('Error skipping transaction (#:transactionId): :error', {
+              __('Could not skip the transaction (#:transactionId): :error', {
                 transactionId: id,
                 error: error,
               }),
@@ -626,7 +626,7 @@ let getAccountBalance = function () {
           elementCurrentBalance.innerHTML =
             `<i
                                  class="text-danger fa-solid fa-triangle-exclamation"
-                                 title="${__('Error while retrieving data')}"
+                                 title="${__('Could not load the data')}"
                          ></i>`;
 
         toastHelpers.showErrorToast(error.message);
@@ -696,7 +696,7 @@ const getInvestmentHoldings = function () {
       if (requestId !== holdingsRequestId) return;
       total.textContent = '';
       card.classList.remove('d-none');
-      list.innerHTML = `<li class="list-group-item"><i class="text-danger fa-solid fa-triangle-exclamation" title="${__('Error while retrieving data')}"></i></li>`;
+      list.innerHTML = `<li class="list-group-item"><i class="text-danger fa-solid fa-triangle-exclamation" title="${__('Could not load the data')}"></i></li>`;
       toastHelpers.showErrorToast(error.message);
     });
 };
@@ -738,7 +738,11 @@ $(selectorHistoryTable).on('click', 'i.reconcile', function () {
 
 // Reconciled flag search buttons
 $('input[name=reconciled]').on('change', function () {
-  $(selectorHistoryTable).DataTable().column(1).search(this.value).draw();
+  $(selectorHistoryTable)
+    .DataTable()
+    .column(1)
+    .search(this.value && `^${this.value}$`, true, false)
+    .draw();
 });
 
 // Function to reload table data
@@ -787,7 +791,6 @@ dateRangeApp.mount('#account-date-range-filter');
 
 // Set up event listener for new standard transaction button
 $('#create-standard-transaction-button').on('click', function () {
-  // TODO: should this data passed back and forth instead of storing it?
   recentTransactionDraftId = undefined;
 
   // Create transaction daft
@@ -805,6 +808,7 @@ $('#create-standard-transaction-button').on('click', function () {
     detail: {
       transaction: transaction,
       type: 'standard',
+      action: 'create',
     },
   });
   window.dispatchEvent(event);
@@ -815,7 +819,6 @@ let recentTransactionDraftId;
 
 // Set up event listener for new investment transaction button
 $('#create-investment-transaction-button').on('click', function () {
-  // TODO: should this data passed back and forth instead of storing it?
   recentTransactionDraftId = undefined;
 
   // Create transaction daft
@@ -833,6 +836,7 @@ $('#create-investment-transaction-button').on('click', function () {
     detail: {
       transaction: transaction,
       type: 'investment',
+      action: 'create',
     },
   });
   window.dispatchEvent(event);
@@ -904,7 +908,7 @@ document
   });
 
 // Initialize Vue for the quick view
-import { createApp } from 'vue';
+import { createApp, h, ref } from 'vue';
 import { installRouteGlobal } from '@/shared/lib/vue/installRouteGlobal';
 
 const app = createApp({});
@@ -925,6 +929,53 @@ app.component(
 );
 
 app.mount('#app');
+
+import AccountForm from './components/AccountForm.vue';
+import { storeToast } from '@/shared/lib/notifications/handleNotifications';
+
+const accountForm = createApp(AccountForm, {
+  // The page is rendered with the account's name, currency and date range: load it again
+  onSaved() {
+    storeToast('success', __('Account updated'));
+    window.location.reload();
+  },
+}).mount('#accountFormApp');
+
+document
+  .getElementById('button-edit-account')
+  .addEventListener('click', () => accountForm.show(window.account.id));
+
+import AccountAiDocuments from './components/AccountAiDocuments.vue';
+
+// Free text filter of the account page, passed to the AI documents table
+const aiDocumentsSearch = ref('');
+
+const aiDocumentsApp = createApp({
+  render: () =>
+    h(AccountAiDocuments, {
+      accountId: window.account.id,
+      search: aiDocumentsSearch.value,
+    }),
+});
+aiDocumentsApp.config.globalProperties.__ = window.__;
+installRouteGlobal(aiDocumentsApp);
+aiDocumentsApp.mount('#accountAiDocuments');
+
+// Free text search, applied to all three tables
+const applySearch = function (value) {
+  dtHistory.search(value).draw();
+  dtSchedule.search(value).draw();
+  aiDocumentsSearch.value = value;
+};
+
+$('#accountSearch').on('input', function () {
+  applySearch(this.value);
+});
+
+$('#accountSearchClear').on('click', function () {
+  $('#accountSearch').val('');
+  applySearch('');
+});
 
 // Initialize tooltips in table
 $(document).ready(function () {
