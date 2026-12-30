@@ -19,7 +19,8 @@ it('filters the category list by status, level and name', function () {
     $total = $this->user->categories()->count();
 
     $page = visit(route('categories.index'));
-    $this->waitForTableRowCount($page, '#table', $total);
+    // Only active categories are listed by default
+    $this->waitForTableRowCount($page, '#table', $this->user->categories()->where('active', true)->count());
     $page->assertPresent('[dusk="table-categories"]');
 
     $page->click('label[for=table_filter_active_no]');
@@ -59,7 +60,7 @@ it('only offers to delete a category that is not in use', function () {
     $deferredByPayee = $category();
     $payee()->categoryPreference()->attach($deferredByPayee->id, ['preferred' => false]);
 
-    $page = visit(route('categories.index'));
+    $page = visit(route('categories.index', ['active' => 'any']));
     $this->waitUntil($page, "document.querySelector('#table button[data-id=\"{$unused->id}\"]')");
 
     $page->assertPresent("#table button.deleteIcon[data-id='{$unused->id}']");

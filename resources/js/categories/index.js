@@ -4,6 +4,7 @@ import {
   booleanToTableIcon,
   genericDataTablesActionButton,
   renderDeleteAssetButton,
+  initializeActiveFilter,
   initializeDeleteAssetButtonListener,
   initializeStandardExternalSearch,
 } from '@/shared/lib/datatable';
@@ -330,9 +331,7 @@ initializeDeleteAssetButtonListener(
 );
 
 // Listeners for filters
-$('input[name=table_filter_active]').on('change', function () {
-  table.column(2).search(this.value).draw();
-});
+initializeActiveFilter(table, 2);
 initializeStandardExternalSearch(table);
 
 $('input[name=table_filter_category_level]').on('change', function () {

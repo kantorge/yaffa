@@ -14,6 +14,7 @@ import { confirmDelete } from '@/shared/lib/confirm';
 
 import {
   booleanToTableIcon,
+  initializeActiveFilter,
   initializeStandardExternalSearch,
 } from '@/shared/lib/datatable';
 import { createApp } from 'vue';
@@ -276,9 +277,7 @@ table.contextualActions({
 });
 
 // Listeners for filters
-$('input[name=table_filter_active]').on('change', function () {
-  table.column(1).search(this.value).draw();
-});
+initializeActiveFilter(table, 1);
 initializeStandardExternalSearch(table);
 
 const accountForm = createApp(AccountForm, {

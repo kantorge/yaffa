@@ -16,7 +16,8 @@ it('filters the account list by status and by name', function () {
     $search = '[dusk="input-table-filter-search"]';
 
     $page = visit(route('account-entity.index', ['type' => 'account']));
-    $this->waitForTableRowCount($page, '#table', 8);
+    // Only active accounts are listed by default
+    $this->waitForTableRowCount($page, '#table', 5);
     $page->assertPresent('[dusk="table-accounts"]');
 
     $page->click('label[for=table_filter_active_no]');
