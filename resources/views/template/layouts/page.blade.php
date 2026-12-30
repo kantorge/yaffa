@@ -31,7 +31,8 @@
     <div class="sidebar-brand sidebar-brand-form d-md-flex">
         @if(isset($accountsForNavbar) && count($accountsForNavbar) > 0)
             <form action="#" method="get">
-                <select name="jump_to_account" id="jump_to_account" class="form-select">
+                <label class="visually-hidden" for="jump_to_account">{{ __('Select account to open') }}</label>
+                <select name="jump_to_account" id="jump_to_account" class="form-select" autocomplete="off">
                     <option value="">{{ __('Select account to open') }}</option>
                     @foreach($accountsForNavbar as $id => $name)
                         <option value="{{ $id }}">{{ $name }}</option>

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  accountUsage,
   aggregateUsage,
   applySavedTransaction,
   categoryFullName,
@@ -300,4 +301,51 @@ test('standardAccountUsage counts own accounts on either side, never payees', ()
   assert.deepEqual([...map.keys()].sort(), [1, 2]);
   assert.deepEqual(map.get(1), { uses: 6, last_used: '2026-03-01' });
   assert.deepEqual(map.get(2), { uses: 7, last_used: '2026-03-01' });
+});
+
+test('accountUsage adds up standard and investment transactions, without payees', () => {
+  const map = accountUsage({
+    standard: [
+      {
+        type: 'withdrawal',
+        account_from_id: 1,
+        account_to_id: 10,
+        uses: 5,
+        last_used: '2026-01-01',
+      },
+      {
+        type: 'transfer',
+        account_from_id: 1,
+        account_to_id: 2,
+        uses: 1,
+        last_used: '2026-02-01',
+      },
+    ],
+    investment: [
+      {
+        type: 'buy',
+        account_id: 2,
+        investment_id: 7,
+        uses: 3,
+        last_used: '2026-03-01',
+      },
+    ],
+  });
+
+  assert.deepEqual(map.get(1), { uses: 6, last_used: '2026-02-01' });
+  assert.deepEqual(map.get(2), { uses: 4, last_used: '2026-03-01' });
+  assert.equal(map.has(10), false);
+});
+
+test('rankByUsage lists every candidate with an infinite total', () => {
+  const candidates = Array.from({ length: 30 }, (_, i) =>
+    entity(i + 1, `Account ${i + 1}`),
+  );
+  const used = new Map([[3, { uses: 1, last_used: '2026-01-01' }]]);
+
+  assert.equal(rankByUsage(candidates, used).fill.length, 9);
+  assert.equal(
+    rankByUsage(candidates, used, { total: Infinity }).fill.length,
+    29,
+  );
 });
