@@ -483,3 +483,23 @@ it('filters the investments and accounts by the current selection without stale 
     $this->searchTomSelect($page, 'account', 'Investment account');
     expect(investmentDropdownLabels($page, 'account'))->toContain(INVESTMENT_ACCOUNT_USD)->not->toContain(INVESTMENT_ACCOUNT_EUR);
 })->group('critical');
+
+it('resets the next date of an overdue schedule when replacing it', function () {
+    $transaction = Transaction::factory()->buy_schedule($this->user)->create();
+    // Overdue: the next date is an occurrence before the day the original schedule is closed on
+    $transaction->transactionSchedule->update([
+        'frequency' => 'DAILY',
+        'interval' => 1,
+        'count' => null,
+        'start_date' => now()->subDays(20)->format('Y-m-d'),
+        'next_date' => now()->subDays(10)->format('Y-m-d'),
+        'end_date' => null,
+    ]);
+
+    $page = visit(route('transaction.open', ['action' => 'replace', 'transaction' => $transaction->id]));
+    $this->waitUntil($page, "document.querySelector('#transactionFormInvestment')?.dataset.loaded === 'true'");
+    investmentStandaloneSave($page, 'show');
+
+    $this->waitUntil($page, "location.pathname.includes('/show')");
+    expect($transaction->fresh('transactionSchedule')->transactionSchedule->next_date)->toBeNull();
+})->group('extended');

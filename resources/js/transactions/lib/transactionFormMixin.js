@@ -85,7 +85,21 @@ export default {
     },
   },
 
+  created() {
+    // What resetForm() goes back to. Runs before the created() of the form, which loads the first transaction.
+    this.emptyForm = JSON.stringify(this.form.data());
+  },
+
   methods: {
+    // Back to the empty form, before another transaction is loaded into it. form.reset() alone would restore the
+    // previously loaded transaction, because markFormClean() makes that its baseline. form.update() is no
+    // alternative: it only overwrites the keys it is given, and keeps the rest of the previous transaction.
+    resetForm() {
+      this.form.originalData = JSON.parse(this.emptyForm);
+      this.form.reset();
+      this.form.errors.clear();
+    },
+
     // Load the shared reference data. Everything the selects show, and what is looked up on selection (e.g. the
     // currency), comes from it - no per-click requests.
     loadReferenceData() {

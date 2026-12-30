@@ -307,3 +307,90 @@ it('still looks for duplicates when the save is rejected', function () {
     $this->waitForTextIn($page, '#transactionFormStandard .alert-danger', 'The items add up to more than the total amount.');
     $this->waitUntil($page, "document.querySelector('[dusk=\"duplicate-check-status\"]').dataset.status === 'done'");
 });
+
+// Showing the modal is ignored while it is still fading out
+function standardModalIsHidden(): string
+{
+    return "getComputedStyle(document.querySelector('" . STANDARD_MODAL . "')).display === 'none'";
+}
+
+it('keeps nothing of the previously opened transaction in the next one', function () {
+    $category = Category::where('user_id', $this->user->id)->whereNotNull('parent_id')->firstOrFail();
+    $previousPayee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Previous Payee', 'active' => true]);
+    $previousPayee->config->update(['category_id' => $category->id]);
+    $nextPayee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Next Payee', 'active' => true]);
+    $nextPayee->config->update(['category_id' => null]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    $page->script("() => {
+        const send = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function (body) {
+            if (typeof body === 'string' && body.includes('schedule_config')) {
+                window.submitted = JSON.parse(body);
+            }
+            return send.call(this, body);
+        };
+    }");
+
+    // A rejected save leaves its errors on the form
+    $page->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, "document.querySelector('#transactionFormStandard .alert-danger')");
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->waitUntil($page, standardModalIsHidden());
+
+    // An instance of a schedule, with a payee that has a default category
+    $page->script("() => window.dispatchEvent(new CustomEvent('initiateEnterInstance', { detail: { transaction: {
+        id: 1, config_type: 'standard', transaction_type: 'withdrawal', date: '2026-01-31', schedule: false,
+        config: { account_from_id: {$this->account->id}, account_to_id: {$previousPayee->id}, amount_from: '55.0000', amount_to: '55.0000' },
+        transaction_schedule: { frequency: 'MONTHLY', interval: 3, start_date: '2026-01-31', next_date: '2026-01-31' },
+    } } }))");
+    $this->waitUntil($page, "document.querySelector('" . STANDARD_MODAL . "').classList.contains('show')
+        && document.querySelector('#transactionFormStandard').dataset.loaded === 'true'
+        && document.querySelector('#account_to').tomselect.getValue() === '{$previousPayee->id}'");
+    $page->assertNotPresent('#transactionFormStandard .alert-danger');
+    $this->clearTomSelect($page, 'account_to');
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    standardModalOpen($page);
+    $this->chooseTomSelectOption($page, 'account_to', 'Next Payee', 'Next Payee');
+    $page->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, 'window.submitted?.config.amount_from == 10');
+
+    $submitted = $page->script('() => window.submitted');
+    expect($submitted['schedule_config'])->toEqual(['frequency' => 'DAILY', 'interval' => 1])
+        ->and($submitted['remaining_payee_default_category_id'])->toBeNull()
+        ->and($submitted['remaining_payee_default_amount'])->toEqual(0);
+})->group('extended');
+
+it('keeps the default category of a payee when the next transaction has the same one', function () {
+    $category = Category::where('user_id', $this->user->id)->whereNotNull('parent_id')->firstOrFail();
+    $payee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Repeated Payee', 'active' => true]);
+    $payee->config->update(['category_id' => $category->id]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->waitUntil($page, standardModalIsHidden());
+
+    // The same payee and amount twice in a row
+    foreach (['2026-01-10', '2026-01-11'] as $date) {
+        $page->script("() => window.dispatchEvent(new CustomEvent('initiateCreateFromDraft', { detail: {
+            type: 'standard', action: 'create', transaction: {
+                transaction_type: 'withdrawal', date: '{$date}', schedule: false,
+                config: { account_from_id: {$this->account->id}, account_to_id: {$payee->id}, amount_from: 25, amount_to: 25 },
+            },
+        } }))");
+        $this->waitUntil($page, "document.querySelector('" . STANDARD_MODAL . "').classList.contains('show')
+            && document.querySelector('#transactionFormStandard').dataset.loaded === 'true'
+            && document.querySelector('#standard-date').value === '{$date}'");
+        $page->click('#transactionFormStandard-Save');
+        $this->waitUntil($page, standardModalIsHidden());
+
+        $items = Transaction::orderByDesc('id')->first()->transactionItems;
+        expect($items)->toHaveCount(1)
+            ->and($items->first()->category_id)->toBe($category->id)
+            ->and($items->first()->amount->getAmount()->toFloat())->toEqual(25);
+    }
+})->group('extended');

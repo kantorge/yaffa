@@ -1101,11 +1101,17 @@
       transaction(transaction) {
         this.formLoaded = false;
 
-        // Not form.update(): it only overwrites the keys it is given, so what the next transaction does not
-        // set would keep the user's unsaved input. It would also move the isDirty() baseline before the
-        // presets below have settled. Note that reset() goes back to that baseline, i.e. to the previously
-        // loaded transaction (see markFormClean()), not to an empty form.
-        this.form.reset();
+        // These two only follow their watchers, which stay silent if the next transaction has the same values:
+        // resetting them would lose the values then
+        const {
+          remaining_payee_default_amount,
+          remaining_payee_default_category_id,
+        } = this.form;
+        this.resetForm();
+        Object.assign(this.form, {
+          remaining_payee_default_amount,
+          remaining_payee_default_category_id,
+        });
 
         // Copy values of existing transaction into component form data
         this.initializeTransaction();
@@ -1296,11 +1302,6 @@
         // Note: AI-specific properties (description, match_type, confidence_score) are used during
         // finalization but NOT persisted to the database. Only the user-selected category_id and
         // optional comment are saved. The 'description' field is preserved for category learning.
-        //
-        // form.reset() (called by the transaction watcher before this runs) restores items from
-        // the last markFormClean() snapshot, not an empty array - so this must be cleared explicitly
-        // or items from a previously opened transaction leak into this one.
-        this.form.items = [];
         if (this.transaction.transaction_items?.length > 0) {
           this.transaction.transaction_items
             .map((item) => this.normalizeTransactionItem(item))

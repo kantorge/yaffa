@@ -628,11 +628,7 @@
       transaction(transaction) {
         this.formLoaded = false;
 
-        // Not form.update(): it only overwrites the keys it is given, so what the next transaction does not
-        // set would keep the user's unsaved input. It would also move the isDirty() baseline before the
-        // presets below have settled. Note that reset() goes back to that baseline, i.e. to the previously
-        // loaded transaction (see markFormClean()), not to an empty form.
-        this.form.reset();
+        this.resetForm();
 
         // Copy values of existing transaction into component form data
         this.initializeTransaction();
@@ -1005,11 +1001,6 @@
         );
         this.form.config.account_id = config.account_id;
         this.form.config.investment_id = config.investment_id;
-
-        // Not sent at all by this form, while the standard form sends null
-        if (this.action === 'replace') {
-          this.form.original_schedule_config.next_date = undefined;
-        }
       },
 
       // The select is not v-model bound: the type only changes once the user accepted the data loss
