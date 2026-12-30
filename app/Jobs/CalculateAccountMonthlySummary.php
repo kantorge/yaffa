@@ -199,7 +199,12 @@ class CalculateAccountMonthlySummary implements ShouldQueue
     {
         $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'investment_value')
-            ->where('data_type', 'fact');
+            ->where('data_type', 'fact')
+            // Optionally, only from the first affected month: the value is cumulative, so there is no end date
+            ->when(
+                $this->dateFrom,
+                fn ($query) => $query->where('date', '>=', $this->dateFrom)
+            );
 
         $this->replaceRows($stale, $this->getInvestmentValueFactData());
     }
@@ -497,6 +502,9 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         // The dates need to be taken only for investment transactions,
         // as the investment value is not dependent on standard transactions.
         $firstTransactionDate = Carbon::parse($this->accountEntity->transactionsInvestment()->min('date'));
+        if ($this->dateFrom !== null) {
+            $firstTransactionDate = $firstTransactionDate->max($this->dateFrom)->clone();
+        }
         $lastTransactionDate = Carbon::now()->endOfMonth();
 
         // Loop through all months between the first and last transaction, using the first day of the month
