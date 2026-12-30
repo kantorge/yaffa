@@ -12,7 +12,10 @@ import { escapeHtml, transactionLink } from '@/shared/lib/helpers';
 import * as toastHelpers from '@/shared/lib/toast';
 import { confirmDelete } from '@/shared/lib/confirm';
 
-import { booleanToTableIcon } from '@/shared/lib/datatable';
+import {
+  booleanToTableIcon,
+  initializeStandardExternalSearch,
+} from '@/shared/lib/datatable';
 import { createApp } from 'vue';
 import AccountForm from './components/AccountForm.vue';
 
@@ -276,9 +279,7 @@ table.contextualActions({
 $('input[name=table_filter_active]').on('change', function () {
   table.column(1).search(this.value).draw();
 });
-$('#table_filter_search_text').keyup(function () {
-  table.search($(this).val()).draw();
-});
+initializeStandardExternalSearch(table);
 
 const accountForm = createApp(AccountForm, {
   onSaved(account, isNew) {
