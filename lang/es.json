@@ -2168,5 +2168,10 @@
     "See how much of the amount is assigned to items, and whether a similar transaction is already recorded. You can also choose where to continue after saving.": "Consulta qué parte del importe está asignada a conceptos y si ya hay registrada una transacción similar. También puedes elegir dónde continuar después de guardar.",
     "Select the account, the investment and the date. The account and the investment must have the same currency.": "Selecciona la cuenta, la inversión y la fecha. La cuenta y la inversión deben tener la misma moneda.",
     "The transaction type decides which of these fields you can fill in. You can also store the price as the price of the investment on that date.": "El tipo de transacción determina qué campos puedes rellenar. También puedes guardar el precio como precio de la inversión en esa fecha.",
-    "See the total effect on your account, and choose where to continue after saving.": "Consulta el efecto total en tu cuenta y elige dónde continuar después de guardar."
+    "See the total effect on your account, and choose where to continue after saving.": "Consulta el efecto total en tu cuenta y elige dónde continuar después de guardar.",
+    "Provider quotes prices in": "El proveedor cotiza los precios en",
+    "Main currency unit (e.g. GBP, USD)": "Unidad principal de la moneda (p. ej., GBP, USD)",
+    "1/100 of the currency (e.g. GBX pence)": "1/100 de la moneda (p. ej., peniques GBX)",
+    "1/1000 of the currency (e.g. fils)": "1/1000 de la moneda (p. ej., fils)",
+    "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.": "Los precios descargados se convierten a la moneda de la inversión antes de guardarse. Los precios ya guardados no se modifican."
 }

@@ -2168,5 +2168,10 @@
     "See how much of the amount is assigned to items, and whether a similar transaction is already recorded. You can also choose where to continue after saving.": "See how much of the amount is assigned to items, and whether a similar transaction is already recorded. You can also choose where to continue after saving.",
     "Select the account, the investment and the date. The account and the investment must have the same currency.": "Select the account, the investment and the date. The account and the investment must have the same currency.",
     "The transaction type decides which of these fields you can fill in. You can also store the price as the price of the investment on that date.": "The transaction type decides which of these fields you can fill in. You can also store the price as the price of the investment on that date.",
-    "See the total effect on your account, and choose where to continue after saving.": "See the total effect on your account, and choose where to continue after saving."
+    "See the total effect on your account, and choose where to continue after saving.": "See the total effect on your account, and choose where to continue after saving.",
+    "Provider quotes prices in": "Provider quotes prices in",
+    "Main currency unit (e.g. GBP, USD)": "Main currency unit (e.g. GBP, USD)",
+    "1/100 of the currency (e.g. GBX pence)": "1/100 of the currency (e.g. GBX pence)",
+    "1/1000 of the currency (e.g. fils)": "1/1000 of the currency (e.g. fils)",
+    "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.": "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed."
 }

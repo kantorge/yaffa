@@ -138,6 +138,10 @@
         type: String,
         required: true,
       },
+      priceFactorFieldId: {
+        type: String,
+        required: true,
+      },
     },
     setup(props) {
       const selectedProvider = ref(
@@ -406,6 +410,9 @@
             }),
             {
               symbol,
+              provider_price_factor: window.document.getElementById(
+                props.priceFactorFieldId,
+              )?.value,
               provider_settings: selectedProviderSettings.value,
             },
           );

@@ -37,6 +37,8 @@ Non-Goals:
 
 Each investment has exactly one selected provider. Provider-specific settings are stored as a JSON object on the investment, keyed by the provider. No provider-specific columns are added to the investments table.
 
+Some markets quote in a subunit of the currency (London Stock Exchange shares are usually in GBX, i.e. pence). `investments.provider_price_factor` (`1`, `0.01` or `0.001`) describes that unit. It is provider-independent, so it is a column rather than a provider setting. `InvestmentService::fetchAndSavePrices()` and the test-fetch action apply it through `Investment::convertProviderPrice()`; providers always return the price as quoted, and must not convert it themselves. Stored prices are always in the investment currency. Changing the factor does not rewrite prices that are already stored, and manually entered prices are never converted.
+
 ### 2. Provider Credentials (per user)
 
 Provider credentials are stored per user and per provider key. Sensitive values (API keys, tokens) are encrypted at rest. A user may have at most one credential record per provider. Credentials are optional for providers that do not require authentication.

@@ -206,7 +206,30 @@
                     :current-investment='@json($investment ?? null)'
                     :old-input='@json(session()->getOldInput())'
                     symbol-field-id="symbol"
+                    price-factor-field-id="provider_price_factor"
                 ></investment-provider-form>
+            </div>
+
+            <div class="row mb-3">
+                <label for="provider_price_factor" class="col-form-label col-sm-3">
+                    {{ __('Provider quotes prices in') }}
+                </label>
+                <div class="col-sm-9">
+                    @php($selectedPriceFactor = (float) (string) old('provider_price_factor', $investment->provider_price_factor ?? 1))
+                    <select
+                        class="form-select"
+                        id="provider_price_factor"
+                        name="provider_price_factor"
+                        aria-describedby="provider_price_factor_help"
+                    >
+                        <option value="1" @selected($selectedPriceFactor === 1.0)>{{ __('Main currency unit (e.g. GBP, USD)') }}</option>
+                        <option value="0.01" @selected($selectedPriceFactor === 0.01)>{{ __('1/100 of the currency (e.g. GBX pence)') }}</option>
+                        <option value="0.001" @selected($selectedPriceFactor === 0.001)>{{ __('1/1000 of the currency (e.g. fils)') }}</option>
+                    </select>
+                    <div class="form-text" id="provider_price_factor_help">
+                        {{ __('Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.') }}
+                    </div>
+                </div>
             </div>
 
         </div>

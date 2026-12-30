@@ -75,6 +75,7 @@ Investment prices are a closely related concept but are not documented in depth 
 - **Currency** — required denomination for prices and valuation
 - **Automatic update** — optional flag for automated price retrieval
 - **Price provider** — optional by default, but required when automatic update is enabled
+- **Provider price unit** — whether the provider quotes in the main currency unit, 1/100 of it (e.g. GBX pence) or 1/1000 of it; defaults to the main unit
 - **Provider settings** — optional provider-specific fields when automation is configured
 
 ### System inputs

@@ -2168,5 +2168,10 @@
     "See how much of the amount is assigned to items, and whether a similar transaction is already recorded. You can also choose where to continue after saving.": "Zobacz, jaka część kwoty jest przydzielona do pozycji i czy podobna transakcja jest już zapisana. Możesz też wybrać, gdzie przejść po zapisaniu.",
     "Select the account, the investment and the date. The account and the investment must have the same currency.": "Wybierz konto, inwestycję i datę. Konto i inwestycja muszą mieć tę samą walutę.",
     "The transaction type decides which of these fields you can fill in. You can also store the price as the price of the investment on that date.": "Typ transakcji decyduje, które pola możesz wypełnić. Możesz też zapisać cenę jako cenę inwestycji w tym dniu.",
-    "See the total effect on your account, and choose where to continue after saving.": "Zobacz łączny wpływ na konto i wybierz, gdzie przejść po zapisaniu."
+    "See the total effect on your account, and choose where to continue after saving.": "Zobacz łączny wpływ na konto i wybierz, gdzie przejść po zapisaniu.",
+    "Provider quotes prices in": "Dostawca podaje ceny w",
+    "Main currency unit (e.g. GBP, USD)": "Główna jednostka waluty (np. GBP, USD)",
+    "1/100 of the currency (e.g. GBX pence)": "1/100 waluty (np. pensy GBX)",
+    "1/1000 of the currency (e.g. fils)": "1/1000 waluty (np. filsy)",
+    "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.": "Pobrane ceny są przeliczane na walutę inwestycji przed zapisaniem. Ceny już zapisane nie są zmieniane."
 }

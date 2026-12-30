@@ -74,6 +74,7 @@ class InvestmentPriceProviderApiController extends Controller
         $investment = new Investment([
             'investment_price_provider' => $providerKey,
             'symbol' => (string) ($validated['symbol'] ?? ''),
+            'provider_price_factor' => $validated['provider_price_factor'] ?? 1,
             'provider_settings' => $providerSettings,
         ]);
         $investment->user_id = $request->user()->id;
@@ -102,7 +103,7 @@ class InvestmentPriceProviderApiController extends Controller
                 'message' => __('Test fetch successful.'),
                 'provider_key' => $providerKey,
                 'symbol' => $investment->symbol,
-                'price' => (float) $latestPrice['price'],
+                'price' => $investment->convertProviderPrice((float) $latestPrice['price']),
                 'date' => (string) $latestPrice['date'],
             ], Response::HTTP_OK);
         } catch (Throwable $exception) {

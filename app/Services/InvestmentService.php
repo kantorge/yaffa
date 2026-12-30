@@ -351,6 +351,15 @@ class InvestmentService
             $investment->provider_credentials = $originalProviderCredentials;
         }
 
+        // Providers return prices as quoted (e.g. pence), but they are stored in the investment currency
+        $prices = array_map(
+            fn (array $priceData): array => [
+                ...$priceData,
+                'price' => $investment->convertProviderPrice((float) $priceData['price']),
+            ],
+            $prices
+        );
+
         foreach ($prices as $priceData) {
             $this->savePriceQuietly($investment, $priceData['date'], $priceData['price']);
         }

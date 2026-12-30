@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\DecimalCast;
 use App\Http\Traits\ModelOwnedByUserTrait;
+use Brick\Math\BigDecimal;
 use Database\Factories\InvestmentFactory;
 use Eloquent;
 use Illuminate\Database\Eloquent\Attributes\Appends;
@@ -29,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * @property bool $active
  * @property bool $auto_update
  * @property string|null $investment_price_provider
+ * @property BigDecimal $provider_price_factor
  * @property int $investment_group_id
  * @property int $currency_id
  * @property array<string, mixed>|null $provider_settings
@@ -84,15 +87,26 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * @mixin Eloquent
  */
 #[Unguarded]
-#[Fillable('name', 'symbol', 'isin', 'comment', 'active', 'auto_update', 'investment_group_id', 'currency_id', 'investment_price_provider', 'provider_settings', 'last_price_fetch_attempted_at', 'last_price_fetch_succeeded_at', 'last_price_fetch_error_at', 'last_price_fetch_error_message')]
+#[Fillable('name', 'symbol', 'isin', 'comment', 'active', 'auto_update', 'investment_group_id', 'currency_id', 'investment_price_provider', 'provider_price_factor', 'provider_settings', 'last_price_fetch_attempted_at', 'last_price_fetch_succeeded_at', 'last_price_fetch_error_at', 'last_price_fetch_error_message')]
 #[Appends('investment_price_provider_name')]
 class Investment extends Model
 {
     use HasFactory;
     use ModelOwnedByUserTrait;
 
+    /**
+     * Multipliers from the unit a provider quotes in to the investment currency:
+     * main unit, 1/100 (e.g. GBX pence) and 1/1000 (e.g. fils).
+     */
+    public const array PROVIDER_PRICE_FACTORS = ['1', '0.01', '0.001'];
+
     /** @var array<string, mixed> */
     public array $provider_credentials = [];
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'provider_price_factor' => '1',
+    ];
 
     /**
      * Scope a query to only include active investments.
@@ -183,11 +197,22 @@ class Investment extends Model
         return [
             'active' => 'boolean',
             'auto_update' => 'boolean',
+            'provider_price_factor' => DecimalCast::class . ':6',
             'provider_settings' => 'array',
             'last_price_fetch_attempted_at' => 'datetime',
             'last_price_fetch_succeeded_at' => 'datetime',
             'last_price_fetch_error_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Convert a price as quoted by the provider (e.g. pence) to the investment currency (e.g. pounds).
+     */
+    public function convertProviderPrice(float $price): float
+    {
+        return BigDecimal::of((string) $price)
+            ->multipliedBy($this->provider_price_factor)
+            ->toFloat();
     }
 
     public function getInvestmentPriceProviderNameAttribute(): ?string

@@ -124,6 +124,29 @@ class InvestmentServicePriceTest extends TestCase
         ]);
     }
 
+    public function test_fetch_and_save_prices_converts_subunit_quotes_to_investment_currency(): void
+    {
+        $user = User::factory()->create();
+        $investment = Investment::factory()->for($user)->withUser($user)->create([
+            'investment_price_provider' => 'mock_provider',
+            'provider_price_factor' => '0.01',
+        ]);
+
+        $registry = new InvestmentPriceProviderRegistry();
+        $registry->register('mock_provider', $this->createMockProvider([
+            ['date' => '2024-01-15', 'price' => 382.45],
+        ]));
+
+        $result = $this->createService($registry)->fetchAndSavePrices($investment);
+
+        $this->assertSame(3.8245, $result[0]['price']);
+        $this->assertDatabaseHas('investment_prices', [
+            'investment_id' => $investment->id,
+            'date' => '2024-01-15',
+            'price' => '3.8245000000',
+        ]);
+    }
+
     public function test_fetch_and_save_prices_throws_for_unknown_provider(): void
     {
         $user = User::factory()->create();

@@ -96,6 +96,11 @@ class InvestmentRequest extends FormRequest
                 'required_if_accepted:auto_update',
                 Rule::in($investmentPriceProviders),
             ],
+            'provider_price_factor' => [
+                'sometimes',
+                'required',
+                Rule::in(Investment::PROVIDER_PRICE_FACTORS),
+            ],
             ...$providerSettingsRules,
         ];
     }
