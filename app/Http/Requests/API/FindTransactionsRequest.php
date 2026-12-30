@@ -22,6 +22,14 @@ class FindTransactionsRequest extends FormRequest
             }
         }
 
+        // An empty date is no search criterion
+        foreach (['date_from', 'date_to'] as $field) {
+            if ($this->has($field) && blank($this->input($field))) {
+                $this->getInputSource()->remove($field); // the JSON body, if there is one
+                $this->query->remove($field);
+            }
+        }
+
         if ($this->has('only_count') && ! $this->boolean('only_count')) {
             $this->request->remove('only_count');
             $this->query->remove('only_count');

@@ -137,8 +137,8 @@ class TransactionSearchService
         return Transaction::where('user_id', $user->id)
             ->where('schedule', false)
             ->byType($configType)
-            ->when(Arr::has($filters, 'date_from'), fn ($query) => $query->where('date', '>=', $filters['date_from']))
-            ->when(Arr::has($filters, 'date_to'), fn ($query) => $query->where('date', '<=', $filters['date_to']))
+            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->where('date', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->where('date', '<=', $date))
             ->when($filters['types'] ?? null, fn ($query, $types) => $query->whereIn('transaction_type', $types));
     }
 

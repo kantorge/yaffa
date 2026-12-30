@@ -259,3 +259,17 @@ it('rejects an invalid unlimited flag', function () {
     $this->getJson(findTransactionsUrl(['tags' => ['tag'], 'unlimited' => 'maybe'], $this->world['ids']))
         ->assertJsonValidationErrors('unlimited');
 });
+
+it('ignores empty dates', function () {
+    // Next to another filter or date
+    $this->getJson(findTransactionsUrl(['tags' => ['tag'], 'date_from' => '', 'date_to' => ''], $this->world['ids']))
+        ->assertOk()->assertJsonCount(1, 'data');
+    $this->getJson(findTransactionsUrl(['date_from' => '', 'date_to' => '2026-02-10'], $this->world['ids']))
+        ->assertOk()->assertJsonCount(2, 'data');
+
+    // On their own they are no search criteria, also in a JSON body
+    $this->getJson(route('api.v1.transactions.index', ['date_from' => '', 'date_to' => '']))
+        ->assertOk()->assertExactJson(['data' => [], 'count' => 0]);
+    $this->json('GET', route('api.v1.transactions.index'), ['date_from' => null])
+        ->assertOk()->assertExactJson(['data' => [], 'count' => 0]);
+});
