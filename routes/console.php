@@ -35,7 +35,6 @@ if (config('yaffa.runs_scheduler')) {
     Schedule::command(MergeStandardTransactionItems::class)->dailyAt('03:00');
 
     // Recalculate account monthly summaries daily
-    // TODO: chain this command with the investment price retrieval command
     Schedule::command(CalculateAccountMonthlySummaries::class)->dailyAt('05:00');
 
     // Only in sandbox mode - reset the sandbox database at 2am UTC on Monday, Wednesday, and Friday
