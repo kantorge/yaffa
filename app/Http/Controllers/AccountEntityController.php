@@ -563,10 +563,12 @@ class AccountEntityController extends Controller implements HasMiddleware
                 || $transaction->transactionGroup === 'forecast'
             )
             ->sortBy(function ($transaction) {
-                // Sort by date first, then by amount multiplier for consistent ordering
+                // Within a day, list balance increases first, so that the running total doesn't
+                // dip below zero only because of the ordering. transactionOperator is the type's
+                // amount multiplier, with transfers resolved to their direction for this account.
                 return [
                     $transaction->date->timestamp,
-                    $transaction->transaction_type->amountMultiplier() ?? 0,
+                    -($transaction->transactionOperator ?? 0),
                 ];
             })
             // Add the opening balance dummy item to the beginning of transaction list
