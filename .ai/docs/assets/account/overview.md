@@ -208,7 +208,7 @@ The `account.history` route (`MainController::account_details`) loads all transa
 - Columns: Name (linked), Active icon (togglable), Currency, Opening balance, Transaction count (linked to reports), Account group, Import alias
 - Active toggle fires a `PATCH` API call directly from the table cell, with icon replaced by a spinner during request
 - Context menu (right-click or hover icon): Show details, Edit, Show transactions, Delete
-- Sidebar filters: active toggle, text search
+- Sidebar filters: active toggle (active accounts by default; `?active=any` or `?active=no` for the others), text search
 
 ### Account Form (`resources/js/account/components/AccountForm.vue`)
 
