@@ -82,6 +82,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+    # Let running background jobs finish on stop. The image's own stop signal is meant for Apache.
+    stop_signal: SIGTERM
+    stop_grace_period: 330s
     restart: unless-stopped
     networks:
       - yaffa-network

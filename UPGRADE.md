@@ -14,6 +14,23 @@ Table of contents:
 
 Most 4.x upgrades do not require any special manual steps beyond the usual application update procedure for your hosting option. Note the following changes that may need your attention:
 
+### Background jobs: long jobs no longer run twice
+
+A background job that ran for more than 90 seconds could be started a second time while it was still running. The limit is now 330 seconds, above the longest job. If you set `REDIS_QUEUE_RETRY_AFTER` or `DB_QUEUE_RETRY_AFTER` in your `.env`, remove it or use a value above 300.
+
+- **Docker users:** job time limits now work in the image, and running jobs can finish when the container stops. Add these two lines to the `scheduler` service in your own copy of `docker-compose.yml`, otherwise running jobs are still interrupted. Stopping this container can then take up to 5.5 minutes while a long job is running.
+
+  ```yaml
+  stop_signal: SIGTERM
+  stop_grace_period: 330s
+  ```
+
+- **Source code users:** run `php artisan config:cache` if you cache the configuration, then `php artisan queue:restart`.
+
+### Investment transactions: summaries updated after a date or type change
+
+Changing only the date or the type of an investment transaction did not update the account's monthly summaries until the nightly run. They are now updated right away. No action is needed.
+
 ### Account monthly summaries: rebuild after migrating (forecast, budget and recorded rows split by flow)
 
 `php artisan migrate` adds a nullable `account_monthly_summaries.flow` column. Forecast and budget summary rows are now stored one row per flow (income, expense, transfer, investment) instead of one net row per month, and so are recorded (`fact`) rows: investment cash flow is split from income, expense and transfers. The opening balance row and investment value rows have no flow. The cash flow report sums every row, so its numbers don't change.
