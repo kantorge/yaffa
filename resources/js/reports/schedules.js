@@ -142,7 +142,7 @@ function budgetAwareAmount(data, type, row) {
 // initializes #table below. Vue's in-DOM template compilation replaces the DOM nodes under its
 // mount point on mount; mounting after DataTables had already initialized the table left
 // DataTables holding references to now-detached nodes, so the table never rendered fetched rows
-// (a real bug caught via a Dusk smoke test - see ScheduleBudgetMergedPageTest).
+// (a real bug caught via a browser smoke test - see ScheduleBudgetMergedPageTest).
 const vueApp = createApp({
   components: {
     OnboardingCard,
