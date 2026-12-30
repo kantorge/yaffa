@@ -74,45 +74,6 @@ class AiDocumentStorageAndDeletionTest extends TestCase
         $this->assertDatabaseHas('transactions', ['id' => $transaction->id, 'ai_document_id' => null]);
     }
 
-    public function test_deleting_a_document_removes_its_own_files_only(): void
-    {
-        Storage::fake('local');
-        $user = User::factory()->create();
-        $document = AiDocument::factory()->for($user)->create();
-        $own = "ai_documents/{$user->id}/{$document->id}/receipt.txt";
-        $foreign = 'ai_documents/' . ($user->id + 1) . '/1/theirs.txt';
-        foreach ([$own, $foreign] as $path) {
-            Storage::disk('local')->put($path, 'content');
-            AiDocumentFile::factory()->for($document)->create(['file_path' => $path]);
-        }
-        Sanctum::actingAs($user, ['*']);
-
-        $this->deleteJson(route('api.v1.documents.destroy', ['aiDocument' => $document]))->assertNoContent();
-
-        $this->assertDatabaseMissing('ai_documents', ['id' => $document->id]);
-        Storage::disk('local')->assertMissing($own);
-        Storage::disk('local')->assertExists($foreign);
-    }
-
-    public function test_a_document_is_kept_when_its_files_cannot_be_deleted(): void
-    {
-        Storage::fake('local');
-        $user = User::factory()->create();
-        $document = AiDocument::factory()->for($user)->create();
-        $path = "ai_documents/{$user->id}/{$document->id}/receipt.txt";
-        Storage::disk('local')->put($path, 'content');
-        AiDocumentFile::factory()->for($document)->create(['file_path' => $path]);
-        $disk = Mockery::mock(Storage::disk('local'));
-        $disk->shouldReceive('delete')->andReturn(false);
-        Storage::shouldReceive('disk')->with('local')->andReturn($disk);
-        Sanctum::actingAs($user, ['*']);
-
-        $this->deleteJson(route('api.v1.documents.destroy', ['aiDocument' => $document]))->assertServerError();
-
-        $this->assertDatabaseHas('ai_documents', ['id' => $document->id]);
-        $this->assertDatabaseCount('ai_document_files', 1);
-    }
-
     public function test_migration_repairs_text_input_file_paths_only(): void
     {
         $user = User::factory()->create();

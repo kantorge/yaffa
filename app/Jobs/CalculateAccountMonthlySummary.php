@@ -157,13 +157,16 @@ class CalculateAccountMonthlySummary implements ShouldQueue
 
     private function handleAccountBalanceFact(): void
     {
-        // The opening balance row (the fact row without a flow) must stay before every other month.
-        // A partial range that reaches it would delete it, or add rows before it: rebuild in full.
+        // The opening balance row (the fact row without a flow) must stay right before the first month.
+        // Rebuild in full if a partial range reaches it, as that would delete it or add rows before it,
+        // or if the first transaction is now in another month, as that moves it.
         if ($this->dateFrom !== null && AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'account_balance')
             ->where('data_type', 'fact')
             ->whereNull('flow')
-            ->where('date', '>=', $this->dateFrom)
+            ->where(fn ($query) => $query
+                ->where('date', '>=', $this->dateFrom)
+                ->orWhere('date', '!=', $this->openingBalanceDate()->toDateString()))
             ->exists()
         ) {
             $this->dateFrom = null;
@@ -309,12 +312,8 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         // When dateFrom is set (partial recalculation), the opening balance already exists from a prior
         // full recalculation and must not be inserted again to avoid duplicating it.
         if ($this->dateFrom === null) {
-            // Always before the current month, also without past transactions: the opening balance is
-            // money the account already holds, not a change of this month or a later one.
-            $newDate = $firstTransactionDate->min(Carbon::now()->startOfMonth())->subMonth();
-
             $results->prepend([
-                'date' => $newDate,
+                'date' => $this->openingBalanceDate(),
                 'user_id' => $this->accountEntity->user_id,
                 'account_entity_id' => $this->accountEntity->id,
                 'transaction_type' => 'account_balance',
@@ -327,6 +326,19 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         }
 
         return $results;
+    }
+
+    /**
+     * The month before the first transaction. Always before the current month, also without past
+     * transactions: the opening balance is money the account already holds, not a change of this
+     * month or a later one.
+     */
+    private function openingBalanceDate(): Carbon
+    {
+        return Carbon::parse($this->accountEntity->allTransactionDates()->min('date'))
+            ->startOfMonth()
+            ->min(Carbon::now()->startOfMonth())
+            ->subMonth();
     }
 
     private function getAccountBalanceForecastData(): Collection

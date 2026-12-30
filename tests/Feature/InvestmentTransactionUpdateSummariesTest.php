@@ -65,7 +65,10 @@ function summaryRows(): array
         ->all();
 }
 
-it('leaves the same summaries as a full rebuild', function (array $transaction, array $config, bool $moveAccount) {
+it('leaves the same summaries as a full rebuild', function (array $transaction, array $config, bool $moveAccount, bool $earliest = false) {
+    if ($earliest) {
+        $this->transaction = Transaction::with('config.account')->whereDate('date', '2025-11-10')->sole();
+    }
     if ($moveAccount) {
         $config['account_id'] = $this->otherAccount->id;
     }
@@ -96,6 +99,8 @@ it('leaves the same summaries as a full rebuild', function (array $transaction, 
     'quantity' => [[], ['quantity' => 7], false],
     'account' => [[], [], true],
     'account and date' => [['date' => '2026-04-20'], [], true],
+    'later date of the earliest transaction' => [['date' => '2026-04-20'], [], false, true],
+    'account of the earliest transaction' => [[], [], true, true],
 ]);
 
 it('recalculates the investment value only from the first affected month', function () {

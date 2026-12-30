@@ -1,6 +1,6 @@
 # AI Document Retention — Test Coverage Map
 
-Stack: PHPUnit only (no Pest), Feature tests preferred, Dusk only for critical E2E (see `tests/CLAUDE.md`). Run: `vendor/bin/sail artisan test --compact <files>`.
+Stack: PHPUnit, Pest for newer tests, Feature tests preferred, Dusk only for critical E2E (see `tests/CLAUDE.md`). Run: `vendor/bin/sail artisan test --compact <files>`.
 
 **Verified today:** the five files below were run against this branch — 153 tests, 304 assertions, all passing. There is no JS test for the retention UI, and CI configuration was not inspected for this map (see "CI gate").
 
@@ -36,7 +36,7 @@ Stack: PHPUnit only (no Pest), Feature tests preferred, Dusk only for critical E
 | 26 | FK is `SET NULL` | architecture "Data changes" | Deleting a document keeps its transaction with `ai_document_id = null` | `AiDocumentStorageAndDeletionTest::test_deleting_a_document_keeps_its_transaction` (behavioural, uses the real FK). The migration's `down()` is not exercised: DDL implicitly commits inside the `RefreshDatabase` transaction | integration | existing (up only) |
 | 27 | `unprocessed` pseudo-status filter in the table | flows F5 link target | Matches every non-terminal status | none (no JS test) | manual / JS unit | **none** |
 | 28 | Settings-form Drive confirmation dialog | flows F1.5 | Shown only on change and when Drive keeps files | none | manual | **none** |
-| 29 | Manual delete path guard and disk failure | flows F6 | Own files deleted, others kept; document kept if files can't be deleted | `AiDocumentStorageAndDeletionTest::test_deleting_a_document_removes_its_own_files_only`, `::test_a_document_is_kept_when_its_files_cannot_be_deleted` | integration | existing |
+| 29 | Manual delete path guard and disk failure | flows F6 | Own files deleted, others kept; document kept if files can't be deleted | `AiDocumentManualDeletionTest` (2 Pest tests) | integration | existing |
 
 ## Proposed tests
 
