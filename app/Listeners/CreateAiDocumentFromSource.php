@@ -9,50 +9,69 @@ use App\Models\AiDocumentFile;
 use App\Support\SourceTextFormatter;
 use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class CreateAiDocumentFromSource implements ShouldQueue
 {
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300];
+
     /**
      * Handle EmailReceived event
+     *
+     * A failure is thrown, so that the queue retries it. Nothing is left behind by a failed attempt.
      */
     public function handleEmailReceived(EmailReceived $event): void
     {
+        $receivedMail = $event->receivedMail;
+        $user = $receivedMail->user;
+        $directory = null;
+
         try {
-            $receivedMail = $event->receivedMail;
-            $user = $receivedMail->user;
+            $document = DB::transaction(function () use ($receivedMail, $user, &$directory): AiDocument {
+                /** @var AiDocument $document */
+                $document = $user->aiDocuments()->create([
+                    'source_type' => 'received_email',
+                    'status' => 'ready_for_processing',
+                    'received_mail_id' => $receivedMail->id,
+                ]);
 
-            // Create AI document
-            $document = $user->aiDocuments()->create([
-                'source_type' => 'received_email',
-                'status' => 'ready_for_processing',
-                'received_mail_id' => $receivedMail->id,
-            ]);
+                // Store email content as text file
+                $emailContent = $this->formatEmailContent($receivedMail);
+                $filename = 'email_' . now()->timestamp . '.txt';
+                $directory = "ai_documents/{$user->id}/{$document->id}";
+                $path = "{$directory}/{$filename}";
 
-            /** @var AiDocument $document */
+                if (! Storage::disk('local')->put($path, $emailContent)) {
+                    throw new RuntimeException("Failed to store the content of received email {$receivedMail->id}.");
+                }
 
-            // Store email content as text file
-            $emailContent = $this->formatEmailContent($receivedMail);
-            $filename = 'email_' . now()->timestamp . '.txt';
+                AiDocumentFile::create([
+                    'ai_document_id' => $document->id,
+                    'file_path' => $path,
+                    'file_name' => $filename,
+                    'file_type' => 'txt',
+                ]);
 
-            $path = "ai_documents/{$user->id}/{$document->id}/{$filename}";
+                $document->update(['content_hash' => AiDocument::hashFiles([hash('sha256', $emailContent)])]);
 
-            Storage::disk('local')->put($path, $emailContent);
+                return $document;
+            });
+        } catch (Throwable $e) {
+            if ($directory !== null) {
+                Storage::disk('local')->deleteDirectory($directory);
+            }
 
-            AiDocumentFile::create([
-                'ai_document_id' => $document->id,
-                'file_path' => $path,
-                'file_name' => $filename,
-                'file_type' => 'txt',
-            ]);
-
-            $document->update(['content_hash' => AiDocument::hashFiles([hash('sha256', $emailContent)])]);
-
-            Log::info("Created AI document {$document->id} from received email {$receivedMail->id}");
-        } catch (Exception $e) {
-            Log::error("Failed to create AI document from email: {$e->getMessage()}");
+            throw $e;
         }
+
+        Log::info("Created AI document {$document->id} from received email {$receivedMail->id}");
     }
 
     /**

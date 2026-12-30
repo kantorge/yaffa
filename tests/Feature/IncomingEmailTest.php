@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class IncomingEmailTest extends TestCase
@@ -165,6 +166,33 @@ class IncomingEmailTest extends TestCase
         $this->assertNotNull($file);
         Storage::disk('local')->assertExists($file->file_path);
         $this->assertSame('txt', $file->file_type);
+    }
+
+    public function test_a_failed_email_import_is_thrown_for_a_retry_and_leaves_nothing_behind(): void
+    {
+        Storage::fake('local');
+        $mail = ReceivedMail::factory()->for(User::factory()->create())->create();
+        $listener = new CreateAiDocumentFromSource();
+
+        // Fails after the file is stored
+        AiDocumentFile::creating(fn () => throw new RuntimeException('Database is gone'));
+
+        try {
+            $listener->handleEmailReceived(new EmailReceived($mail));
+            $this->fail('The failure was swallowed.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Database is gone', $e->getMessage());
+        } finally {
+            AiDocumentFile::flushEventListeners();
+        }
+
+        $this->assertSame(0, AiDocument::count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        $listener->handleEmailReceived(new EmailReceived($mail));
+
+        $this->assertSame(1, AiDocument::count());
+        $this->assertSame(1, AiDocumentFile::count());
     }
 
     public function test_received_email_creates_ai_document_when_ai_is_disabled(): void
