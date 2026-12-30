@@ -98,6 +98,10 @@ export default {
       this.form.originalData = JSON.parse(this.emptyForm);
       this.form.reset();
       this.form.errors.clear();
+
+      // What was reactivated for a transaction that was not saved stays active
+      this.reactivated = [];
+      this.deactivateAfterSave = true;
     },
 
     // Load the shared reference data. Everything the selects show, and what is looked up on selection (e.g. the
@@ -223,10 +227,12 @@ export default {
         return;
       }
       const id = Number(item.id);
+      // The list of this transaction: resetForm() may have started a new one by the time the request is done
+      const { reactivated } = this;
 
       // Tracked, so onSubmit() can wait for it: restoreReactivated() must see this entity
       const activation = this.setActive(kind, id, true)
-        .then(() => this.reactivated.push({ id, kind, name: item.text }))
+        .then(() => reactivated.push({ id, kind, name: item.text }))
         .catch(() => {
           toastHelpers.showErrorToast(
             __('Could not reactivate :name.', { name: item.text }),

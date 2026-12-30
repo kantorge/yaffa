@@ -394,3 +394,41 @@ it('keeps the default category of a payee when the next transaction has the same
             ->and($items->first()->amount->getAmount()->toFloat())->toEqual(25);
     }
 })->group('extended');
+
+it('leaves a payee reactivated for a discarded transaction active when the next one is saved', function (bool $stillInFlight) {
+    $payee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Dormant Bakery', 'active' => false]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    // Records the reactivation calls, and can hold them back until window.release() is called
+    $page->script("() => {
+        window.activeChanges = [];
+        const held = new Promise((resolve) => (window.release = resolve));
+        window.axios.interceptors.request.use(async (config) => {
+            if (config.method === 'patch') {
+                window.activeChanges.push(config.data.active);
+                await (" . ($stillInFlight ? 'true' : 'false') . ' && held);
+            }
+            return config;
+        });
+    }');
+
+    $this->searchTomSelect($page, 'account_to', 'Dormant Bakery');
+    $page->click("#account_to-ts-dropdown [data-value=\"{$payee->id}\"]");
+    $this->waitUntil($page, $stillInFlight
+        ? 'window.activeChanges.length === 1'
+        : "document.querySelector('#checkbox-deactivate-reactivated')");
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    standardModalOpen($page);
+    $page->script('() => window.release()');
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->assertNotPresent('#checkbox-deactivate-reactivated')
+        ->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, standardModalIsHidden());
+
+    $page->assertScript('window.activeChanges', [true]);
+    expect($payee->fresh()->active)->toBeTrue();
+})->with(['already reactivated' => false, 'reactivation still in flight' => true])->group('extended');

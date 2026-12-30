@@ -114,3 +114,26 @@ it('confirms discarding the changes when pressing Escape with a dirty form', fun
     $this->confirmSwal($page);
     $this->waitUntil($page, investmentModalIsClosed());
 })->group('critical');
+
+it('clears the account and its currency when the next transaction has no account', function () {
+    $page = visit(route('account-entity.show', ['account_entity' => $this->account->id]));
+    investmentModalOpen($page, $this->account);
+    $page->click(INVESTMENT_MODAL . ' .modal-header .btn-close');
+    // Showing the modal is ignored while it is still fading out
+    $this->waitUntil($page, "getComputedStyle(document.querySelector('" . INVESTMENT_MODAL . "')).display === 'none'");
+
+    // E.g. an AI document whose account was not recognized
+    $page->script("() => window.dispatchEvent(new CustomEvent('initiateCreateFromDraft', { detail: {
+        type: 'investment', action: 'finalize',
+        transaction: { transaction_type: 'buy', date: '2026-01-10', schedule: false, config: { account_id: null, investment_id: null } },
+    } }))");
+    $this->waitUntil($page, "document.querySelector('" . INVESTMENT_MODAL . "').classList.contains('show')
+        && document.querySelector('#transactionFormInvestment').dataset.loaded === 'true'
+        && document.querySelector('#investment-date').value === '2026-01-10'");
+
+    $this->assertTomSelectValues($page, 'account', []);
+    // The currency of the previous account no longer limits the investments
+    $this->searchTomSelect($page, 'investment', 'Test investment');
+    $page->assertSeeIn('#investment-ts-dropdown', 'Test investment USD')
+        ->assertSeeIn('#investment-ts-dropdown', 'Test investment EUR');
+})->group('extended');

@@ -633,10 +633,16 @@
         // Copy values of existing transaction into component form data
         this.initializeTransaction();
 
-        // Load default value for accounts
-        const accountReady = this.getDefaultAccountDetails(
-          transaction.config.account_id,
-        );
+        // Load default value for account, or clear if not set
+        let accountReady;
+        if (transaction.config.account_id) {
+          accountReady = this.getDefaultAccountDetails(
+            transaction.config.account_id,
+          );
+        } else {
+          clearSelect(this.accountSelect, { silent: true });
+          this.account_currency = null;
+        }
 
         // Load default value for investment, or clear if not set
         let investmentReady;
