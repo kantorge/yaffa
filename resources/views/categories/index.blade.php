@@ -72,6 +72,7 @@
                     <x-tablefilter-sidebar-switch
                             label=" {{ __('Active') }}"
                             property="active"
+                            default="yes"
                     />
                     @include('template.components.tablefilter-sidebar-category-parent')
                     @include('template.components.tablefilter-sidebar-search')

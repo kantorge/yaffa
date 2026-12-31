@@ -71,18 +71,11 @@
     setSelected,
   } from '@/shared/lib/tom-select';
   import {
+    activeAccountOptions,
     loadSelectData,
-    rankByUsage,
-    searchEntities,
     standardAccountUsage,
+    toAccountItem,
   } from '@/shared/lib/select-data';
-
-  const toSelectItem = ({ id, name, alias, matchedVia }) => ({
-    id,
-    text: name,
-    alias,
-    matchedVia,
-  });
 
   export default {
     name: 'ImportSourceSelector',
@@ -116,11 +109,7 @@
       this.selectData = null;
       this.accountSelect = markRaw(
         createLocalSelect(document.getElementById('target-account'), {
-          suggestions: () => this.suggestionGroups(),
-          search: (term) =>
-            searchEntities(this.activeAccounts(), term)
-              .slice(0, 50)
-              .map(toSelectItem),
+          ...activeAccountOptions(() => this.selectData, standardAccountUsage),
           placeholder: __('Select account'),
           onSelect: (item) =>
             this.$emit('update:selectedAccountId', String(item.id)),
@@ -146,33 +135,14 @@
           this.loadError = true;
         }
       },
-      activeAccounts() {
-        return this.selectData?.accounts.filter((a) => a.active) ?? [];
-      },
-      suggestionGroups() {
-        if (!this.selectData) {
-          return [];
-        }
-
-        const { mostUsed, recent, fill } = rankByUsage(
-          this.activeAccounts(),
-          standardAccountUsage(this.selectData.usage),
-        );
-
-        return [
-          { id: 'most-used', label: __('Most used'), items: mostUsed },
-          { id: 'recent', label: __('Recent'), items: recent },
-          { id: 'other', label: __('Other'), items: fill },
-        ].map((group) => ({ ...group, items: group.items.map(toSelectItem) }));
-      },
       // Show an account without emitting, e.g. to undo a pick the user did not confirm
       showAccount(accountId) {
         this.accountSelect.clear(true);
-        const account = this.activeAccounts().find(
-          (a) => String(a.id) === accountId,
+        const account = this.selectData?.accounts.find(
+          (a) => a.active && String(a.id) === accountId,
         );
         if (account) {
-          setSelected(this.accountSelect, toSelectItem(account), {
+          setSelected(this.accountSelect, toAccountItem(account), {
             silent: true,
           });
         }

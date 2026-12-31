@@ -616,10 +616,10 @@
     applySavedTransaction,
     loadSelectData,
     loadTagRequiredCategoryIds,
-    rankByUsage,
     searchEntities,
     standardUsage,
     upsertEntity,
+    usageGroups,
   } from '@/shared/lib/select-data';
   import * as toastHelpers from '@/shared/lib/toast';
 
@@ -1822,19 +1822,12 @@
           anchorId:
             this.getAccountType(type) === 'payee' ? this.accountId : null,
         });
-        const { mostUsed, recent, fill } = rankByUsage(
+
+        return usageGroups(
           this.selectableEntities(type).filter((e) => e.active),
           usage,
+          (e) => this.toSelectItem(e),
         );
-
-        return [
-          { id: 'most-used', label: __('Most used'), items: mostUsed },
-          { id: 'recent', label: __('Recent'), items: recent },
-          { id: 'other', label: __('Other'), items: fill },
-        ].map((group) => ({
-          ...group,
-          items: group.items.map((e) => this.toSelectItem(e)),
-        }));
       },
 
       searchEntities(type, term) {

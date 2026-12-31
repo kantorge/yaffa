@@ -429,9 +429,9 @@
     upsertEntity,
     investmentUsage,
     investmentAccountUsage,
-    rankByUsage,
     searchEntities,
     applySavedTransaction,
+    usageGroups,
   } from '@/shared/lib/select-data';
   import * as toastHelpers from '@/shared/lib/toast';
 
@@ -946,8 +946,12 @@
           .map((i) => ({ ...i, alias: i.symbol }));
       },
 
+      toItem(entity) {
+        return { ...entity, text: entity.name };
+      },
+
       toItems(entities) {
-        return entities.map((e) => ({ ...e, text: e.name }));
+        return entities.map((e) => this.toItem(e));
       },
 
       // "Other" / "Matches", with a suffix while the other side's currency limits the list
@@ -967,17 +971,9 @@
       },
 
       rankedGroups(candidates, usageMap, otherSide) {
-        const { mostUsed, recent, fill } = rankByUsage(candidates, usageMap);
-
-        return [
-          { id: 'most-used', label: __('Most used'), items: mostUsed },
-          { id: 'recent', label: __('Recent'), items: recent },
-          {
-            id: 'other',
-            label: this.groupLabel('Other', otherSide),
-            items: fill,
-          },
-        ].map((g) => ({ ...g, items: this.toItems(g.items) }));
+        return usageGroups(candidates, usageMap, this.toItem, {
+          otherLabel: this.groupLabel('Other', otherSide),
+        });
       },
 
       accountSuggestions() {

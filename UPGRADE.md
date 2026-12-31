@@ -161,7 +161,7 @@ This version replaces the `budget` flag of transactions with a standalone `Budge
 ### Breaking Changes
 
 - **`transactions.budget` column removed**, with the "Budget" checkbox on the transaction form. A scheduled withdrawal or deposit with categorized items now always counts toward the budget comparison; there is no opt-out.
-- **Budget-only transactions are converted.** Transactions with `schedule = false, budget = true` become one `Budget` row per distinct category, then are **hard-deleted** from `transactions`. Budgets are managed on the Reports → Schedules and Budgets page.
+- **Budget-only transactions are converted.** Transactions with `schedule = false, budget = true` become one `Budget` row per distinct category, then are **hard-deleted** from `transactions`. Budgets are managed on the Planning → Schedules and budgets page.
 - **Recurrence is stored in a single `rrule` column** (RFC 5545), replacing `transaction_schedules.frequency`/`interval`/`count`/`end_date` (and, if present, `by_day`/`by_month`). The fields in the UI and API are unchanged.
 - **`transaction_details_standard.account_from_id`/`account_to_id` are now `NOT NULL`.**
 - **API changes:**
@@ -286,7 +286,7 @@ Besides the changes above, the migration adds unique keys, and first removes dup
 
 #### 5. Review your converted Budgets (recommended)
 
-Open **Reports → Schedules and Budgets** and filter to "Budget" rows. A converted `Budget` belongs to an account only if its original transaction had a real account attached.
+Open **Planning → Schedules and budgets** and filter to "Budget" rows. A converted `Budget` belongs to an account only if its original transaction had a real account attached.
 
 ## Upgrade within YAFFA 3.x
 

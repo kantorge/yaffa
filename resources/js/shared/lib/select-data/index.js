@@ -1,7 +1,8 @@
 // One shared, in-page copy of the reference data the transaction forms need (accounts, payees, investments,
 // categories, tags, currencies) plus recent usage. Loaded once and memoized; everything after that (ranking,
 // search, currency lookup) is local. Plain module, no store: this app keeps no global state.
-import { categoryFullName } from './ranking.js';
+import { __ } from '@/shared/lib/i18n/translate';
+import { categoryFullName, rankByUsage, searchEntities } from './ranking.js';
 
 export * from './ranking.js';
 
@@ -58,6 +59,59 @@ export function loadSelectData() {
   }
 
   return pending;
+}
+
+/**
+ * The "Most used", "Recent" and "Other" groups of a createLocalSelect() dropdown.
+ *
+ * @param {Array} candidates see rankByUsage()
+ * @param {Map} usageMap from aggregateUsage()
+ * @param {function(Object): Object} toItem maps a candidate to the select's `{ id, text, ... }`
+ * @param {{ otherLabel?: string, total?: number }} [options] `total`: see rankByUsage()
+ */
+export function usageGroups(
+  candidates,
+  usageMap,
+  toItem,
+  { otherLabel = __('Other'), ...ranking } = {},
+) {
+  const { mostUsed, recent, fill } = rankByUsage(candidates, usageMap, ranking);
+
+  return [
+    { id: 'most-used', label: __('Most used'), items: mostUsed },
+    { id: 'recent', label: __('Recent'), items: recent },
+    { id: 'other', label: otherLabel, items: fill },
+  ].map((group) => ({ ...group, items: group.items.map(toItem) }));
+}
+
+export const toAccountItem = ({ id, name, alias, matchedVia }) => ({
+  id,
+  text: name,
+  alias,
+  matchedVia,
+});
+
+/**
+ * The `suggestions` and `search` options of a createLocalSelect() that picks one of the active accounts.
+ *
+ * @param {function(): ?Object} getData the loadSelectData() result, or null while it loads
+ * @param {function(Object): Map} usageOf ranks the accounts, e.g. accountUsage
+ * @param {Object} [options] passed on to usageGroups()
+ */
+export function activeAccountOptions(getData, usageOf, options) {
+  const accounts = () => getData()?.accounts.filter((a) => a.active) ?? [];
+
+  return {
+    suggestions: () =>
+      usageGroups(
+        accounts(),
+        getData() ? usageOf(getData().usage) : new Map(),
+        toAccountItem,
+        options,
+      ),
+    search: (term) =>
+      searchEntities(accounts(), term).slice(0, 50).map(toAccountItem),
+  };
 }
 
 /** Add or update a row in the loaded data (e.g. a payee just created or reactivated). `kind` is a data key. */
