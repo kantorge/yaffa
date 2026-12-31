@@ -696,3 +696,33 @@ it('keeps the checks and the buttons of the footer apart at every width', functi
             && document.documentElement.scrollWidth <= innerWidth;
     })()");
 })->with([390, 700, 1000, 1200, 1300, 1900]);
+
+it('saves a transaction once when Save is submitted twice', function () {
+    $count = Transaction::where('user_id', $this->user->id)->count();
+    $page = standardStandaloneFillWithdrawal(standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard']))));
+
+    // Both events arrive before the first request starts, so form.busy is not set yet. A scripted click does not
+    // move the focus, so the amount is committed by hand first
+    $page->select('[dusk="action-after-save"]', 'returnToDashboard')
+        ->script("async () => { document.activeElement.blur(); await new Promise((resolve) => setTimeout(resolve, 100)); const button = document.querySelector('#transactionFormStandard-Save'); button.click(); button.click(); }");
+
+    $this->waitUntil($page, "location.pathname === '/'");
+    expect(Transaction::where('user_id', $this->user->id)->count())->toBe($count + 1);
+});
+
+it('can save again after declining the missing tag reminder', function () {
+    Category::where('user_id', $this->user->id)->where('name', 'Groceries')->update(['tag_requirement' => 'required']);
+    $count = Transaction::where('user_id', $this->user->id)->count();
+    $page = standardStandaloneFillWithdrawal(standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard']))));
+
+    standardStandaloneSave($page, 'returnToDashboard');
+    $this->waitUntil($page, "document.querySelector('.swal2-popup .swal2-cancel')");
+    $page->click('.swal2-cancel');
+    $this->waitUntil($page, "!document.querySelector('.swal2-popup')");
+    expect(Transaction::where('user_id', $this->user->id)->count())->toBe($count);
+
+    $page->click('#transactionFormStandard-Save');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, "location.pathname === '/'");
+    expect(Transaction::where('user_id', $this->user->id)->count())->toBe($count + 1);
+});

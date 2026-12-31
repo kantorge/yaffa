@@ -49,7 +49,7 @@ Design decisions: [`specifications/recharge-categories/spec.md`](../../specifica
 
 ## Service: `App\Services\RechargeTagService`
 
-- `untaggedItems()` / `untaggedItemCount()`: items of non-schedule transactions in a `required` or
+- `untaggedItems()` / `untaggedItemCount()`: items of non-schedule withdrawals and deposits in a `required` or
   `required_nil` category with no tag.
 - `tagBalances()`: every tag used on at least one non-schedule item in a `required_nil` category.
   Balance = sum of **all** standard (withdrawal/deposit) non-schedule items carrying the tag, in any

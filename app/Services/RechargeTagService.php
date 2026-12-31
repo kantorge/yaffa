@@ -245,6 +245,10 @@ class RechargeTagService
             ->whereHas('transaction', fn (Builder $query) => $query
                 ->where('user_id', $user->id)
                 ->where('schedule', false)
+                ->whereIn('transaction_type', [
+                    TransactionType::WITHDRAWAL->value,
+                    TransactionType::DEPOSIT->value,
+                ])
                 ->when($startDate !== null, fn (Builder $query) => $query->whereDate('date', '>=', $startDate)))
             ->whereIn('category_id', $user->categories()->requiringTag()->select('id'))
             ->whereDoesntHave('tags');

@@ -697,6 +697,9 @@
       // True once the presets have settled and the isDirty() baseline is taken (see markFormClean())
       data.formLoaded = false;
 
+      // Guards against a second save while the first one is still being checked or sent
+      data.submitting = false;
+
       // Storing all data and references about source account or payee
       // Set as withdrawal by default
       data.from = {
@@ -2016,6 +2019,20 @@
       },
 
       async onSubmit() {
+        // form.busy is only set once the request starts, but the checks before it are asynchronous too
+        if (this.submitting) {
+          return;
+        }
+
+        this.submitting = true;
+        try {
+          await this.submitForm();
+        } finally {
+          this.submitting = false;
+        }
+      },
+
+      async submitForm() {
         // Let in-flight reactivations settle (they never reject; failures clear the selection)
         await Promise.all(this.pendingActivations);
 
@@ -2033,7 +2050,7 @@
         }
 
         if (this.isTemplate) {
-          this.saveTemplate(this.buildTemplateDraft());
+          await this.saveTemplate(this.buildTemplateDraft());
           return;
         }
 
@@ -2044,7 +2061,7 @@
 
         // Editing an existing transaction needs PATCH method
         if (this.action === 'edit') {
-          this.form
+          await this.form
             .patch(
               this.route('api.v1.transactions.update-standard', {
                 transaction: this.form.id,
@@ -2067,7 +2084,7 @@
         }
 
         // Any type of new transaction needs POST method
-        this.form
+        await this.form
           .post(this.route('api.v1.transactions.store-standard'), this.form)
           .then((response) => {
             // Count it into the suggestions, so the next entry in this page session ranks correctly

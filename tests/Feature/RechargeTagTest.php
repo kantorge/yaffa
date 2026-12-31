@@ -103,6 +103,8 @@ it('lists only untagged real items in tag-requiring categories', function () {
     rechargeItem($user, 'withdrawal', $recharge, '5', [$tag->id]);
     rechargeItem($user, 'withdrawal', $plain, '7');
     rechargeItem($user, 'withdrawal', $recharge, '9', [], schedule: true);
+    // The form has no items for transfers, and tag balances ignore them
+    rechargeItem($user, 'transfer', $recharge, '11');
 
     $this->actingAs($user);
     $items = app(RechargeTagService::class)->untaggedItems($user);
