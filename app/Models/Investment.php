@@ -210,7 +210,12 @@ class Investment extends Model
      */
     public function convertProviderPrice(float $price): float
     {
-        return BigDecimal::of((string) $price)
+        if ($this->provider_price_factor->isEqualTo(1)) {
+            return $price;
+        }
+
+        // A string cast would cut the float to 14 significant digits, json_encode() keeps all of them
+        return BigDecimal::of(json_encode($price, JSON_THROW_ON_ERROR))
             ->multipliedBy($this->provider_price_factor)
             ->toFloat();
     }

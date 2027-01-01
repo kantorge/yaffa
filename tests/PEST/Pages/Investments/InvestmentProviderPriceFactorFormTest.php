@@ -49,3 +49,28 @@ it('restores the submitted provider and factor after a failed validation', funct
     $page->assertScript("document.querySelector('#investment_price_provider').value", '');
     $page->assertScript(PRICE_FACTOR . ' === null', true);
 });
+
+it('drops the test fetch result when the factor changes, even if the response arrives later', function () {
+    $page = visit(route('investments.edit', $this->investment));
+    $this->waitUntil($page, PRICE_FACTOR);
+    $button = "document.querySelector('.fa-plug, .fa-spinner')?.closest('button')";
+    $alert = "document.querySelector('#investmentProviderFormApp .alert')";
+
+    // Test fetches stay pending until the test answers them
+    $page->script("() => { window.axios.post = () => new Promise((resolve) => { window.answer = () => resolve({ data: { price: 5, date: '2024-01-15' } }); }); }");
+
+    $page->script("() => {$button}.click()");
+    $this->waitUntil($page, "{$button}.disabled");
+    $page->script('() => window.answer()');
+    $this->waitUntil($page, $alert);
+
+    $page->select('#provider_price_factor', '0.001');
+    $this->waitUntil($page, "!{$alert}");
+
+    $page->script("() => {$button}.click()");
+    $this->waitUntil($page, "{$button}.disabled");
+    $page->select('#provider_price_factor', '1');
+    $page->script('() => window.answer()');
+    $this->waitUntil($page, "!{$button}.disabled");
+    $page->assertScript("{$alert} === null", true);
+});

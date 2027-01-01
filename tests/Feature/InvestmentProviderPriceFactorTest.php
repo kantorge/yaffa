@@ -47,6 +47,28 @@ it('converts subunit quotes to the investment currency when saving fetched price
     ]);
 });
 
+it('keeps all digits of the quoted price', function (string $factor, float $quote, float $expected) {
+    $investment = new Investment(['provider_price_factor' => $factor]);
+
+    expect($investment->convertProviderPrice($quote))->toBe($expected);
+})->with([
+    'main unit' => ['1', 1234.567890123456, 1234.567890123456],
+    '1/100' => ['0.01', 1234.567890123456, 12.34567890123456],
+    'scientific notation' => ['0.001', 1.0E-7, 1.0E-10],
+]);
+
+it('saves all digits of a quote in the main currency unit', function () {
+    $investment = priceFactorInvestment(User::factory()->create());
+    fakeProviderQuote('2024-01-15', 12345.6789012345);
+
+    app(InvestmentService::class)->fetchAndSavePrices($investment);
+
+    $this->assertDatabaseHas('investment_prices', [
+        'investment_id' => $investment->id,
+        'price' => '12345.6789012345',
+    ]);
+});
+
 it('converts the price of a test fetch', function () {
     fakeProviderQuote(Carbon::yesterday()->format('Y-m-d'), 382.45);
 

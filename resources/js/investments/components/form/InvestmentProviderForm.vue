@@ -97,6 +97,7 @@
               name="provider_price_factor"
               class="form-select"
               aria-describedby="provider_price_factor_help"
+              @change="clearTestFetchResult"
             >
               <option
                 v-for="option in priceFactorOptions"
@@ -199,6 +200,13 @@
         type: 'success',
         message: '',
       });
+
+      // Identifies the latest test fetch, so a response for earlier settings is ignored
+      let testFetchId = 0;
+      const clearTestFetchResult = () => {
+        testFetchId++;
+        testFetchResult.message = '';
+      };
 
       const initializeSettingsForProvider = (providerKey) => {
         if (!providerKey || settingsByProvider[providerKey]) {
@@ -381,7 +389,7 @@
 
       const ensureSelectedProviderState = () => {
         initializeSettingsForProvider(selectedProvider.value);
-        testFetchResult.message = '';
+        clearTestFetchResult();
       };
 
       const onProviderChange = () => {
@@ -449,7 +457,8 @@
         }
 
         testFetchInProgress.value = true;
-        testFetchResult.message = '';
+        clearTestFetchResult();
+        const currentFetchId = testFetchId;
 
         try {
           const response = await axios.post(
@@ -462,6 +471,10 @@
               provider_settings: selectedProviderSettings.value,
             },
           );
+
+          if (currentFetchId !== testFetchId) {
+            return;
+          }
 
           let resultMessage =
             __('Test fetch successful.') +
@@ -484,6 +497,10 @@
 
           testFetchResult.message = resultMessage;
         } catch (error) {
+          if (currentFetchId !== testFetchId) {
+            return;
+          }
+
           const message =
             error.response?.data?.error?.message ||
             error.response?.data?.message ||
@@ -512,6 +529,7 @@
         selectedProviderStatusTooltip,
         selectedProviderSettings,
         selectedSettingFields,
+        clearTestFetchResult,
         onProviderChange,
         priceFactor,
         priceFactorOptions,
