@@ -9,7 +9,7 @@
 - Backend: PHP 8.4, Laravel 12 Framework
 - Frontend: Vue 3, Bootstrap 5, CoreUI, jQuery, DataTables
 - Build: Laravel Mix (Webpack), NPM
-- Testing: PHPUnit (Unit/Feature tests), Laravel Dusk (Browser tests)
+- Testing: PHPUnit and Pest (Unit/Feature tests), Pest with Playwright (browser tests)
 - Database: MySQL 8
 - Code Quality: Laravel Pint (PSR-12), PHPStan (Level 5), ESLint
 
@@ -31,7 +31,7 @@
 ├── tests/
 │   ├── Unit/             # Unit tests
 │   ├── Feature/          # Feature tests
-│   └── Browser/          # Laravel Dusk browser tests
+│   └── PEST/             # Pest browser tests
 ├── config/               # Laravel configuration files
 ├── database/
 │   ├── migrations/       # 43 database migration files
@@ -117,23 +117,23 @@ npx eslint resources/js --ext .js,.vue
 
 ### Testing
 
-**IMPORTANT:** The automated test suite requires a MySQL database. Tests are configured in `phpunit.xml` and use environment variables from `.env.ci` or `.env.dusk.ci`.
+**IMPORTANT:** The automated test suite requires a MySQL database. Tests are configured in `phpunit.xml` and use environment variables from `.env.ci`.
 
 ```bash
-# Run PHPUnit tests (Unit and/or Feature tests, NO Dusk browser tests)
+# Run PHPUnit tests (Unit and/or Feature tests, NO browser tests)
 vendor/bin/phpunit --testsuite Unit
 vendor/bin/phpunit --testsuite Feature
 vendor/bin/phpunit --testsuite Unit,Feature
 
-# Run Dusk browser tests (requires Chrome/Selenium)
-php artisan dusk:chrome-driver --detect      # First-time setup
-php artisan dusk                             # Run browser tests
+# Run Pest browser tests (requires built assets)
+npx playwright install chromium              # First-time setup
+vendor/bin/pest --testsuite=Browser          # Run browser tests
 ```
 
 **Test Configuration:**
 
 - PHPUnit uses a separate `testing` database (see `phpunit.xml`)
-- Dusk tests use `.env.dusk.ci` for configuration
+- Browser tests use the same database, and serve the app in-process
 - Database credentials: user=`default`, password=`password`, database=`testing`
 
 ### Running the Application
@@ -143,7 +143,7 @@ php artisan dusk                             # Run browser tests
 php artisan serve                           # Runs on http://localhost:8000
 
 # Or use Docker Compose (Laravel Sail)
-./vendor/bin/sail up                        # Full stack with MySQL, Mailpit, Selenium
+./vendor/bin/sail up                        # Full stack with MySQL, Mailpit
 
 # Run development with live reload (uses concurrently)
 composer dev                                # Starts: server, queue, logs, vite
@@ -164,11 +164,10 @@ The repository has CI/CD configured in `.github/workflows/`:
   - Uses `.env.ci` for configuration
   - Runs migrations before tests
   - Uploads coverage to Codacy
-- **dusk-php**: Runs Laravel Dusk browser tests
-  - Sets up Chrome Driver
-  - Builds frontend assets with `npm run dev`
-  - Runs Laravel server in background
-  - Uploads screenshots/logs on failure
+- **e2e** (`test-e2e.yml`): Runs the Pest browser tests
+  - Installs Playwright's Chromium
+  - Builds frontend assets with `npm run build`
+  - Uploads screenshots on failure
 
 **Critical Steps for Reproducing CI Locally:**
 
@@ -177,16 +176,12 @@ The repository has CI/CD configured in `.github/workflows/`:
 ln -f -s .env.ci .env
 php artisan config:clear
 php artisan migrate -v
-vendor/bin/phpunit --testsuite AllNonDusk
+vendor/bin/pest --testsuite=Unit,Feature
 
-# For Dusk tests (mimicking CI)
-cp .env.dusk.ci .env
-php artisan key:generate
-npm run dev                           # Build assets first!
-php artisan dusk:chrome-driver --detect
-./vendor/laravel/dusk/bin/chromedriver-linux --port=9515 &
-php artisan serve --no-reload &
-php artisan dusk
+# For browser tests (mimicking CI), in addition to the above
+npm run build                         # Build assets first!
+npx playwright install --with-deps chromium
+vendor/bin/pest --testsuite=Browser
 ```
 
 ### 2. Docker Build (`docker-build.yml`)
@@ -214,12 +209,11 @@ Builds multi-platform Docker images (linux/amd64, linux/arm64) and pushes to Doc
 
 ### Environment File Confusion
 
-**Problem:** Multiple `.env` files exist (`.env.example`, `.env.ci`, `.env.dusk.ci`).
+**Problem:** Multiple `.env` files exist (`.env.example`, `.env.ci`).
 **Solution:**
 
 - Use `.env.example` as base for local development
-- CI uses `.env.ci` for PHPUnit tests
-- CI uses `.env.dusk.ci` for Dusk browser tests
+- CI uses `.env.ci` for all tests
 
 ### Artisan Command Failures
 
@@ -245,14 +239,14 @@ Builds multi-platform Docker images (linux/amd64, linux/arm64) and pushes to Doc
 
 - **Unit Tests:** `tests/Unit/` - ~70 test files total
 - **Feature Tests:** `tests/Feature/` - Test HTTP endpoints and integrations
-- **Browser Tests:** `tests/Browser/` - Laravel Dusk for E2E testing
+- **Browser Tests:** `tests/PEST/` - Pest browser tests (Playwright) for E2E testing
 - **Factories:** Use model factories in `database/factories/` for test data
 
 ## Important Notes
 
 1. **Trust These Instructions:** Only perform additional searches if information here is incomplete or incorrect. This document is designed to minimize exploration time.
 
-2. **Build Before Test:** Always build assets (`sail npm run build`) before running Dusk tests or testing UI changes.
+2. **Build Before Test:** Always build assets (`sail npm run build`) before running browser tests or testing UI changes.
 
 3. **Database Required:** Most tests require MySQL. Use Docker Compose or local MySQL instance.
 
@@ -279,6 +273,6 @@ Before submitting changes:
 - [ ] Run `npx eslint resources/js --ext .js,.vue` for frontend linting
 - [ ] Build assets: `npm run build` or `npm run dev`
 - [ ] Run PHPUnit tests: `vendor/bin/phpunit --testsuite Unit,Feature`
-- [ ] If UI changes, consider running Dusk tests: `php artisan dusk`
+- [ ] If UI changes, run the browser tests: `vendor/bin/pest --testsuite=Browser`
 - [ ] Check `.gitignore` - don't commit `vendor/`, `node_modules/`, `.env`, or `storage/` (except structure)
 - [ ] Build assets if JS/Vue/SCSS changed: `npm run dev` or `npm run build` (output is Git-ignored)

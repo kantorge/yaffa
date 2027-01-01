@@ -1,6 +1,6 @@
 # AI Document Retention — Test Coverage Map
 
-Stack: PHPUnit only (no Pest), Feature tests preferred, Dusk only for critical E2E (see `tests/CLAUDE.md`). Run: `vendor/bin/sail artisan test --compact <files>`.
+Stack: PHPUnit, Pest for newer tests, Feature tests preferred, Pest browser tests only for critical E2E (see `tests/CLAUDE.md`). Run: `vendor/bin/sail artisan test --compact <files>`.
 
 **Verified today:** the five files below were run against this branch — 153 tests, 304 assertions, all passing. There is no JS test for the retention UI, and CI configuration was not inspected for this map (see "CI gate").
 
@@ -36,7 +36,7 @@ Stack: PHPUnit only (no Pest), Feature tests preferred, Dusk only for critical E
 | 26 | FK is `SET NULL` | architecture "Data changes" | Deleting a document keeps its transaction with `ai_document_id = null` | `AiDocumentStorageAndDeletionTest::test_deleting_a_document_keeps_its_transaction` (behavioural, uses the real FK). The migration's `down()` is not exercised: DDL implicitly commits inside the `RefreshDatabase` transaction | integration | existing (up only) |
 | 27 | `unprocessed` pseudo-status filter in the table | flows F5 link target | Matches every non-terminal status | none (no JS test) | manual / JS unit | **none** |
 | 28 | Settings-form Drive confirmation dialog | flows F1.5 | Shown only on change and when Drive keeps files | none | manual | **none** |
-| 29 | Manual delete path guard | flows F6 | Not present in code — rule does not exist | n/a | — | gap (see below) |
+| 29 | Manual delete path guard and disk failure | flows F6 | Own files deleted, others kept; document kept if files can't be deleted | `AiDocumentManualDeletionTest` (2 Pest tests) | integration | existing |
 
 ## Proposed tests
 
@@ -44,9 +44,9 @@ None outstanding. Not proposed: a `down()`/`up()` round-trip of the FK migration
 
 ## Recommended CI gate
 
-Not inspected in detail; check `.github/workflows/` (if present) before applying. Suggestion (label: **for approval, not applied**): run `vendor/bin/sail`-equivalent `php artisan test --compact` (Feature + Unit, MySQL service) and `vendor/bin/phpstan analyse` + `vendor/bin/pint --test` on every PR; keep `tests/Browser` (Dusk) out of the required set; require the check on `develop` and `release/*` via branch protection. Everything above in the "existing" and "proposed" rows is deterministic and belongs in the required set. No row here needs a live service.
+Not inspected in detail; check `.github/workflows/` (if present) before applying. Suggestion (label: **for approval, not applied**): run `vendor/bin/sail`-equivalent `php artisan test --compact` (Feature + Unit, MySQL service) and `vendor/bin/phpstan analyse` + `vendor/bin/pint --test` on every PR; keep the browser tests (`tests/PEST`) out of the required set; require the check on `develop` and `release/*` via branch protection. Everything above in the "existing" and "proposed" rows is deterministic and belongs in the required set. No row here needs a live service.
 
 ## Gaps — documented but unverified (ranked by exposure)
 
-1. **Manual delete vs. purge parity (F6)** — manual delete removes files without a path guard; not documented as a rule, not tested.
+1. **Manual delete vs. purge parity (F6)** — resolved: both use `AiDocumentDeletionService`, see row 29.
 2. **Frontend filter and confirm dialog (#27, #28)** — only reviewable manually; the confirm is the sole UI protection for Drive re-import.

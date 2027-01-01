@@ -48,7 +48,7 @@ it('lists the category\'s transactions once the date range is cleared', function
 });
 
 it('links the category list names to the show page', function () {
-    $page = visit(route('categories.index'));
+    $page = visit(route('categories.index', ['active' => 'any']));
     $this->waitUntil($page, 'window.table !== undefined');
 
     $page->assertPresent('#table a[href="' . route('categories.show', $this->category) . '"]');

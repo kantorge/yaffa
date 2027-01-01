@@ -13,6 +13,7 @@ use App\Models\AiDocument;
 use App\Models\AiDocumentFile;
 use App\Models\TransactionOrigin;
 use App\Models\User;
+use App\Services\AiDocumentDeletionService;
 use App\Services\DuplicateDetectionService;
 use App\Services\Import\ImportDuplicateDetectionService;
 use App\Services\Import\ImportNormalizationService;
@@ -447,20 +448,9 @@ class AiDocumentApiController extends Controller
      * @throws AuthorizationException
      */
     #[Authorize('delete', 'aiDocument')]
-    public function destroy(AiDocument $aiDocument): JsonResponse
+    public function destroy(AiDocument $aiDocument, AiDocumentDeletionService $deletionService): JsonResponse
     {
-        // Delete stored files
-        foreach ($aiDocument->aiDocumentFiles as $file) {
-            /** @var AiDocumentFile $file */
-            Storage::disk('local')->delete($file->file_path);
-        }
-
-        // If linked to a received mail, delete it as well
-        if ($aiDocument->receivedMail) {
-            $aiDocument->receivedMail->delete();
-        }
-
-        $aiDocument->delete();
+        $deletionService->delete($aiDocument);
 
         return response()->json([], Response::HTTP_NO_CONTENT);
     }

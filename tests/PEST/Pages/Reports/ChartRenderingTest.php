@@ -88,7 +88,7 @@ it('applies a timeline filter that was changed while the data was still loading'
     $page->script("() => {
         const input = document.getElementById('table_filter_search_text');
         input.value = 'no such investment';
-        input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
     }");
     $release = true;
 
@@ -100,7 +100,7 @@ it('applies a timeline filter that was changed while the data was still loading'
     $page->script("() => {
         const input = document.getElementById('table_filter_search_text');
         input.value = '';
-        input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
     }");
     $this->waitUntil($page, "document.querySelectorAll('#chart [role=menuitem]').length === window.chartData.length");
 })->group('extended');

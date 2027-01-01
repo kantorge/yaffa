@@ -51,7 +51,7 @@
                 </div>
 
                 <div class="list-group-item border-start-4 border-start-dark bg-body-secondary text-center fw-bold text-medium-emphasis text-uppercase small">
-                    {{ __('New assets') }}
+                    {{ __('Add new') }}
                 </div>
                 <div class="list-group-item border-start-4 border-start-secondary list-group-item-divider">
                     <a class="nav-link" href="{{ route('investments.create') }}">

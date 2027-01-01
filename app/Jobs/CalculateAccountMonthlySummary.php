@@ -157,13 +157,16 @@ class CalculateAccountMonthlySummary implements ShouldQueue
 
     private function handleAccountBalanceFact(): void
     {
-        // The opening balance row (the fact row without a flow) must stay before every other month.
-        // A partial range that reaches it would delete it, or add rows before it: rebuild in full.
+        // The opening balance row (the fact row without a flow) must stay right before the first month.
+        // Rebuild in full if a partial range reaches it, as that would delete it or add rows before it,
+        // or if the first transaction is now in another month, as that moves it.
         if ($this->dateFrom !== null && AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'account_balance')
             ->where('data_type', 'fact')
             ->whereNull('flow')
-            ->where('date', '>=', $this->dateFrom)
+            ->where(fn ($query) => $query
+                ->where('date', '>=', $this->dateFrom)
+                ->orWhere('date', '!=', $this->openingBalanceDate()->toDateString()))
             ->exists()
         ) {
             $this->dateFrom = null;
@@ -199,7 +202,12 @@ class CalculateAccountMonthlySummary implements ShouldQueue
     {
         $stale = AccountMonthlySummary::where('account_entity_id', $this->accountEntity->id)
             ->where('transaction_type', 'investment_value')
-            ->where('data_type', 'fact');
+            ->where('data_type', 'fact')
+            // Optionally, only from the first affected month: the value is cumulative, so there is no end date
+            ->when(
+                $this->dateFrom,
+                fn ($query) => $query->where('date', '>=', $this->dateFrom)
+            );
 
         $this->replaceRows($stale, $this->getInvestmentValueFactData());
     }
@@ -304,12 +312,8 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         // When dateFrom is set (partial recalculation), the opening balance already exists from a prior
         // full recalculation and must not be inserted again to avoid duplicating it.
         if ($this->dateFrom === null) {
-            // Always before the current month, also without past transactions: the opening balance is
-            // money the account already holds, not a change of this month or a later one.
-            $newDate = $firstTransactionDate->min(Carbon::now()->startOfMonth())->subMonth();
-
             $results->prepend([
-                'date' => $newDate,
+                'date' => $this->openingBalanceDate(),
                 'user_id' => $this->accountEntity->user_id,
                 'account_entity_id' => $this->accountEntity->id,
                 'transaction_type' => 'account_balance',
@@ -322,6 +326,19 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         }
 
         return $results;
+    }
+
+    /**
+     * The month before the first transaction. Always before the current month, also without past
+     * transactions: the opening balance is money the account already holds, not a change of this
+     * month or a later one.
+     */
+    private function openingBalanceDate(): Carbon
+    {
+        return Carbon::parse($this->accountEntity->allTransactionDates()->min('date'))
+            ->startOfMonth()
+            ->min(Carbon::now()->startOfMonth())
+            ->subMonth();
     }
 
     private function getAccountBalanceForecastData(): Collection
@@ -497,6 +514,9 @@ class CalculateAccountMonthlySummary implements ShouldQueue
         // The dates need to be taken only for investment transactions,
         // as the investment value is not dependent on standard transactions.
         $firstTransactionDate = Carbon::parse($this->accountEntity->transactionsInvestment()->min('date'));
+        if ($this->dateFrom !== null) {
+            $firstTransactionDate = $firstTransactionDate->max($this->dateFrom)->clone();
+        }
         $lastTransactionDate = Carbon::now()->endOfMonth();
 
         // Loop through all months between the first and last transaction, using the first day of the month

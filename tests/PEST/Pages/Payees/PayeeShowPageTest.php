@@ -49,7 +49,7 @@ it('lists only this payee\'s transactions once the date range is cleared', funct
 });
 
 it('links the payee list names to the show page', function () {
-    $page = visit(route('account-entity.index', ['type' => 'payee']));
+    $page = visit(route('account-entity.index', ['type' => 'payee', 'active' => 'any']));
     $this->waitUntil($page, 'window.table !== undefined');
 
     $page->assertPresent('#table a[href="' . route('account-entity.show', $this->payee) . '"]');

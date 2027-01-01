@@ -34,14 +34,14 @@
         required: true,
       },
       // DOM id of the underlying <table> - kept a required prop (rather than an
-      // auto-generated id) because Dusk browser tests select on the exact original ids
+      // auto-generated id) because browser tests select on the exact original ids
       // (#ratesTable, #table-investment-prices).
       tableId: {
         type: String,
         required: true,
       },
       // Suffix for the edit/delete row-action button classes, e.g. 'rate' -> 'edit-rate' /
-      // 'delete-rate'. Same reasoning as tableId: Dusk tests click these exact classes.
+      // 'delete-rate'. Same reasoning as tableId: browser tests click these exact classes.
       actionPrefix: {
         type: String,
         required: true,

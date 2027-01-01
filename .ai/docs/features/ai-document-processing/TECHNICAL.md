@@ -171,6 +171,7 @@ This file contains the implementation-oriented material extracted from the main 
     - Handles `EmailReceived` and `DocumentImported` events
     - Creates `AiDocument` records for received-email and Google Drive sources
     - For received email, stores cleaned email body content as a text file for downstream processing
+    - A failed email import leaves no document or file behind, and the queue tries it 3 times
     - Email attachments are ignored in the MVP
   - `MailHandler`
     - Persists incoming email content into `ReceivedMail`

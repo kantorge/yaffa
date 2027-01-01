@@ -246,6 +246,7 @@ export function createRemoteSelect(
  * @param {function(string): Object[]} options.search
  * @param {string} [options.placeholder]
  * @param {boolean} [options.allowClear] Show a clear button. Default: true.
+ * @param {function(): string} [options.emptyText] Shown when nothing is listed. Default: "No results found".
  * @param {function(Object, function): string} [options.renderOption] Replaces the default option HTML.
  * @param {function(Object): void} [options.onSelect]
  * @param {function(): void} [options.onClear]
@@ -260,6 +261,7 @@ export function createLocalSelect(
     placeholder = '',
     allowClear = true,
     searchLabel = () => __('Matches'),
+    emptyText = () => __('No results found'),
     multiple = false,
     create = false,
     renderOption,
@@ -350,8 +352,7 @@ export function createLocalSelect(
       option: renderOption ?? defaultOption,
       optgroup_header: (data, esc) =>
         `<div class="optgroup-header">${esc(data.label)}</div>`,
-      no_results: () =>
-        `<div class="no-results">${escape(__('No results found'))}</div>`,
+      no_results: () => `<div class="no-results">${escape(emptyText())}</div>`,
     },
   });
 
