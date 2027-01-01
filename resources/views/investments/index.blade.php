@@ -142,7 +142,7 @@
             </button>
         </div>
         <div class="card mb-3">
-            <div class="card-body no-datatable-search">
+            <div class="card-body no-datatable-search adaptive-table" data-table-size="full">
                 <div id="investment-summary-error" class="alert alert-danger" role="alert" hidden>
                     {{ __('Investments could not be loaded.') }}
                     <button id="investment-summary-retry" type="button" class="btn btn-sm btn-outline-danger">{{ __('Retry') }}</button>

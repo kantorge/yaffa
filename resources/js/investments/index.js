@@ -9,6 +9,7 @@ import {
   toFormattedCurrency,
   toFormattedNumber,
 } from '@/shared/lib/i18n';
+import { escapeHtml } from '@/shared/lib/helpers';
 import * as toastHelpers from '@/shared/lib/toast';
 import { confirmDelete } from '@/shared/lib/confirm';
 
@@ -17,6 +18,20 @@ let summaryRequest;
 let summaryRequestId = 0;
 window.investments = [];
 document.getElementById('table_filter_active_yes').checked = true;
+
+const formatQuantity = (quantity) =>
+  toFormattedNumber(Number(quantity), window.YAFFA.userSettings.locale, {
+    maximumFractionDigits: 2,
+    useGrouping: true,
+  });
+
+const formatPrice = (price, currency) =>
+  toFormattedCurrency(
+    Number(price),
+    window.YAFFA.userSettings.locale,
+    currency,
+    'detailed',
+  );
 
 let table = $('#investmentSummary').DataTable({
   language: getDataTablesLanguageOptions() || undefined,
@@ -30,68 +45,68 @@ let table = $('#investmentSummary').DataTable({
           return data;
         }
 
-        return `<a href="${window.route('investments.show', row.id)}" title="${__('View investment details')}">${data}</a>`;
+        const details = [row.investment_group?.name, row.symbol]
+          .filter(Boolean)
+          .map(escapeHtml)
+          .join(' · ');
+        // Stands in for the hidden column of the flag
+        const inactive = row.active
+          ? ''
+          : ` <span class="badge text-bg-secondary adaptive-badge-narrow">${__('Inactive')}</span>`;
+        return `<a href="${window.route('investments.show', row.id)}" title="${__('View investment details')}">${escapeHtml(data)}</a>${inactive}
+          <div class="adaptive-details">${details}</div>`;
       },
       type: 'html',
-      className: 'dt-nowrap',
+      className: 'dt-nowrap adaptive-name',
     },
     {
       data: 'active',
       title: __('Active'),
       render: function (data, type) {
-        return dataTableHelpers.booleanToTableIcon(data, type);
+        return dataTableHelpers.activeFlagIcon(data, type);
       },
-      className: 'text-center activeIcon',
+      className: 'text-center activeIcon adaptive-medium',
     },
     {
       data: 'investment_group.name',
       title: __('Group'),
       type: 'string',
+      className: 'adaptive-wide',
     },
     {
       data: 'symbol',
       title: __('Symbol'),
+      className: 'adaptive-wide',
     },
     {
       data: 'isin',
       title: __('ISIN number'),
+      className: 'adaptive-wide',
     },
     {
       data: 'quantity',
       title: __('Quantity'),
       render: function (data, type) {
         if (type === 'display') {
-          return toFormattedNumber(
-            Number(data),
-            window.YAFFA.userSettings.locale,
-            {
-              maximumFractionDigits: 2,
-              useGrouping: true,
-            },
-          );
+          return formatQuantity(data);
         }
         return Number(data);
       },
       type: 'num',
-      className: 'dt-nowrap',
+      className: 'dt-nowrap adaptive-medium',
     },
     {
       data: 'price',
       title: __('Latest price'),
       render: function (data, type, row) {
         if (type === 'display' && data !== null) {
-          return toFormattedCurrency(
-            Number(data),
-            window.YAFFA.userSettings.locale,
-            row.currency,
-            'detailed',
-          );
+          return formatPrice(data, row.currency);
         }
 
         return data === null ? null : Number(data);
       },
       type: 'num',
-      className: 'dt-nowrap',
+      className: 'dt-nowrap adaptive-medium',
     },
     {
       defaultContent: '',
@@ -100,11 +115,17 @@ let table = $('#investmentSummary').DataTable({
         const value = row.quantity * row.price;
 
         if (type === 'display') {
-          return toFormattedCurrency(
+          const formattedValue = toFormattedCurrency(
             value,
             window.YAFFA.userSettings.locale,
             row.currency,
           );
+          const calculation =
+            row.price === null
+              ? formatQuantity(row.quantity)
+              : `${formatQuantity(row.quantity)}&nbsp;× <span class="text-nowrap">${formatPrice(row.price, row.currency)}</span>`;
+
+          return `${formattedValue}<div class="adaptive-details-narrow">${calculation}</div>`;
         }
 
         return value;
@@ -122,7 +143,7 @@ let table = $('#investmentSummary').DataTable({
           '"></i>'
         );
       },
-      className: 'text-center',
+      className: 'text-center adaptive-icon',
       orderable: false,
       searchable: false,
     },
@@ -133,29 +154,12 @@ let table = $('#investmentSummary').DataTable({
       'click',
       'td.activeIcon > i:not(.inProgress)',
       function () {
-        var row = $(settings.table).DataTable().row($(this).parents('tr'));
+        const row = table.row($(this).parents('tr')).data();
 
         // Change icon to spinner
         $(this).removeClass().addClass('fa fa-spinner fa-spin inProgress');
 
-        // Send request to change investment active state
-        $.ajax({
-          type: 'PATCH',
-          url: window.route('api.v1.investments.patch-active', row.data().id),
-          data: JSON.stringify({
-            _token: csrfToken,
-            active: !row.data().active,
-          }),
-          contentType: 'application/json',
-          context: this,
-          success: function () {
-            loadInvestments();
-          },
-          error: function (_data) {
-            alert(__('Could not change the active state of the investment'));
-            loadInvestments();
-          },
-        });
+        setActive(row.id, !row.active);
       },
     );
 
@@ -236,6 +240,8 @@ let table = $('#investmentSummary').DataTable({
   paging: false,
 });
 
+dataTableHelpers.initializeAdaptiveTable(table);
+
 // Initialize the contextual actions for the table
 table.contextualActions({
   contextMenuClasses: ['text-primary'],
@@ -302,6 +308,22 @@ table.contextualActions({
           investment: selectedRows[0].id,
         });
       },
+    },
+    {
+      type: 'option',
+      title: __('Set as inactive'),
+      iconClass: 'fa fa-fw fa-toggle-off',
+      contextMenuClasses: ['text-primary'],
+      isHidden: (row) => !row.active,
+      action: (selectedRows) => setActive(selectedRows[0].id, false),
+    },
+    {
+      type: 'option',
+      title: __('Set as active'),
+      iconClass: 'fa fa-fw fa-toggle-on',
+      contextMenuClasses: ['text-primary'],
+      isHidden: (row) => row.active,
+      action: (selectedRows) => setActive(selectedRows[0].id, true),
     },
     {
       type: 'divider',
@@ -448,6 +470,23 @@ function filterInvestmentGroup() {
   isGroupFilterActive =
     selectedNodes.length > 0 && !selectedNodes.some((node) => node.id === '0');
   updateActiveFilterCount();
+}
+
+function setActive(id, active) {
+  $.ajax({
+    type: 'PATCH',
+    url: window.route('api.v1.investments.patch-active', id),
+    data: JSON.stringify({
+      _token: csrfToken,
+      active,
+    }),
+    contentType: 'application/json',
+    success: loadInvestments,
+    error: function () {
+      alert(__('Could not change the active state of the investment'));
+      loadInvestments();
+    },
+  });
 }
 
 function loadInvestments() {
