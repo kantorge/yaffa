@@ -20,7 +20,7 @@ What changes for users:
 
 - **Matching no longer sees the full document.** The requests that match accounts, payees, investments and categories used to repeat all earlier prompts, including the text of the document. Now they only get what they need, such as the name to match, the transaction type and the user's note. The "prompt history" setting that controlled this is removed, and users' choices for it are deleted.
 - **AI hints are now used for matching too**, not only for extracting data. As matching does not see the document, a condition about its text belongs in the trigger text of the hint, not in the hint itself.
-- If a user chooses Tesseract or a provider for reading images, only that one is used. If it fails, the document fails too. If a provider finds no text in an image, that is not a failure: the image is skipped, and the document fails only if none of its files has any text. Without a choice, Tesseract is still tried first, then the default provider if it can read images (its model supports it, and Vision AI is enabled for it). Otherwise the document fails.
+- If a user chooses Tesseract or a provider for reading images, only that one is used. If it fails, the document fails too. If a provider finds no text in an image, that alone is not a failure: the image is skipped, and the document fails if none of its files has any text. Without a choice, Tesseract is still tried first, then the default provider if it can read images (its model supports it, and Vision AI is enabled for it). Otherwise the document fails.
 - The API key is optional for OpenAI-compatible servers.
 
 What changes for API clients (all of these routes need the `settings` ability):
@@ -28,6 +28,7 @@ What changes for API clients (all of these routes need the `settings` ability):
 - New routes: `GET|POST /api/v1/ai/providers`, `PATCH|DELETE /api/v1/ai/providers/{id}`, `POST /api/v1/ai/providers/test` and `GET|PATCH /api/v1/ai/tasks`.
 - The `/api/v1/ai/config` routes still work but are deprecated. `GET` returns the default provider, and `POST` still refuses a second provider.
 - **A stored API key is only used with the provider and base URL it was saved for.** This also applies to the deprecated routes. Changing either one requires sending a new `api_key`; for OpenAI-compatible servers, where the key is optional, the old key is removed instead.
+- Updating a provider returns `409` if another request changed its provider, model, URL or key at the same time. Load it again and retry.
 - `prompt_chat_history_enabled` is no longer returned by `/api/v1/ai/settings`, and is ignored if sent.
 - In sandbox mode, the routes that change or test AI providers, or change AI tasks, return `403`.
 

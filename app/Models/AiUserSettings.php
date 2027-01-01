@@ -59,7 +59,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereImageQualityVision($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereMatchAutoAcceptThreshold($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereOcrLanguage($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings wherePromptChatHistoryEnabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereUserId($value)
  * @mixin \Eloquent

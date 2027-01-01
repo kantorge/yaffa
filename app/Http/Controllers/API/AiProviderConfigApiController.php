@@ -105,7 +105,8 @@ class AiProviderConfigApiController extends Controller
      * Update an AI provider
      *
      * A blank `api_key` keeps the stored key, as long as the provider and its base URL don't change. Otherwise
-     * a new key is required; for OpenAI-compatible servers the old key is dropped.
+     * a new key is required; for OpenAI-compatible servers the old key is dropped. Returns `409` if
+     * another request changed the provider, model, URL or key at the same time as this one.
      *
      * @throws AuthorizationException
      */
@@ -117,35 +118,54 @@ class AiProviderConfigApiController extends Controller
         $attributes = Arr::only($validated, ['name', 'provider', 'model', 'vision_enabled']);
         $attributes['base_url'] = $validated['base_url'] ?? null;
 
-        if (! $request->usesStoredApiKey() && ! $request->keepsStoredConnection()) {
-            $attributes['api_key'] = $request->newApiKey();
+        $newApiKey = $request->newApiKey();
+        $changesKey = $newApiKey !== null || ($aiProviderConfig->hasApiKey() && ! $request->usesStoredApiKey());
 
-            // Blank the known values, so that the dirty check never skips any of these columns: a key must
-            // always be written together with what it belongs to, or an overlapping request could pair it with
-            // another URL. The old key must not be compared with a new one, as decrypting it fails if it was
-            // encrypted with a different APP_KEY.
-            $aiProviderConfig->setRawAttributes(
-                array_merge($aiProviderConfig->getAttributes(), [
-                    'provider' => '',
-                    'model' => '',
-                    'base_url' => '',
-                    'api_key' => $attributes['api_key'] === null ? '' : null,
-                ]),
-                true
-            );
-        }
-
-        DB::transaction(function () use ($aiProviderConfig, $attributes, $validated): void {
+        $updated = DB::transaction(function () use ($aiProviderConfig, $attributes, $validated, $newApiKey, $changesKey): ?AiProviderConfig {
             // Before the update, in the same order as every other change, or two requests could deadlock
             AiProviderConfig::lockForUser($aiProviderConfig->user_id);
-            $aiProviderConfig->update($attributes);
+            $current = AiProviderConfig::query()->findOrFail($aiProviderConfig->id);
+
+            // The request was validated, and its omitted fields filled in, before the lock. The provider, its
+            // model, URL and key belong together, so they must not be changed based on outdated values.
+            $connection = ['provider', 'model', 'base_url'];
+            if ($changesKey || $aiProviderConfig->fill(Arr::only($attributes, $connection))->isDirty()) {
+                $stored = fn (AiProviderConfig $config): array => Arr::only($config->getRawOriginal(), [...$connection, 'api_key']);
+                if ($stored($current) !== $stored($aiProviderConfig)) {
+                    return null;
+                }
+            } else {
+                $attributes = Arr::except($attributes, $connection);
+            }
+
+            if ($changesKey) {
+                if ($newApiKey !== null) {
+                    // The old key must not be compared with the new one, as decrypting it fails if it was
+                    // encrypted with a different APP_KEY
+                    $current->setRawAttributes(['api_key' => null] + $current->getAttributes(), true);
+                }
+                $attributes['api_key'] = $newApiKey;
+            }
+
+            $current->update($attributes);
 
             if (isset($validated['is_default'])) {
-                $aiProviderConfig->makeDefault();
+                $current->makeDefault();
             }
+
+            return $current;
         });
 
-        return response()->json((new AiProviderConfigResource($aiProviderConfig))->resolve(), Response::HTTP_OK);
+        if ($updated === null) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PROVIDER_CHANGED',
+                    'message' => __('The AI provider was changed by another request. Reload it and try again.'),
+                ],
+            ], Response::HTTP_CONFLICT);
+        }
+
+        return response()->json((new AiProviderConfigResource($updated))->resolve(), Response::HTTP_OK);
     }
 
     /**

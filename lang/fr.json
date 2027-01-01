@@ -2208,5 +2208,6 @@
     "See how much of the amount is assigned to items, and whether a similar transaction is already recorded. You can also choose where to continue after saving.": "Voyez quelle part du montant est attribuée à des articles et si une transaction similaire est déjà enregistrée. Vous pouvez aussi choisir où continuer après l'enregistrement.",
     "Select the account, the investment and the date. The account and the investment must have the same currency.": "Sélectionnez le compte, l'investissement et la date. Le compte et l'investissement doivent avoir la même devise.",
     "The transaction type decides which of these fields you can fill in. You can also store the price as the price of the investment on that date.": "Le type de transaction détermine les champs que vous pouvez remplir. Vous pouvez aussi enregistrer le prix comme prix de l'investissement à cette date.",
-    "See the total effect on your account, and choose where to continue after saving.": "Voyez l'effet total sur votre compte et choisissez où continuer après l'enregistrement."
+    "See the total effect on your account, and choose where to continue after saving.": "Voyez l'effet total sur votre compte et choisissez où continuer après l'enregistrement.",
+    "The AI provider was changed by another request. Reload it and try again.": "Le fournisseur d'IA a été modifié par une autre requête. Rechargez-le et réessayez."
 }

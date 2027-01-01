@@ -103,10 +103,9 @@ it('locks the user before changing a provider, like every other change', functio
     expect($lock)->toBeInt()->and($update)->toBeInt()->toBeGreaterThan($lock);
 });
 
-it('never pairs a key with another URL when two updates overlap', function (array $stored, array $overlapping, array $payload, ?string $expectedKey) {
-    $config = ($this->makeCompatible)($stored);
-    $overlapping = AiProviderConfig::factory()->make($overlapping)->getAttributes();
-    $overlapping = array_intersect_key($overlapping, ['base_url' => 1, 'api_key' => 1]);
+it('never mixes connection values when two updates overlap', function (array $stored, array $overlapping, array $payload, bool $accepted) {
+    $config = ($this->makeCompatible)(['name' => 'Old', ...$stored]);
+    $overlapping = array_intersect_key(AiProviderConfig::factory()->make($overlapping)->getAttributes(), $overlapping);
 
     // The other update finishes while this one, which has already loaded the provider, waits for the lock
     $done = false;
@@ -117,15 +116,23 @@ it('never pairs a key with another URL when two updates overlap', function (arra
         }
     });
 
-    $this->patchJson(route('api.v1.ai.providers.update', $config), $payload)->assertOk();
+    $response = $this->patchJson(route('api.v1.ai.providers.update', $config), $payload);
 
-    expect($done)->toBeTrue()
-        ->and($config->fresh())->base_url->toBe($payload['base_url'] ?? $overlapping['base_url'])->api_key->toBe($expectedKey);
+    expect($done)->toBeTrue();
+    $accepted
+        ? $response->assertOk()->assertJsonPath('base_url', $overlapping['base_url'])->assertJsonPath('name', 'Renamed')
+        : $response->assertConflict()->assertJsonPath('error.code', 'PROVIDER_CHANGED');
+
+    // The other update is kept in full
+    $row = (array) DB::table('ai_provider_configs')->find($config->id);
+    expect(array_intersect_key($row, $overlapping))->toEqualCanonicalizing($overlapping)
+        ->and($row['name'])->toBe($accepted ? 'Renamed' : 'Old');
 })->with([
-    'key added for the old URL' => [['api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => STORED_KEY], ['base_url' => OTHER_URL], null],
-    'URL changed under a new key' => [[], ['base_url' => OTHER_URL, 'api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => 'sk-new-1234567890'], 'sk-new-1234567890'],
-    'URL and key changed under a new name' => [['api_key' => null], ['base_url' => OTHER_URL, 'api_key' => STORED_KEY], ['name' => 'Renamed'], STORED_KEY],
-    'URL and key changed under a new model' => [['api_key' => null], ['base_url' => OTHER_URL, 'api_key' => STORED_KEY], ['model' => 'other-model'], STORED_KEY],
+    'key added for the old URL' => [['api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => STORED_KEY], ['base_url' => OTHER_URL], false],
+    'URL changed under a new key' => [[], ['base_url' => OTHER_URL, 'api_key' => null], ['base_url' => COMPATIBLE_URL, 'api_key' => 'sk-new-1234567890'], false],
+    'provider changed under a new model' => [['api_key' => null], ['provider' => 'openai', 'model' => 'gpt-5.6-luna', 'base_url' => null, 'api_key' => STORED_KEY], ['model' => 'other-model'], false],
+    'URL and key changed under a new name' => [['api_key' => null], ['base_url' => OTHER_URL, 'api_key' => STORED_KEY], ['name' => 'Renamed'], true],
+    'URL and key changed under a new name, all fields sent' => [['api_key' => null], ['base_url' => OTHER_URL, 'api_key' => STORED_KEY], compatiblePayload(['name' => 'Renamed', 'api_key' => '']), true],
 ]);
 
 it('deletes the default provider only when it is the last one', function () {

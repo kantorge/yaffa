@@ -13,9 +13,6 @@ class AiProviderConfigRequest extends FormRequest
 {
     private ?AiProviderConfig $storedConfig = null;
 
-    /** Whether a partial update left out both the provider and the URL, before they were filled in. */
-    private bool $omitsEndpoint = false;
-
     /** Sent by clients of the deprecated routes in place of a key they don't know. */
     private const string STORED_KEY_PLACEHOLDER = '__existing__';
 
@@ -31,7 +28,6 @@ class AiProviderConfigRequest extends FormRequest
             return;
         }
 
-        $this->omitsEndpoint = ! $this->hasAny(['provider', 'base_url']);
         $this->mergeIfMissing(['provider' => $config->provider]);
 
         if ($this->input('provider') === $config->provider) {
@@ -183,12 +179,6 @@ class AiProviderConfigRequest extends FormRequest
         return $config->hasApiKey()
             && $config->provider === $this->input('provider')
             && $config->base_url === $this->input('base_url');
-    }
-
-    /** Whether this partial update leaves the provider, its URL and its key alone, even if there is no key. */
-    public function keepsStoredConnection(): bool
-    {
-        return $this->omitsEndpoint && $this->newApiKey() === null && ! $this->boolean('remove_api_key');
     }
 
     /** The key this request works with: the entered one, or the stored one if it applies. */
