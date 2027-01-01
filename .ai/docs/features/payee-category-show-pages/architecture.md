@@ -45,6 +45,7 @@ Overview card (parent, children, description, default aggregation, counts, total
 - `ui/datatable/TransactionTable.vue` — generic transaction DataTable (props `columns`, `actions`, `actionParams`, `transactions`, `busy`, `isActive`; emits `transaction-deleted`, `transaction-skipped`, `set-date-range`). Used by the report tabs and by `investments/components/display/TransactionHistoryCard.vue`.
 - `lib/reports/index.js` — aggregation helpers (`itemMatchesActiveFilters`, `aggregateTransactionsByCategory`, `aggregateTransactionsForWaterfall`, …).
 - Both pages load `GET /api/v1/transactions` for the chosen range (`account_details_date_range` setting, `none` = load nothing until a range is picked) with `payees[]` or `categories[]`, and discard stale responses via a request counter.
+- `lib/transactions/index.js` — `fetchTransactions()`, used by both pages, Find transactions and the account page. Above `yaffa.transaction_search_limit` (5,000) matches the API returns a 422 (`TOO_MANY_TRANSACTIONS`) and no transactions, never a partial list, because the reports sum up what they get. The helper then offers "Load all" (`unlimited=1`); if declined it returns `null`, and `TransactionReportTabs` (`notLoaded`) shows a notice instead of totals of 0. `TransactionSearchService::find()` loads in chunks and the response is streamed, so the number of transaction models in memory is bounded by the chunk size. The matching ids are all kept in memory, so total memory use still grows slightly with the number of matches.
 
 ## Drill-down and entry points
 
