@@ -10,6 +10,7 @@ import {
   toFormattedCurrency,
 } from '@/shared/lib/i18n';
 import * as toastHelpers from '@/shared/lib/toast';
+import { fetchTransactions } from '@/shared/lib/transactions';
 import { initializeTwoColumnLeftControlPanelToggle } from '@/shared/lib/ui/leftControlPanelToggle';
 import { pollUntilReady } from '@/shared/lib/busyPoll';
 import DateRangeFilterCard from '@/shared/ui/date/DateRangeFilterCard.vue';
@@ -59,6 +60,7 @@ const processTransaction = function (transaction) {
 };
 
 let initialLoad = true;
+let historyRequestCounter = 0;
 
 let dtHistory = $(selectorHistoryTable).DataTable({
   language: getDataTablesLanguageOptions() || undefined,
@@ -69,30 +71,43 @@ let dtHistory = $(selectorHistoryTable).DataTable({
       return;
     }
 
-    const params = new URLSearchParams();
-    if (currentDateFilters.dateFrom) {
-      params.append('date_from', currentDateFilters.dateFrom);
-    }
-    if (currentDateFilters.dateTo) {
-      params.append('date_to', currentDateFilters.dateTo);
-    }
-    params.append('accounts[]', account.id);
+    const requestId = ++historyRequestCounter;
+    // False once a newer range selection superseded this request
+    const isCurrent = () => requestId === historyRequestCounter;
 
     // Ajax will now only fire programmatically, via ajax.reload()
-    fetch('/api/v1/transactions?' + params, {
-      method: 'GET',
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRF-TOKEN': window.csrfToken,
+    fetchTransactions(
+      {
+        accounts: [account.id],
+        // Empty dates are null, which axios leaves out
+        date_from: currentDateFilters.dateFrom,
+        date_to: currentDateFilters.dateTo,
       },
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        let result = data.data
-          .map(helpers.processTransaction)
-          .map(processTransaction);
+      isCurrent,
+    )
+      .then((transactions) => {
+        if (!isCurrent()) {
+          return;
+        }
 
-        callback({ data: result });
+        document
+          .getElementById('transactionsNotLoaded')
+          .classList.toggle('d-none', transactions !== null);
+        callback({
+          data: (transactions ?? [])
+            .map(helpers.processTransaction)
+            .map(processTransaction),
+        });
+      })
+      .catch((error) => {
+        if (!isCurrent()) {
+          return;
+        }
+
+        toastHelpers.showErrorToast(
+          __('Could not load the transactions: :error', { error }),
+        );
+        callback({ data: [] });
       });
   },
   columns: [
@@ -791,7 +806,6 @@ dateRangeApp.mount('#account-date-range-filter');
 
 // Set up event listener for new standard transaction button
 $('#create-standard-transaction-button').on('click', function () {
-  // TODO: should this data passed back and forth instead of storing it?
   recentTransactionDraftId = undefined;
 
   // Create transaction daft
@@ -809,6 +823,7 @@ $('#create-standard-transaction-button').on('click', function () {
     detail: {
       transaction: transaction,
       type: 'standard',
+      action: 'create',
     },
   });
   window.dispatchEvent(event);
@@ -819,7 +834,6 @@ let recentTransactionDraftId;
 
 // Set up event listener for new investment transaction button
 $('#create-investment-transaction-button').on('click', function () {
-  // TODO: should this data passed back and forth instead of storing it?
   recentTransactionDraftId = undefined;
 
   // Create transaction daft
@@ -837,6 +851,7 @@ $('#create-investment-transaction-button').on('click', function () {
     detail: {
       transaction: transaction,
       type: 'investment',
+      action: 'create',
     },
   });
   window.dispatchEvent(event);

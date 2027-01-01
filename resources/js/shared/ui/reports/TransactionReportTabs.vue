@@ -24,7 +24,22 @@
     </div>
 
     <div class="card-body">
-      <div class="tab-content">
+      <div
+        v-if="notLoaded"
+        id="transactionsNotLoaded"
+        class="alert alert-warning mb-0"
+      >
+        {{
+          __(
+            'Transactions not loaded: too many match the filters. Choose a shorter date range or other filters.',
+          )
+        }}
+      </div>
+      <!-- Collapsed, but keeps its width for the charts and the table: totals of 0 would be misleading -->
+      <div
+        class="tab-content"
+        :class="{ 'invisible tab-content-collapsed': notLoaded }"
+      >
         <div
           v-if="hasTab('summary')"
           id="tab-summary"
@@ -201,6 +216,8 @@
     props: {
       transactions: { type: Array, required: true },
       busy: { type: Boolean, required: true },
+      // Too many transactions matched, and the user chose not to load them
+      notLoaded: { type: Boolean, default: false },
       matchingItemsOnly: { type: Boolean, default: false },
       categoryIds: { type: Array, default: () => [] },
       tagIds: { type: Array, default: () => [] },
@@ -303,3 +320,10 @@
     },
   };
 </script>
+
+<style scoped>
+  .tab-content-collapsed {
+    height: 0;
+    overflow: hidden;
+  }
+</style>

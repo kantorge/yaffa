@@ -52,6 +52,12 @@ searches name and alias locally (inactive items included, badged), and picking a
 (`PATCH account-entities/{id}`), restoring it after the transaction is saved unless the user opts out. Currency and a
 payee's default category are read from the same data. The remote select stays for every other screen.
 
+The groups come from `usageGroups()` in `select-data`. `activeAccountOptions()` adds the search and the active-only filter
+for selects that pick one of the user's accounts: the target account of the import page (ranked by standard transactions)
+and "Select account to open" in the main sidebar (`shared/lib/ui/accountJumpSelect.js`, ranked by all transactions, listing
+every active account under "Other"). The sidebar select is on every page, so it requests its data only when it is first
+opened, and falls back to the unranked accounts in the page if that fails.
+
 ## Related Documents
 
 - `SPECIFICATION.md`: behaviour, inputs/outputs, edge cases

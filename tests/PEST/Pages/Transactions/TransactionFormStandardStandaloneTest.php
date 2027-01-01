@@ -41,7 +41,7 @@ function standardStandaloneFillWithdrawal(object $page): object
 
 function standardStandaloneSave(object $page, string $callback): void
 {
-    $page->click("[dusk=\"action-after-save-desktop-button-group\"] button[value=\"{$callback}\"]")
+    $page->select('[dusk="action-after-save"]', $callback)
         ->click('#transactionFormStandard-Save');
 }
 
@@ -84,17 +84,17 @@ const STANDARD_FORM_SAVED = "document.querySelector('.toast-container')?.textCon
 it('loads the standard transaction form', function () {
     $page = visit(route('transaction.create', ['type' => 'standard']));
     standardStandaloneReady($page);
-    $buttons = '[dusk="action-after-save-desktop-button-group"]';
+    $actions = '[dusk="action-after-save"]';
 
-    $page->assertVisible($buttons)
+    $page->assertVisible($actions)
         ->assertVisible('#transactionFormStandard-Save')
-        ->assertPresent("{$buttons} button[value=\"returnToPrimaryAccount\"]")
-        ->assertNotPresent("{$buttons} button[value=\"returnToSecondaryAccount\"]");
+        ->assertPresent("{$actions} option[value=\"returnToPrimaryAccount\"]")
+        ->assertNotPresent("{$actions} option[value=\"returnToSecondaryAccount\"]");
 
     standardStandaloneSwitchType($page, 'transfer');
 
-    $page->assertPresent("{$buttons} button[value=\"returnToPrimaryAccount\"]")
-        ->assertPresent("{$buttons} button[value=\"returnToSecondaryAccount\"]");
+    $page->assertPresent("{$actions} option[value=\"returnToPrimaryAccount\"]")
+        ->assertPresent("{$actions} option[value=\"returnToSecondaryAccount\"]");
 })->group('critical');
 
 it('does not submit the standard transaction form with errors', function () {
@@ -281,6 +281,22 @@ it('returns to the previous page after saving with the "return to previous page"
     $this->waitUntil($page, "location.pathname === '" . route('tags.index', [], false) . "'");
 })->group('critical');
 
+it('returns to the page the form was opened from by default', function () {
+    $account = AccountEntity::firstWhere('name', 'Cash account EUR');
+    $path = route('account.history', ['account' => $account->id], false);
+    $page = visit(url($path));
+    $this->waitUntil($page, "document.querySelector('a[href*=\"account_from={$account->id}\"]')");
+    $page->script("() => document.querySelector('a[href*=\"account_from={$account->id}\"]').click()");
+    $this->waitUntil($page, "location.pathname.includes('/transactions/create')");
+    standardStandaloneReady($page);
+    $page->assertValue('[dusk="action-after-save"]', 'back');
+
+    standardStandaloneFillWithdrawal($page);
+    $page->click('#transactionFormStandard-Save');
+
+    $this->waitUntil($page, "location.pathname === '{$path}'");
+})->group('critical');
+
 it('adds a new payee through the modal and uses it', function () {
     $category = Category::factory()->create([
         'user_id' => $this->user->id,
@@ -358,8 +374,8 @@ it('does not allow transaction items for the transfer transaction type', functio
     $this->addTransactionItem($page);
 
     standardStandaloneSwitchType($page, 'transfer');
-    $page->assertDisabled('[dusk="button-add-transaction-item"]')
-        ->assertMissing('#transaction_item_container .transaction_item_row');
+    $page->assertNotPresent('[dusk="button-add-transaction-item"]')
+        ->assertNotPresent('#transaction_item_container .transaction_item_row');
 
     standardStandaloneSwitchType($page, 'withdrawal');
     $page->assertEnabled('[dusk="button-add-transaction-item"]')
@@ -629,3 +645,54 @@ it('shows how much of the total is allocated, and warns when it is more than the
     standardStandaloneSwitchType($page, 'transfer');
     $this->waitUntil($page, "!document.querySelector('[dusk=\"transaction-validation\"]')");
 });
+
+it('shows the guided tour card until it is dismissed', function () {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard'])));
+    $this->waitUntil($page, "document.querySelector('[data-testid=\"dismiss-onboarding\"]')");
+    $page->click('[data-testid="dismiss-onboarding"]');
+    $this->waitUntil($page, "!document.querySelector('.transaction-form-onboarding')");
+
+    standardStandaloneReady($page->navigate(route('transaction.create', ['type' => 'standard'])))
+        ->assertMissing('.transaction-form-onboarding');
+});
+
+it('marks the item header and the footer only while they are held at the edge of the screen', function () {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard']))->resize(1500, 700));
+    for ($i = 0; $i < 12; $i++) {
+        $this->addTransactionItem($page);
+    }
+    $scrollTo = fn (int $top) => $page->script("() => window.scrollTo({ top: {$top}, behavior: 'instant' })");
+
+    // The marker alone does not tell whether the element is really held there
+    $isAtEdge = fn (string $selector, string $edge) => "(() => {
+        const element = document.querySelector('{$selector}');
+        const box = element.getBoundingClientRect();
+        const distance = '{$edge}' === 'top' ? box.top : innerHeight - box.bottom;
+
+        return Math.abs(distance - parseFloat(getComputedStyle(element).{$edge})) < 1;
+    })()";
+
+    $scrollTo(0);
+    $this->waitUntil($page, "document.querySelector('#transaction-form-footer[data-stuck]') && !document.querySelector('.transaction-items-header[data-stuck]')");
+    $page->assertScript($isAtEdge('#transaction-form-footer', 'bottom'), true);
+
+    $scrollTo(99999);
+    $this->waitUntil($page, "document.querySelector('.transaction-items-header[data-stuck]') && !document.querySelector('#transaction-form-footer[data-stuck]')");
+    $page->assertScript($isAtEdge('.transaction-items-header', 'top'), true);
+});
+
+it('keeps the checks and the buttons of the footer apart at every width', function (int $width) {
+    $page = standardStandaloneReady(visit(route('transaction.create', ['type' => 'standard']))->resize($width, 800));
+    $page->script("() => window.scrollTo({ top: 99999, behavior: 'instant' })");
+
+    $this->waitUntil($page, "(() => {
+        const box = (selector) => document.querySelector('#transaction-form-footer ' + selector).getBoundingClientRect();
+        const summary = box('.transaction-form-summary');
+        const controls = box('.transaction-form-controls');
+        const lastCheck = [...document.querySelectorAll('.transaction-form-check')].at(-1).getBoundingClientRect();
+
+        return (summary.bottom <= controls.top || Math.max(summary.right, lastCheck.right) <= controls.left)
+            && box('#transactionFormStandard-Save').bottom <= innerHeight
+            && document.documentElement.scrollWidth <= innerWidth;
+    })()");
+})->with([390, 700, 1000, 1200, 1300, 1900]);

@@ -175,6 +175,32 @@ export function initializeFilterToggle(table, column, name) {
   });
 }
 
+/**
+ * The "Active" yes/any/no toggle of a list page, kept in the URL as ?active=yes|any|no.
+ * Without a (valid) value the list shows active rows; that default is left out of the URL.
+ */
+export function initializeActiveFilter(table, column) {
+  const inputs = $('input[name=table_filter_active]');
+  const prefix = 'table_filter_active_';
+  const requested = new URLSearchParams(window.location.search).get('active');
+  const initial = ['yes', 'any', 'no'].includes(requested) ? requested : 'yes';
+
+  inputs.on('change', function () {
+    table.column(column).search(this.value).draw();
+
+    const state = this.id.slice(prefix.length);
+    const url = new URL(window.location.href);
+    if (state === 'yes') {
+      url.searchParams.delete('active');
+    } else {
+      url.searchParams.set('active', state);
+    }
+    window.history.replaceState(window.history.state, '', url);
+  });
+
+  inputs.filter(`#${prefix}${initial}`).prop('checked', true).trigger('change');
+}
+
 export function initializeStandardExternalSearch(
   table,
   searchSelector = '#table_filter_search_text',

@@ -25,7 +25,6 @@ services:
     depends_on:
       - mysql
       - mailpit
-      - selenium
   mysql:
     image: 'mysql:8.4'
     # Local dev/test only, never production: skip the per-commit fsync/binlog-sync durability
@@ -59,16 +58,6 @@ services:
     ports:
       - '${FORWARD_MAILPIT_PORT:-1025}:1025'
       - '${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025'
-    networks:
-      - sail
-  selenium:
-    image: selenium/standalone-chrome:140.0
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
-    volumes:
-      - '/dev/shm:/dev/shm'
-    ports:
-      - '4444:4444'
     networks:
       - sail
 networks:

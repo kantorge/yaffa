@@ -17,7 +17,7 @@ Default is `NULL` = keep forever. There is no env var and no global default (the
 | Schedule | `routes/console.php` | `ai-documents:cleanup-old-files` daily 03:30, only where `yaffa.runs_scheduler` |
 | Command | `App\Console\Commands\CleanupOldAiDocumentFiles` | Finds users with `document_retention_days > 0`, dispatches one job per user; optional `userId` scope |
 | Job | `App\Jobs\CleanupOldAiDocuments` (queued) | Purges old terminal-status documents; counts old open ones; sends reminder |
-| Path guard | `CleanupOldAiDocuments::isOwnedPath()` | Only paths inside `ai_documents/{userId}/`, without traversal/backslash/NUL, not escaping through a symlink, may be deleted |
+| Deletion and path guard | `AiDocumentDeletionService::delete()`, `isOwnedPath()` (used by the job and the manual delete) | Only paths inside `ai_documents/{userId}/`, without traversal/backslash/NUL, not escaping through a symlink, may be deleted |
 | Scope | `AiDocument::olderThan()` | `created_at < cutoff AND updated_at < cutoff` |
 | Mail | `App\Mail\AiDocumentsAwaitingAction` | Reminder about old unprocessed documents (see `emails.md`) |
 | Manual trigger | `POST /api/v1/maintenance/cleanup-ai-document-old-files` → `AiDocumentApiController::cleanupOldFiles` | `Artisan::queue()` the same command scoped to the caller |
@@ -47,7 +47,7 @@ Default is `NULL` = keep forever. There is no env var and no global default (the
 3. **Daily reminder has no cap or back-off** (`CleanupOldAiDocuments::handle()`); a user who never acts gets one email per day indefinitely. Documented as intended in the mail text.
 4. **Orphaned files (legacy rows only).** Rows imported before Drive names were sanitized may hold a path with `\` or extra segments. The purge skips files failing `isOwnedPath()` while deleting the DB row, leaving an untracked file (and empty nested directories, since only `ai_documents/{user}/{id|uuid}` is removed). New imports cannot produce such paths.
 5. **`updated_at` semantics.** "Old" needs both timestamps older than the cutoff; anything that touches the row (reprocess) resets the clock.
-6. The manual delete action (`AiDocumentApiController::destroy`) does **not** use the path guard and deletes files before the DB row; retention purge is stricter than manual delete.
+6. If some files are deleted before a disk failure, the rows are kept but those files are gone. This applies to the manual delete too, which responds with a server error and can be repeated.
 
 ## Skipped conditional docs
 

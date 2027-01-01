@@ -76,6 +76,7 @@
                         <x-tablefilter-sidebar-switch
                                 label=" {{ __('Active') }}"
                                 property="active"
+                                default="yes"
                         />
                         <x-tablefilter-sidebar-switch
                             label=" {{ __('Has default category') }}"

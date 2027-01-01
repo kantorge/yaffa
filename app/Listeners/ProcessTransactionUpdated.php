@@ -78,32 +78,36 @@ class ProcessTransactionUpdated
             return;
         }
 
-        // Check if any of the following has changed:
-        // date, anything in the config, or anything in the schedule_config
-        if (!array_key_exists('date', $changedAttributes) &&
-            !array_key_exists('config', $changedAttributes) &&
-            !array_key_exists('schedule_config', $changedAttributes)) {
+        $transactionChanges = $changedAttributes['transaction'] ?? [];
+        $dateChanged = array_key_exists('date', $transactionChanges);
+
+        // Other changes (e.g. the comment) don't affect the summaries
+        if (! $dateChanged
+            && ! array_key_exists('transaction_type', $transactionChanges)
+            && ! array_key_exists('config', $changedAttributes)
+            && ! array_key_exists('schedule_config', $changedAttributes)) {
             return;
         }
 
-        /**
-         * TODO: It's probably not efficient to recalculate all summaries for the related accounts
-         * However, it's also not efficient to check which summaries need to be recalculated
-         */
+        $date = $transaction->date;
+        $oldDate = $dateChanged && $transactionChanges['date'] !== null
+            ? Carbon::parse($transactionChanges['date'])
+            : $date;
 
-        // Check if the account_id in the config has been changed
-        if (array_key_exists('config', $changedAttributes)
-            && array_key_exists('account_id', $changedAttributes['config'])) {
-            // Invoke the monthly summary calculation command for the old account
-            Artisan::call(self::CALCULATE_MONHTLY_SUMMARIES_COMMAND_SIGNATURE, [
-                self::CALCULATE_MONTHLY_SUMMARIES_ACCOUNT_PARAM => $changedAttributes['config']['account_id']
-            ]);
+        $user = $transaction->user;
+        // Read by ID: a relation loaded before the change would still be the old account
+        $account = AccountEntity::findOrFail($transaction->config->account_id);
+        $oldAccountId = $changedAttributes['config']['account_id'] ?? null;
+        $oldAccount = $oldAccountId === null ? null : AccountEntity::find($oldAccountId);
+
+        if ($oldAccount !== null) {
+            $this->transactionService->recalculateInvestmentSummaries($user, $oldAccount, $oldDate);
+            $this->transactionService->recalculateInvestmentSummaries($user, $account, $date);
+
+            return;
         }
 
-        // Invoke the monthly summary calculation command for the current account
-        Artisan::call(self::CALCULATE_MONHTLY_SUMMARIES_COMMAND_SIGNATURE, [
-            self::CALCULATE_MONTHLY_SUMMARIES_ACCOUNT_PARAM => $transaction->config->account_id
-        ]);
+        $this->transactionService->recalculateInvestmentSummaries($user, $account, $oldDate, $date);
     }
 
     private function handleChangeForStandardTransaction(Transaction $transaction, array $changedAttributes): void

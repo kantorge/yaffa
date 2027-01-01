@@ -74,7 +74,7 @@ Not adjusted: transaction lists, the detail tables of the budget chart, budget s
 
 The payee and category overview endpoints include the adjusted totals (`null` without rates). Other report endpoints only return unadjusted amounts.
 
-The web page is `/inflation-rates` (Assets > Historical inflation rates). Its explanation is a guided tour in the onboarding card (topic `InflationRates`).
+The web page is `/inflation-rates` (Settings > Historical inflation rates). Its explanation is a guided tour in the onboarding card (topic `InflationRates`).
 
 ---
 

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0356b25c959a41775ab57b8c2cef90be",
+    "content-hash": "1bce380c5055bcaf46cdef0306b938e5",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -9230,57 +9230,6 @@
             "time": "2026-12-06T13:53:55+00:00"
         },
         {
-            "name": "alebatistella/duskapiconf",
-            "version": "v1.2.5",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/AlexandreBellas/duskapiconf.git",
-                "reference": "e50e9bbe6b2274b0f495e2853d4c15542191a0cb"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/AlexandreBellas/duskapiconf/zipball/e50e9bbe6b2274b0f495e2853d4c15542191a0cb",
-                "reference": "e50e9bbe6b2274b0f495e2853d4c15542191a0cb",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "aliases": [],
-                    "providers": [
-                        "AleBatistella\\DuskApiConf\\DuskApiConfServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "AleBatistella\\DuskApiConf\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "mit"
-            ],
-            "authors": [
-                {
-                    "name": "Alexandre Batistella",
-                    "email": "alexandre.bellas@gmail.com"
-                },
-                {
-                    "name": "Inan Brunelli",
-                    "email": "inanbruneli@gmail.com"
-                }
-            ],
-            "description": "Change your Laravel configuration for each Dusk test with an easy API",
-            "support": {
-                "source": "https://github.com/AlexandreBellas/duskapiconf/tree/v1.2.5"
-            },
-            "time": "2023-08-14T18:25:57+00:00"
-        },
-        {
             "name": "amphp/amp",
             "version": "v3.1.3",
             "source": {
@@ -11825,79 +11774,6 @@
             "time": "2026-12-01T13:49:22+00:00"
         },
         {
-            "name": "laravel/dusk",
-            "version": "v8.9.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/laravel/dusk.git",
-                "reference": "e89ca010b2586d791d9a7141d9101a411deb3e33"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/laravel/dusk/zipball/e89ca010b2586d791d9a7141d9101a411deb3e33",
-                "reference": "e89ca010b2586d791d9a7141d9101a411deb3e33",
-                "shasum": ""
-            },
-            "require": {
-                "ext-json": "*",
-                "ext-zip": "*",
-                "guzzlehttp/guzzle": "^7.15.2|^8.0.1",
-                "illuminate/console": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "php": "^8.2",
-                "php-webdriver/webdriver": "^1.15.2",
-                "symfony/console": "^7.0|^8.0",
-                "symfony/finder": "^7.0|^8.0",
-                "symfony/process": "^7.4.5|^8.0.5",
-                "vlucas/phpdotenv": "^5.2"
-            },
-            "require-dev": {
-                "laravel/framework": "^12.69|^13.30",
-                "mockery/mockery": "^1.6",
-                "orchestra/testbench-core": "^10.8|^11.0",
-                "phpstan/phpstan": "2.2.15",
-                "phpunit/phpunit": "^11.0|^12.0.1|^13.0",
-                "psy/psysh": "^0.11.12|^0.12",
-                "symfony/yaml": "^7.0|^8.0"
-            },
-            "suggest": {
-                "ext-pcntl": "Used to gracefully terminate Dusk when tests are running."
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Laravel\\Dusk\\DuskServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Laravel\\Dusk\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Taylor Otwell",
-                    "email": "taylor@laravel.com"
-                }
-            ],
-            "description": "Laravel Dusk provides simple end-to-end testing and browser automation.",
-            "keywords": [
-                "laravel",
-                "testing",
-                "webdriver"
-            ],
-            "support": {
-                "source": "https://github.com/laravel/dusk/tree/v8.9.0"
-            },
-            "time": "2026-11-14T19:58:11+00:00"
-        },
-        {
             "name": "laravel/mcp",
             "version": "v1.4.0",
             "source": {
@@ -13411,72 +13287,6 @@
             },
             "time": "2026-01-15T14:47:34+00:00",
             "published-time": "2026-01-15T14:47:58+00:00"
-        },
-        {
-            "name": "php-webdriver/webdriver",
-            "version": "1.16.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/php-webdriver/php-webdriver.git",
-                "reference": "ac0662863aa120b4f645869f584013e4c4dba46a"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/php-webdriver/php-webdriver/zipball/ac0662863aa120b4f645869f584013e4c4dba46a",
-                "reference": "ac0662863aa120b4f645869f584013e4c4dba46a",
-                "shasum": ""
-            },
-            "require": {
-                "ext-curl": "*",
-                "ext-json": "*",
-                "ext-zip": "*",
-                "php": "^7.3 || ^8.0",
-                "symfony/polyfill-mbstring": "^1.12",
-                "symfony/process": "^5.0 || ^6.0 || ^7.0 || ^8.0"
-            },
-            "replace": {
-                "facebook/webdriver": "*"
-            },
-            "require-dev": {
-                "ergebnis/composer-normalize": "^2.20.0",
-                "ondram/ci-detector": "^4.0",
-                "php-coveralls/php-coveralls": "^2.4",
-                "php-mock/php-mock-phpunit": "^2.0",
-                "php-parallel-lint/php-parallel-lint": "^1.2",
-                "phpunit/phpunit": "^9.3",
-                "squizlabs/php_codesniffer": "^3.5",
-                "symfony/var-dumper": "^5.0 || ^6.0 || ^7.0 || ^8.0"
-            },
-            "suggest": {
-                "ext-simplexml": "For Firefox profile creation"
-            },
-            "type": "library",
-            "autoload": {
-                "files": [
-                    "lib/Exception/TimeoutException.php"
-                ],
-                "psr-4": {
-                    "Facebook\\WebDriver\\": "lib/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "A PHP client for Selenium WebDriver. Previously facebook/webdriver.",
-            "homepage": "https://github.com/php-webdriver/php-webdriver",
-            "keywords": [
-                "Chromedriver",
-                "geckodriver",
-                "php",
-                "selenium",
-                "webdriver"
-            ],
-            "support": {
-                "issues": "https://github.com/php-webdriver/php-webdriver/issues",
-                "source": "https://github.com/php-webdriver/php-webdriver/tree/1.16.0"
-            },
-            "time": "2025-12-28T23:57:40+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",

@@ -132,7 +132,7 @@ Across YAFFA, categories influence how money is entered, suggested, reviewed, co
 
 - Users manage categories through dedicated create, edit, list, and merge screens.
 - During transaction entry, users pick categories from searchable suggestions.
-- The category list gives users context about which categories are active, still used, or candidates for cleanup.
+- The category list gives users context about which categories are active, still used, or candidates for cleanup. It shows active categories by default; `?active=any` or `?active=no` shows the others.
 - Reports surface category-based views so users can review financial behavior over time.
 
 ## Confidence Level

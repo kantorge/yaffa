@@ -69,6 +69,17 @@ export function standardAccountUsage(usage) {
   return aggregateUsage(rows, (r) => r.id);
 }
 
+/** Usage of own accounts in all transactions, standard and investment (e.g. to pick an account to look at). */
+export function accountUsage(usage) {
+  return aggregateUsage(
+    [
+      ...[...standardAccountUsage(usage)].map(([id, use]) => ({ id, ...use })),
+      ...usage.investment.map((r) => ({ ...r, id: r.account_id })),
+    ],
+    (r) => r.id,
+  );
+}
+
 /** Usage of investments, optionally only for one account. */
 export function investmentUsage(usage, { accountId = null } = {}) {
   return aggregateUsage(usage.investment, (r) =>
@@ -104,12 +115,17 @@ const byName = (a, b) => a.name.localeCompare(b.name);
  * Split candidates into "most used" and "recent" groups.
  *
  * Most used is picked first by count. Recent then takes the latest-used items NOT already in most used, so an
- * item never shows twice. `fill` tops the list up alphabetically when there is little history.
+ * item never shows twice. `fill` tops the list up to `total` items alphabetically when there is little history;
+ * pass Infinity to list every candidate.
  *
  * @param {Array<{id:number,name:string}>} candidates already filtered (active, currency, exclusions...)
  * @param {Map} usageMap from aggregateUsage()
  */
-export function rankByUsage(candidates, usageMap, { size = GROUP_SIZE } = {}) {
+export function rankByUsage(
+  candidates,
+  usageMap,
+  { size = GROUP_SIZE, total = size * 2 } = {},
+) {
   const used = candidates.filter((c) => usageMap.has(c.id));
 
   const mostUsed = [...used]
@@ -142,7 +158,7 @@ export function rankByUsage(candidates, usageMap, { size = GROUP_SIZE } = {}) {
   const fill = candidates
     .filter((c) => !taken.has(c.id))
     .sort(byName)
-    .slice(0, Math.max(0, size * 2 - taken.size));
+    .slice(0, Math.max(0, total - taken.size));
 
   return { mostUsed, recent, fill };
 }
