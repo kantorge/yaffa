@@ -54,6 +54,16 @@ it('asks before loading too many transactions', function (string $name, bool $ha
     $page->assertScript($rows, 0);
     if ($hasTabs) {
         $page->assertMissing('#tab-summary table');
+
+        // Only the notice takes up space, whichever tab is open
+        $height = "document.querySelector('.left-control-panel-toggle-card').offsetHeight";
+        $summaryHeight = $page->script("() => {$height}");
+        foreach ($page->script("() => [...document.querySelectorAll('.nav-link[id^=nav-]')].map((tab) => tab.id).reverse()") as $tabId) {
+            $page->click("#{$tabId}");
+            $this->waitUntil($page, "document.querySelector('#{$tabId}'.replace('nav-', 'tab-')).matches('.active.show')");
+            $page->assertScript($height, $summaryHeight);
+        }
+        $page->assertScript("document.querySelector('#tab-summary').parentElement.offsetHeight", 0);
     }
 
     // A broken response is an error, not an empty result: the notice stays

@@ -27,7 +27,7 @@
       <div
         v-if="notLoaded"
         id="transactionsNotLoaded"
-        class="alert alert-warning"
+        class="alert alert-warning mb-0"
       >
         {{
           __(
@@ -35,8 +35,11 @@
           )
         }}
       </div>
-      <!-- Hidden, but keeps its size for the charts and the table: totals of 0 would be misleading -->
-      <div class="tab-content" :class="{ invisible: notLoaded }">
+      <!-- Collapsed, but keeps its width for the charts and the table: totals of 0 would be misleading -->
+      <div
+        class="tab-content"
+        :class="{ 'invisible tab-content-collapsed': notLoaded }"
+      >
         <div
           v-if="hasTab('summary')"
           id="tab-summary"
@@ -317,3 +320,10 @@
     },
   };
 </script>
+
+<style scoped>
+  .tab-content-collapsed {
+    height: 0;
+    overflow: hidden;
+  }
+</style>
