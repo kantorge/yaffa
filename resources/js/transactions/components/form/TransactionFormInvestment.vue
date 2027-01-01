@@ -389,13 +389,14 @@
 <script>
   import CatchUpScheduleOption from './CatchUpScheduleOption.vue';
   import InfoPopover from '@/shared/ui/InfoPopover.vue';
-  import { RRule } from 'rrule';
   import Decimal from 'decimal.js';
   import MathInput from '@/shared/ui/form/MathInput.vue';
   import { confirmAction } from '@/shared/lib/confirm';
 
   import Form from 'vform';
   import templateForm from '@/transaction-templates/templateForm';
+  import transactionForm from '@/transactions/lib/transactionFormMixin';
+  import { toFormAmount } from '@/transactions/lib/transactionForm';
   import TemplateFields from '@/transaction-templates/components/TemplateFields.vue';
   import { AlertErrors } from 'vform/src/components/bootstrap5';
 
@@ -403,13 +404,8 @@
   import TransactionSchedule from './TransactionSchedule.vue';
 
   import {
-    processTransaction,
     toIsoDateString,
     initializeBootstrapTooltips,
-    parseIsoDate,
-    byDayToRRuleWeekday,
-    toDateInputValue,
-    toRRuleDate,
   } from '@/shared/lib/helpers';
   import {
     __,
@@ -425,15 +421,11 @@
     clearSelect,
   } from '@/shared/lib/tom-select';
   import {
-    loadSelectData,
-    upsertEntity,
     investmentUsage,
     investmentAccountUsage,
-    rankByUsage,
     searchEntities,
-    applySavedTransaction,
+    usageGroups,
   } from '@/shared/lib/select-data';
-  import * as toastHelpers from '@/shared/lib/toast';
 
   export default {
     components: {
@@ -446,7 +438,7 @@
       AlertErrors,
     },
 
-    mixins: [templateForm],
+    mixins: [templateForm, transactionForm],
 
     props: {
       action: String,
@@ -485,9 +477,6 @@
     data() {
       let data = {};
 
-      // True once the presets have settled and the isDirty() baseline is taken (see markFormClean())
-      data.formLoaded = false;
-
       // Main form data
       data.form = new Form({
         transaction_type: 'buy',
@@ -517,17 +506,6 @@
       // Other values
       data.account_currency = null;
       data.investment_currency = null;
-
-      // Inactive accounts/investments reactivated from the dropdown for this transaction
-      data.reactivated = [];
-      data.deactivateAfterSave = true;
-      data.selectDataError = false;
-
-      // Finalizing an AI document: default to returning to the document list
-      data.callback =
-        this.action === 'finalize' && this.aiDocumentId !== null
-          ? 'returnToAiDocuments'
-          : this.initialCallback;
 
       // Store price feature related data
       data.storePriceEnabled = false;
@@ -579,8 +557,6 @@
         },
       ];
 
-      data.initializingTransaction = false;
-
       return data;
     },
 
@@ -619,62 +595,6 @@
         return this.account_currency || this.investment_currency;
       },
 
-      activeCallbackOptions() {
-        return this.callbackOptions.filter((option) => option.enabled);
-      },
-
-      // Native <input type="date"> needs a 'YYYY-MM-DD' string, while
-      // form.date may hold a Date object (see toRRuleDate above) - this
-      // bridges the two without changing the stored type.
-      dateInput: {
-        get() {
-          return toDateInputValue(this.form.date);
-        },
-        set(value) {
-          this.form.date = value || null;
-        },
-      },
-
-      // Predicts whether catching up to today would close this schedule, by checking
-      // whether the rule (anchored at start_date, same as the backend's
-      // TransactionSchedule::catchUpToDate()) has any occurrence left on or after
-      // today. next_date doesn't need to be considered separately: it's always one of
-      // the rule's own occurrences, so "no occurrence on/after today anywhere in the
-      // rule" and "no occurrence on/after today reachable from next_date" agree.
-      catchUpMayCloseSchedule() {
-        if (this.action !== 'enter') {
-          return false;
-        }
-
-        const schedule = this.form.schedule_config;
-        if (!schedule?.frequency || !schedule?.start_date) {
-          return false;
-        }
-
-        const start = toRRuleDate(schedule.start_date);
-        if (!start) {
-          return false;
-        }
-
-        try {
-          const rule = new RRule({
-            freq: RRule[schedule.frequency],
-            interval: schedule.interval || 1,
-            dtstart: start,
-            until: schedule.end_date ? toRRuleDate(schedule.end_date) : null,
-            count: schedule.count || null,
-            byweekday: schedule.by_day
-              ? byDayToRRuleWeekday(schedule.by_day)
-              : null,
-            bymonth: schedule.by_month || null,
-          });
-
-          return rule.after(toRRuleDate(new Date()), true) === null;
-        } catch {
-          return false;
-        }
-      },
-
       // Do we allow the user to edit the base settings?
       isBaseSettingsEditsAllowed() {
         return ['create', 'clone', 'finalize', 'template'].includes(
@@ -695,20 +615,6 @@
     },
 
     watch: {
-      // On change of new schedule start date, adjust original schedule end date to previous day
-      'form.schedule_config.start_date': function (newDate) {
-        this.syncScheduleStartDate(newDate);
-      },
-
-      // Remove the form date value when schedule is enabled, and restore it when disabled
-      'form.schedule': function (newState) {
-        if (this.initializingTransaction) {
-          return;
-        }
-
-        this.form.date = newState ? null : toIsoDateString();
-      },
-
       // Check for existing price when date changes
       'form.date': function () {
         this.checkExistingPrice();
@@ -722,16 +628,22 @@
       transaction(transaction) {
         this.formLoaded = false;
 
-        // TODO: consider using form.update()
-        this.form.reset();
+        this.resetForm();
+        this.storePriceEnabled = false;
 
         // Copy values of existing transaction into component form data
         this.initializeTransaction();
 
-        // Load default value for accounts
-        const accountReady = this.getDefaultAccountDetails(
-          transaction.config.account_id,
-        );
+        // Load default value for account, or clear if not set
+        let accountReady;
+        if (transaction.config.account_id) {
+          accountReady = this.getDefaultAccountDetails(
+            transaction.config.account_id,
+          );
+        } else {
+          clearSelect(this.accountSelect, { silent: true });
+          this.account_currency = null;
+        }
 
         // Load default value for investment, or clear if not set
         let investmentReady;
@@ -747,11 +659,7 @@
         // markFormClean(). The async presets above set config.account_id/investment_id
         // and the currencies that depend on them, so this must wait for both to settle
         // rather than snapshotting right after initializeTransaction().
-        Promise.all([this.selectDataReady, accountReady, investmentReady]).then(
-          () => {
-            this.$nextTick(() => this.markFormClean());
-          },
-        );
+        this.markCleanWhenSettled(accountReady, investmentReady);
       },
 
       existingPriceForDate(value) {
@@ -867,11 +775,7 @@
 
       // Snapshot the settled post-load state (both account/investment details loaded
       // and synced into form.config) as the isDirty() baseline.
-      Promise.all([this.selectDataReady, accountReady, investmentReady]).then(
-        () => {
-          this.$nextTick(() => this.markFormClean());
-        },
-      );
+      this.markCleanWhenSettled(accountReady, investmentReady);
     },
 
     beforeUnmount() {
@@ -880,38 +784,21 @@
     },
 
     methods: {
-      // Load the shared reference data. Everything the selects show, and the currencies looked up on
-      // selection, come from it - no per-click requests.
-      loadReferenceData() {
-        this.selectDataError = false;
-        this.selectDataReady = loadSelectData().then(
-          (data) => {
-            this.selectData = data;
-            if (this.accountSelect?.isLocked) {
-              unlockSelect(this.accountSelect, __('Select account'));
-              unlockSelect(this.investmentSelect, __('Select investment'));
-            }
-          },
-          (error) => {
-            this.selectDataError = true;
-            throw error;
-          },
-        );
-        // The rejection is surfaced through selectDataError; callers that chain on it handle it themselves
-        this.selectDataReady.catch(() => {});
-
-        return this.selectDataReady;
+      // Hook of loadReferenceData()
+      unlockSelects() {
+        if (this.accountSelect?.isLocked) {
+          unlockSelect(this.accountSelect, __('Select account'));
+          unlockSelect(this.investmentSelect, __('Select investment'));
+        }
       },
 
       // Retry a failed load, then apply the presets that were waiting for it
       retrySelectData() {
         this.loadReferenceData().then(() =>
-          Promise.all([
+          this.markCleanWhenSettled(
             this.getDefaultAccountDetails(this.form.config.account_id),
             this.getDefaultInvestmentDetails(this.form.config.investment_id),
-          ]).then(() => {
-            this.$nextTick(() => this.markFormClean());
-          }),
+          ),
         );
       },
 
@@ -946,8 +833,12 @@
           .map((i) => ({ ...i, alias: i.symbol }));
       },
 
+      toItem(entity) {
+        return { ...entity, text: entity.name };
+      },
+
       toItems(entities) {
-        return entities.map((e) => ({ ...e, text: e.name }));
+        return entities.map((e) => this.toItem(e));
       },
 
       // "Other" / "Matches", with a suffix while the other side's currency limits the list
@@ -967,17 +858,9 @@
       },
 
       rankedGroups(candidates, usageMap, otherSide) {
-        const { mostUsed, recent, fill } = rankByUsage(candidates, usageMap);
-
-        return [
-          { id: 'most-used', label: __('Most used'), items: mostUsed },
-          { id: 'recent', label: __('Recent'), items: recent },
-          {
-            id: 'other',
-            label: this.groupLabel('Other', otherSide),
-            items: fill,
-          },
-        ].map((g) => ({ ...g, items: this.toItems(g.items) }));
+        return usageGroups(candidates, usageMap, this.toItem, {
+          otherLabel: this.groupLabel('Other', otherSide),
+        });
       },
 
       accountSuggestions() {
@@ -1041,12 +924,12 @@
         this.reactivateIfInactive(
           item,
           'accounts',
-          this.accountSelect,
+          () => this.form.config.account_id === Number(item.id),
           () => {
+            this.accountSelect.clear(true);
             this.form.config.account_id = null;
             this.account_currency = null;
           },
-          () => this.form.config.account_id === Number(item.id),
         );
       },
 
@@ -1055,70 +938,13 @@
         this.reactivateIfInactive(
           item,
           'investments',
-          this.investmentSelect,
+          () => this.form.config.investment_id === Number(item.id),
           () => {
+            this.investmentSelect.clear(true);
             this.form.config.investment_id = null;
             this.investment_currency = null;
           },
-          () => this.form.config.investment_id === Number(item.id),
         );
-      },
-
-      setActive(kind, id, active) {
-        const url =
-          kind === 'investments'
-            ? window.route('api.v1.investments.patch-active', {
-                investment: id,
-              })
-            : window.route('api.v1.account-entities.patch-active', {
-                accountEntity: id,
-              });
-
-        return window.axios
-          .patch(url, { active })
-          .then(() => upsertEntity(kind, { id, active }));
-      },
-
-      reactivateIfInactive(item, kind, select, reset, isStillSelected) {
-        if (item.active !== false) {
-          return;
-        }
-        const id = Number(item.id);
-
-        // Tracked, so onSubmit() can wait for it: restoreReactivated() must see this entity
-        const activation = this.setActive(kind, id, true)
-          .then(() => this.reactivated.push({ id, kind, name: item.text }))
-          .catch(() => {
-            toastHelpers.showErrorToast(
-              __('Could not reactivate :name.', { name: item.text }),
-            );
-            // A newer pick must stay untouched
-            if (isStillSelected()) {
-              select.clear(true);
-              reset();
-            }
-          });
-        this.pendingActivations.push(activation);
-      },
-
-      // Put back the entities reactivated for this transaction, once it is saved
-      restoreReactivated() {
-        if (this.deactivateAfterSave) {
-          this.reactivated.forEach(({ id, kind }) =>
-            this.setActive(kind, id, false).catch(() => {}),
-          );
-        }
-        this.reactivated = [];
-      },
-
-      notifyReactivatedStayActive() {
-        if (this.reactivated.length > 0 && this.deactivateAfterSave) {
-          toastHelpers.showInfoToast(
-            __(
-              'Reactivated items stay active, because the transaction was not saved.',
-            ),
-          );
-        }
       },
 
       getDefaultAccountDetails(account_id) {
@@ -1170,148 +996,14 @@
         });
       },
 
-      initializeTransaction() {
-        this.initializingTransaction = true;
-
-        if (this.transaction && Object.keys(this.transaction).length > 0) {
-          // Populate form data with already known values
-          this.form.id = this.transaction.id;
-          this.form.transaction_type = this.transaction.transaction_type;
-
-          // Populate date from source transaction as a plain 'YYYY-MM-DD' string - a Date
-          // object here would be re-expressed in UTC by JSON.stringify() on submit, shifting
-          // the calendar day for anyone east of UTC unless the field happens to get touched.
-          this.form.date = toDateInputValue(this.transaction.date) || null;
-
-          this.form.comment = this.transaction.comment;
-          this.form.schedule = this.transaction.schedule ?? false;
-          this.form.reconciled = this.transaction.reconciled ?? false;
-
-          // Copy configuration (handle both saved transactions and AI drafts)
-          const config = this.transaction.config || {};
-          // These may arrive as fixed-scale decimal strings (e.g. "12.5000") - Number()
-          // drops the trailing zeros, the same way MathInput normalizes typed values.
-          ['quantity', 'price', 'commission', 'tax', 'dividend'].forEach(
-            (field) => {
-              const value = config[field];
-              this.form.config[field] = [null, undefined, ''].includes(value)
-                ? value
-                : Number(value);
-            },
-          );
-          this.form.config.account_id = config.account_id;
-          this.form.config.investment_id = config.investment_id;
-
-          // Copy schedule config. Dates are kept as plain 'YYYY-MM-DD' strings, never
-          // Date objects - a Date survives fine in the UI (toDateInputValue reads it with
-          // local getters), but JSON.stringify() on submit serializes it via toISOString(),
-          // which re-expresses it in UTC and can shift the calendar day back by one for
-          // anyone east of UTC unless the field happens to get touched (which replaces it
-          // with a string via the date input's setter, masking the bug).
-          if (this.transaction.transaction_schedule) {
-            this.form.schedule_config.frequency =
-              this.transaction.transaction_schedule.frequency;
-            this.form.schedule_config.count =
-              this.transaction.transaction_schedule.count;
-            this.form.schedule_config.interval =
-              this.transaction.transaction_schedule.interval;
-            this.form.schedule_config.by_day =
-              this.transaction.transaction_schedule.by_day;
-            this.form.schedule_config.by_month =
-              this.transaction.transaction_schedule.by_month;
-
-            this.form.schedule_config.start_date =
-              toDateInputValue(
-                this.transaction.transaction_schedule.start_date,
-              ) || null;
-            this.form.schedule_config.next_date =
-              toDateInputValue(
-                this.transaction.transaction_schedule.next_date,
-              ) || null;
-            this.form.schedule_config.automatic_recording =
-              this.transaction.transaction_schedule.automatic_recording;
-            this.form.schedule_config.end_date =
-              toDateInputValue(
-                this.transaction.transaction_schedule.end_date,
-              ) || null;
-
-            this.form.schedule_config.inflation =
-              this.transaction.transaction_schedule.inflation;
-          }
-
-          // If creating a schedule clone, we need to duplicate the schedule config, and make some adjustments
-          if (this.action === 'replace') {
-            this.form.original_schedule_config = {};
-            this.form.original_schedule_config.frequency =
-              this.form.schedule_config.frequency;
-            this.form.original_schedule_config.count =
-              this.form.schedule_config.count;
-            this.form.original_schedule_config.interval =
-              this.form.schedule_config.interval;
-            this.form.original_schedule_config.by_day =
-              this.form.schedule_config.by_day;
-            this.form.original_schedule_config.by_month =
-              this.form.schedule_config.by_month;
-            this.form.original_schedule_config.inflation =
-              this.form.schedule_config.inflation;
-            // Already a plain string at this point (see the schedule_config copy above).
-            this.form.original_schedule_config.start_date =
-              this.form.schedule_config.start_date;
-            this.form.original_schedule_config.automatic_recording =
-              this.form.schedule_config.automatic_recording;
-
-            // Reset next date of original schedule config to set it ended
-            this.form.original_schedule_config.next_date = undefined;
-
-            // Set new schedule start date to today
-            this.form.schedule_config.start_date = toIsoDateString();
-
-            // If this is a schedule, then set the new next date to today
-            if (this.form.schedule) {
-              this.form.schedule_config.next_date = toIsoDateString();
-            }
-
-            // The end date carried over from the original schedule may now be
-            // in the past relative to the new start date - the new schedule
-            // can't already be over before its first occurrence, so clear it.
-            const newEndDateValue = toDateInputValue(
-              this.form.schedule_config.end_date,
-            );
-            const newStartDateValue = toDateInputValue(
-              this.form.schedule_config.start_date,
-            );
-            if (newEndDateValue && newEndDateValue < newStartDateValue) {
-              this.form.schedule_config.end_date = null;
-            }
-
-            // Set original schedule end date to today - 1 day
-            const originalEndDate = new Date();
-            originalEndDate.setDate(originalEndDate.getDate() - 1);
-            this.form.original_schedule_config.end_date =
-              toIsoDateString(originalEndDate);
-          }
-        }
-
-        this.$nextTick(() => {
-          this.initializingTransaction = false;
-        });
-
-        // Set form action and AI document ID
-        this.form.action = this.action;
-        this.form.ai_document_id = this.aiDocumentId;
-        this.form.transaction_template_id = this.transactionTemplateId;
-
-        // The originalData snapshot itself is taken once the account/investment details
-        // requested by the caller (mounted()/the transaction watcher) have finished
-        // loading - see markFormClean() and its call sites. Assigning config.account_id
-        // above doesn't keep form.originalData in sync the way form.update() does, and
-        // the async presets that follow set it again, together with the currencies.
-      },
-
-      // Snapshot the current state as the "clean" baseline isDirty() compares against.
-      markFormClean() {
-        this.form.update(this.form.data());
-        this.formLoaded = true;
+      // Hook of initializeTransaction(): the configuration (handle both saved transactions and AI drafts)
+      copyTransactionDetails() {
+        const config = this.transaction.config || {};
+        ['quantity', 'price', 'commission', 'tax', 'dividend'].forEach(
+          (field) => (this.form.config[field] = toFormAmount(config[field])),
+        );
+        this.form.config.account_id = config.account_id;
+        this.form.config.investment_id = config.investment_id;
       },
 
       // The select is not v-model bound: the type only changes once the user accepted the data loss
@@ -1389,44 +1081,11 @@
         }
       },
 
-      onCancel() {
-        if (!this.isDirty()) {
-          this.notifyReactivatedStayActive();
-          this.$emit('cancel');
-          return false;
-        }
-
-        confirmAction(__('Are you sure you want to discard any changes?'), {
-          icon: 'warning',
-          target: this.swalTargetSelector,
-        }).then((result) => {
-          if (result.isConfirmed) {
-            this.notifyReactivatedStayActive();
-            this.$emit('cancel');
-          }
-        });
-        return false;
-      },
-
-      // True once any field differs from its state right after the form finished
-      // loading (new/cloned/editing/finalizing, etc - see the originalData snapshot
-      // at the end of initializeTransaction()).
-      isDirty() {
-        return (
-          JSON.stringify(this.form.data()) !==
-          JSON.stringify(this.form.originalData)
-        );
-      },
-
-      // Only the filled fields, in the draft format shared with AI documents (schema v2)
-      buildTemplateDraft() {
+      // Hook of buildTemplateDraft()
+      templateDraftDetails() {
         const config = this.form.config;
 
         return {
-          schema_version: 2,
-          config_type: 'investment',
-          transaction_type: this.form.transaction_type,
-          ...this.compactDraftPart({ comment: this.form.comment }),
           config: this.compactDraftPart({
             account_id: this.draftId(config.account_id),
             investment_id: this.draftId(config.investment_id),
@@ -1439,85 +1098,21 @@
         };
       },
 
-      async onSubmit() {
-        // Let in-flight reactivations settle (they never reject; failures clear the selection)
-        await Promise.all(this.pendingActivations);
-
-        if (this.isTemplate) {
-          this.saveTemplate(this.buildTemplateDraft());
-          return;
-        }
-
-        // Editing an existing transaction needs PATCH method
-        if (this.action === 'edit') {
-          this.form
-            .patch(
-              this.route('api.v1.transactions.update-investment', {
-                transaction: this.form.id,
-              }),
-              this.form,
-            )
-            .then((response) => {
-              this.restoreReactivated();
-              this.$emit(
-                'success',
-                processTransaction(response.data.transaction),
-                {
-                  callback: this.callback,
-                },
-              );
-            });
-          return;
-        }
-
-        // Any type of new transaction needs POST method
-        this.form
-          .post(this.route('api.v1.transactions.store-investment'), this.form)
-          .then(async (response) => {
-            // Count it into the suggestions, so the next entry in this page session ranks correctly
-            if (this.selectData) {
-              applySavedTransaction(this.selectData.usage, {
-                ...response.data.transaction,
-                config_type: 'investment',
-              });
-            }
-            this.restoreReactivated();
-
-            // Store price if enabled
-            const investmentPriceStoredResult = await this.storePriceIfEnabled(
-              response.data.transaction,
-            );
-
-            this.$emit(
-              'success',
-              processTransaction(response.data.transaction),
-              {
-                callback: this.callback,
-                investmentPriceStoredResult: investmentPriceStoredResult,
-              },
-            );
-          });
+      // Hook of onSubmit()
+      prepareSubmit() {
+        return { storePrice: this.storePriceEnabled };
       },
 
-      // Sync the standard schedule start date to the cloned schedule end date
-      syncScheduleStartDate(newDate) {
-        if (!this.form.original_schedule_config) {
-          return;
-        }
-
-        if (
-          !this.$refs.scheduleOriginal ||
-          this.$refs.scheduleOriginal.allowCustomization
-        ) {
-          return;
-        }
-
-        const date = parseIsoDate(newDate);
-        if (!date) {
-          return;
-        }
-        date.setDate(date.getDate() - 1);
-        this.form.original_schedule_config.end_date = toIsoDateString(date);
+      // Hook of onSubmit(): store the price of a new transaction, if enabled
+      async successDetails(response, isNew, { storePrice }) {
+        return isNew
+          ? {
+              investmentPriceStoredResult: await this.storePriceIfEnabled(
+                response.data.transaction,
+                storePrice,
+              ),
+            }
+          : {};
       },
 
       // Clear the investment dropdown (used when resetting the form in modal context)
@@ -1586,8 +1181,8 @@
         }, 500);
       },
 
-      async storePriceIfEnabled(transaction) {
-        if (!this.storePriceEnabled || !transaction.config.price) {
+      async storePriceIfEnabled(transaction, enabled) {
+        if (!enabled || !transaction.config.price) {
           return;
         }
 

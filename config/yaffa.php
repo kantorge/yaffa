@@ -64,6 +64,8 @@ return [
         'conservative_drawdown_percentile' => 1.0,  // conservative estimate: the worst month instead of drawdown_percentile
         'conservative_outflow_percentile' => 0.75,  // conservative estimate: a heavier month instead of the median outflow
     ],
+    // Above this number of matches GET /api/v1/transactions returns an error, unless called with unlimited=1
+    'transaction_search_limit' => 5000,
     'scramble_prod_auth' => env('SCRAMBLE_PROD_AUTH', 'none'),
 
     // Optional settings, used primarily for the public facing Sandbox environment

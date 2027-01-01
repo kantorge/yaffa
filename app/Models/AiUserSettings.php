@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $user_id
  * @property bool $ai_enabled
- * @property bool $prompt_chat_history_enabled
  * @property string $ocr_language
  * @property string|null $generic_document_language
  * @property int|null $image_max_width_vision
@@ -60,12 +59,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereImageQualityVision($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereMatchAutoAcceptThreshold($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereOcrLanguage($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings wherePromptChatHistoryEnabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiUserSettings whereUserId($value)
  * @mixin \Eloquent
  */
-#[Fillable('ai_enabled', 'prompt_chat_history_enabled', 'ocr_language', 'generic_document_language', 'image_max_width_vision', 'image_max_height_vision', 'image_quality_vision', 'image_max_width_tesseract', 'image_max_height_tesseract', 'asset_similarity_threshold', 'asset_max_suggestions', 'match_auto_accept_threshold', 'duplicate_date_window_days', 'duplicate_amount_tolerance_percent', 'duplicate_similarity_threshold', 'same_event_minutes', 'category_matching_mode', 'document_retention_days', 'auto_record_wilson_min', 'auto_record_min_history', 'auto_record_amount_tolerance_percent', 'match_min_margin', 'auto_record_enabled', 'itemization_timeout_days')]
+#[Fillable('ai_enabled', 'ocr_language', 'generic_document_language', 'image_max_width_vision', 'image_max_height_vision', 'image_quality_vision', 'image_max_width_tesseract', 'image_max_height_tesseract', 'asset_similarity_threshold', 'asset_max_suggestions', 'match_auto_accept_threshold', 'duplicate_date_window_days', 'duplicate_amount_tolerance_percent', 'duplicate_similarity_threshold', 'same_event_minutes', 'category_matching_mode', 'document_retention_days', 'auto_record_wilson_min', 'auto_record_min_history', 'auto_record_amount_tolerance_percent', 'match_min_margin', 'auto_record_enabled', 'itemization_timeout_days')]
 class AiUserSettings extends Model
 {
     /** @use HasFactory<\Database\Factories\AiUserSettingsFactory> */
@@ -78,7 +76,6 @@ class AiUserSettings extends Model
         return [
             'ai_enabled' => 'boolean',
             'auto_record_enabled' => 'boolean',
-            'prompt_chat_history_enabled' => 'boolean',
             'image_max_width_vision' => 'integer',
             'image_max_height_vision' => 'integer',
             'image_quality_vision' => 'integer',

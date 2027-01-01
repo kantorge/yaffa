@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Enums\AiTask;
 use App\Exceptions\AiProviderFailureException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FileImportProfileRequest;
 use App\Http\Requests\SuggestFileImportProfileRequest;
 use App\Models\AccountEntity;
-use App\Models\AiProviderConfig;
 use App\Models\FileImportProfile;
+use App\Models\User;
+use App\Services\AiTaskProviderResolver;
 use App\Services\Import\AiImportProfileSuggestionService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -131,17 +133,21 @@ class FileImportProfileApiController extends Controller
     /**
      * Suggest a file import profile
      *
-     * Uses the user's configured AI provider to analyze an uploaded CSV file and suggest
+     * Uses the AI provider of the import profile suggestion task to analyze an uploaded CSV file and suggest
      * a matching file import profile (delimiter, header, column mapping, etc.).
      *
      * @throws AuthorizationException
      */
-    public function suggest(SuggestFileImportProfileRequest $request, AiImportProfileSuggestionService $service): JsonResponse
-    {
+    public function suggest(
+        SuggestFileImportProfileRequest $request,
+        AiImportProfileSuggestionService $service,
+        AiTaskProviderResolver $providerResolver,
+    ): JsonResponse {
+        /** @var User $user */
         $user = $request->user();
 
-        $aiConfig = AiProviderConfig::query()->where('user_id', $user?->id)->first();
-        if (! $aiConfig instanceof AiProviderConfig) {
+        $aiConfig = $providerResolver->providerFor($user, AiTask::ImportProfileSuggestion);
+        if ($aiConfig === null) {
             return response()->json([
                 'message' => 'No AI provider is configured for your account. Please configure an AI provider in your settings before using this feature.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);

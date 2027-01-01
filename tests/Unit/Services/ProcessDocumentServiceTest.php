@@ -267,7 +267,7 @@ class ProcessDocumentServiceTest extends TestCase
         $this->assertIsArray($result['history']);
         $this->assertCount(1, $result['history']);
         $this->assertSame('category_batch_matching', $result['history'][0]['step']);
-        $this->assertFalse($result['history'][0]['include_in_prompt_history']);
+        $this->assertSame('local', $result['history'][0]['mode']);
 
         $historyPrompt = $result['history'][0]['prompt'];
         $historyResponse = $result['history'][0]['response'];
@@ -477,7 +477,7 @@ class ProcessDocumentServiceTest extends TestCase
         $this->assertIsArray($result['history']);
         $this->assertCount(1, $result['history']);
         $this->assertSame('category_batch_matching', $result['history'][0]['step']);
-        $this->assertFalse($result['history'][0]['include_in_prompt_history']);
+        $this->assertSame('fallback', $result['history'][0]['mode']);
         $this->assertStringContainsString('Local Category Batch Matching fallback (AI call failed).', $result['history'][0]['prompt']);
         $this->assertStringContainsString('Operation timed out', $result['history'][0]['prompt']);
         $this->assertStringContainsString('- Recommended Category Id: N/A', $result['history'][0]['response']);

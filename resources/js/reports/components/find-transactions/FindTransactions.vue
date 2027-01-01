@@ -155,6 +155,7 @@
             :inflation-adjusted="inflationAdjusted"
             :transactions="transactions"
             :busy="busy"
+            :not-loaded="notLoaded"
             :matching-items-only="matchingItemsOnly"
             :category-ids="selectedCategories"
             :tag-ids="selectedTags"
@@ -200,6 +201,7 @@
     toIsoDateString,
   } from '@/shared/lib/helpers';
   import { loadInflationAdjusted } from '@/shared/lib/inflation';
+  import { fetchTransactions } from '@/shared/lib/transactions';
   import { buildFilterCacheKey, buildBreakdownCacheKey } from './helpers';
   import * as toastHelpers from '@/shared/lib/toast';
   import FindTransactionSelectCard from './FindTransactionSelectCard.vue';
@@ -290,6 +292,8 @@
           types: false,
         },
         transactions: [],
+        notLoaded: false,
+        requestCounter: 0,
         // First year of a restored breakdown cache, while the transactions are not loaded
         cachedEarliestYear: null,
       };
@@ -669,30 +673,38 @@
 
       getTransactions(options = null) {
         const keepDrillDown = !!(options && options.keepDrillDown === true);
+        const requestId = ++this.requestCounter;
+        // False once a newer search superseded this request
+        const isCurrent = () => requestId === this.requestCounter;
         this.busy = true;
         if (!keepDrillDown) {
           this.drillDownFilter = null;
         }
 
-        window.axios
-          .get('/api/v1/transactions', {
-            params: {
-              date_from: this.dateFrom,
-              date_to: this.dateTo,
-              accounts: this.selectedAccounts,
-              categories: this.selectedCategories,
-              payees: this.selectedPayees,
-              tags: this.selectedTags,
-              types: this.typesFilterParam,
-              investments: this.selectedInvestments,
-            },
-          })
-          .then((response) => {
-            // Only cache when this is the original query, not a drill-down
-            if (!this.returnTo) {
-              this.saveToCache(response.data.data);
+        fetchTransactions(
+          {
+            date_from: this.dateFrom,
+            date_to: this.dateTo,
+            accounts: this.selectedAccounts,
+            categories: this.selectedCategories,
+            payees: this.selectedPayees,
+            tags: this.selectedTags,
+            types: this.typesFilterParam,
+            investments: this.selectedInvestments,
+          },
+          isCurrent,
+        )
+          .then((transactions) => {
+            if (!isCurrent()) {
+              return;
             }
-            this.transactions = response.data.data.map(processTransaction);
+
+            this.notLoaded = transactions === null;
+            // Only cache when this is the original query, not a drill-down
+            if (transactions && !this.returnTo) {
+              this.saveToCache(transactions);
+            }
+            this.transactions = (transactions ?? []).map(processTransaction);
             this.cachedEarliestYear = null;
           })
           .catch((error) => {
@@ -703,7 +715,9 @@
             );
           })
           .finally(() => {
-            this.busy = false;
+            if (isCurrent()) {
+              this.busy = false;
+            }
           });
       },
 

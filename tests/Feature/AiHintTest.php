@@ -80,7 +80,7 @@ it('adds the hints to the extraction prompt only when there are some', function 
     $builder = new AiPromptBuilder();
 
     expect($builder->buildMainExtractionPrompt('doc text'))->not->toContain('USER-DEFINED PATTERNS')
-        ->and($builder->buildMainExtractionPrompt('doc text', null, null, ['Use account Raiffeisen']))
+        ->and($builder->buildMainExtractionPrompt('doc text', ['hints' => ['Use account Raiffeisen']]))
         ->toContain('USER-DEFINED PATTERNS')
         ->toContain('* Use account Raiffeisen');
 });

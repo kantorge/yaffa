@@ -36,6 +36,34 @@ function standardModalIsClosed(): string
     return "!document.querySelector('" . STANDARD_MODAL . "').classList.contains('show')";
 }
 
+// Holds the reactivation of a payee back until window.release() is called, and counts the saves in window.saves
+function holdReactivationAndCountSaves(object $page): void
+{
+    $page->script("() => {
+        window.saves = 0;
+        const { open } = XMLHttpRequest.prototype;
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+            window.saves += method.toUpperCase() === 'POST' && /\\/transactions\\/standard$/.test(url) ? 1 : 0;
+            return open.call(this, method, url, ...rest);
+        };
+        const held = new Promise((resolve) => (window.release = resolve));
+        window.axios.interceptors.request.use(async (config) => {
+            if (config.method === 'patch') {
+                window.reactivating = true;
+                await held;
+            }
+            return config;
+        });
+        window.axios.interceptors.response.use((response) => {
+            if (response.config.method === 'patch') {
+                // A new task: it runs only after the promise chain of the waiting save, which ends in open()
+                setTimeout(() => (window.reactivated = true));
+            }
+            return response;
+        });
+    }");
+}
+
 it('loads the standard transaction form in a modal', function () {
     $page = visit(route('account-entity.show', ['account_entity' => $this->account->id]));
     standardModalOpen($page);
@@ -307,3 +335,239 @@ it('still looks for duplicates when the save is rejected', function () {
     $this->waitForTextIn($page, '#transactionFormStandard .alert-danger', 'The items add up to more than the total amount.');
     $this->waitUntil($page, "document.querySelector('[dusk=\"duplicate-check-status\"]').dataset.status === 'done'");
 });
+
+// Showing the modal is ignored while it is still fading out
+function standardModalIsHidden(): string
+{
+    return "getComputedStyle(document.querySelector('" . STANDARD_MODAL . "')).display === 'none'";
+}
+
+it('keeps nothing of the previously opened transaction in the next one', function () {
+    $category = Category::where('user_id', $this->user->id)->whereNotNull('parent_id')->firstOrFail();
+    $previousPayee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Previous Payee', 'active' => true]);
+    $previousPayee->config->update(['category_id' => $category->id]);
+    $nextPayee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Next Payee', 'active' => true]);
+    $nextPayee->config->update(['category_id' => null]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    $page->script("() => {
+        const send = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function (body) {
+            if (typeof body === 'string' && body.includes('schedule_config')) {
+                window.submitted = JSON.parse(body);
+            }
+            return send.call(this, body);
+        };
+    }");
+
+    // A rejected save leaves its errors on the form
+    $page->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, "document.querySelector('#transactionFormStandard .alert-danger')");
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->waitUntil($page, standardModalIsHidden());
+
+    // An instance of a schedule, with a payee that has a default category
+    $page->script("() => window.dispatchEvent(new CustomEvent('initiateEnterInstance', { detail: { transaction: {
+        id: 1, config_type: 'standard', transaction_type: 'withdrawal', date: '2026-01-31', schedule: false,
+        config: { account_from_id: {$this->account->id}, account_to_id: {$previousPayee->id}, amount_from: '55.0000', amount_to: '55.0000' },
+        transaction_schedule: { frequency: 'MONTHLY', interval: 3, start_date: '2026-01-31', next_date: '2026-01-31' },
+    } } }))");
+    $this->waitUntil($page, "document.querySelector('" . STANDARD_MODAL . "').classList.contains('show')
+        && document.querySelector('#transactionFormStandard').dataset.loaded === 'true'
+        && document.querySelector('#account_to').tomselect.getValue() === '{$previousPayee->id}'");
+    $page->assertNotPresent('#transactionFormStandard .alert-danger');
+    $this->clearTomSelect($page, 'account_to');
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    standardModalOpen($page);
+    $this->chooseTomSelectOption($page, 'account_to', 'Next Payee', 'Next Payee');
+    $page->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, 'window.submitted?.config.amount_from == 10');
+
+    $submitted = $page->script('() => window.submitted');
+    expect($submitted['schedule_config'])->toEqual(['frequency' => 'DAILY', 'interval' => 1])
+        ->and($submitted['remaining_payee_default_category_id'])->toBeNull()
+        ->and($submitted['remaining_payee_default_amount'])->toEqual(0);
+})->group('extended');
+
+it('keeps the default category of a payee when the next transaction has the same one', function () {
+    $category = Category::where('user_id', $this->user->id)->whereNotNull('parent_id')->firstOrFail();
+    $payee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Repeated Payee', 'active' => true]);
+    $payee->config->update(['category_id' => $category->id]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->waitUntil($page, standardModalIsHidden());
+
+    // The same payee and amount twice in a row
+    foreach (['2026-01-10', '2026-01-11'] as $date) {
+        $page->script("() => window.dispatchEvent(new CustomEvent('initiateCreateFromDraft', { detail: {
+            type: 'standard', action: 'create', transaction: {
+                transaction_type: 'withdrawal', date: '{$date}', schedule: false,
+                config: { account_from_id: {$this->account->id}, account_to_id: {$payee->id}, amount_from: 25, amount_to: 25 },
+            },
+        } }))");
+        $this->waitUntil($page, "document.querySelector('" . STANDARD_MODAL . "').classList.contains('show')
+            && document.querySelector('#transactionFormStandard').dataset.loaded === 'true'
+            && document.querySelector('#standard-date').value === '{$date}'");
+        $page->click('#transactionFormStandard-Save');
+        $this->waitUntil($page, standardModalIsHidden());
+
+        $items = Transaction::orderByDesc('id')->first()->transactionItems;
+        expect($items)->toHaveCount(1)
+            ->and($items->first()->category_id)->toBe($category->id)
+            ->and($items->first()->amount->getAmount()->toFloat())->toEqual(25);
+    }
+})->group('extended');
+
+it('leaves a payee reactivated for a discarded transaction active when the next one is saved', function (bool $stillInFlight) {
+    $payee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Dormant Bakery', 'active' => false]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    // Records the reactivation calls, and can hold them back until window.release() is called
+    $page->script("() => {
+        window.activeChanges = [];
+        const held = new Promise((resolve) => (window.release = resolve));
+        window.axios.interceptors.request.use(async (config) => {
+            if (config.method === 'patch') {
+                window.activeChanges.push(config.data.active);
+                await (" . ($stillInFlight ? 'true' : 'false') . ' && held);
+            }
+            return config;
+        });
+    }');
+
+    $this->searchTomSelect($page, 'account_to', 'Dormant Bakery');
+    $page->click("#account_to-ts-dropdown [data-value=\"{$payee->id}\"]");
+    $this->waitUntil($page, $stillInFlight
+        ? 'window.activeChanges.length === 1'
+        : "document.querySelector('#checkbox-deactivate-reactivated')");
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    standardModalOpen($page);
+    $page->script('() => window.release()');
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->assertNotPresent('#checkbox-deactivate-reactivated')
+        ->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, standardModalIsHidden());
+
+    $page->assertScript('window.activeChanges', [true]);
+    expect($payee->fresh()->active)->toBeTrue();
+})->with(['already reactivated' => false, 'reactivation still in flight' => true])->group('extended');
+
+it('restores the payee of a transaction that is still being saved when the next one is opened', function () {
+    $create = fn (string $name) => AccountEntity::factory()->asPayee($this->user)->create(['name' => $name, 'active' => false]);
+    [$saved, $next] = [$create('Dormant Bakery'), $create('Dormant Butcher')];
+    $pick = function (object $page, AccountEntity $payee): void {
+        $this->searchTomSelect($page, 'account_to', $payee->name);
+        $page->click("#account_to-ts-dropdown [data-value=\"{$payee->id}\"]");
+        $this->waitUntil($page, "document.querySelector('#checkbox-deactivate-reactivated')");
+    };
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    // Holds the save back until window.release() is called
+    $page->script("() => {
+        const { open, send } = XMLHttpRequest.prototype;
+        const held = new Promise((resolve) => (window.release = resolve));
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+            this.isSave = method.toUpperCase() === 'POST' && /\\/transactions\\/(standard|investment)$/.test(url);
+            return open.call(this, method, url, ...rest);
+        };
+        XMLHttpRequest.prototype.send = function (body) {
+            if (!this.isSave) {
+                return send.call(this, body);
+            }
+            window.saving = true;
+            held.then(() => send.call(this, body));
+        };
+    }");
+    $page->script("() => {
+        window.deactivated = 0;
+        window.axios.interceptors.response.use((response) => {
+            window.deactivated += response.config.method === 'patch' && response.config.data === '{\"active\":false}' ? 1 : 0;
+            return response;
+        });
+    }");
+
+    $pick($page, $saved);
+    $page->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, 'window.saving');
+    $page->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    standardModalOpen($page);
+    $pick($page, $next);
+    $page->script('() => window.release()');
+    $this->waitUntil($page, 'window.deactivated > 0');
+
+    expect($saved->fresh()->active)->toBeFalse()
+        ->and($next->fresh()->active)->toBeTrue();
+    // The next transaction still has its own payee to restore
+    $page->assertPresent('#checkbox-deactivate-reactivated');
+})->group('extended');
+
+it('does not save the next transaction for a discarded one that was waiting for a reactivation', function () {
+    $payee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Dormant Bakery', 'active' => false]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    holdReactivationAndCountSaves($page);
+
+    $this->searchTomSelect($page, 'account_to', 'Dormant Bakery');
+    $page->click("#account_to-ts-dropdown [data-value=\"{$payee->id}\"]");
+    $this->waitUntil($page, 'window.reactivating');
+    $page->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save')
+        ->click(STANDARD_MODAL . ' .modal-header .btn-close');
+    $this->confirmSwal($page);
+    $this->waitUntil($page, standardModalIsHidden());
+
+    // Complete enough to be saved, but the user has not done so
+    standardModalOpen($page);
+    $this->chooseTomSelectOption($page, 'account_to', 'Auchan', 'Auchan');
+    $page->type('#transaction_amount_from', '20');
+    $page->script('() => window.release()');
+    $this->waitUntil($page, 'window.reactivated');
+    $page->assertScript('window.saves', 0);
+
+    $page->click('#transactionFormStandard-Save');
+    $this->waitUntil($page, standardModalIsHidden());
+    $page->assertScript('window.saves', 1);
+})->group('extended');
+
+it('handles a save waiting for a reactivation once, and not at all if it is discarded', function (?string $discardWith, int $saves) {
+    $payee = AccountEntity::factory()->asPayee($this->user)->create(['name' => 'Dormant Bakery', 'active' => false]);
+
+    $page = standardModalOpen(visit(route('account-entity.show', ['account_entity' => $this->account->id])));
+    holdReactivationAndCountSaves($page);
+
+    $this->searchTomSelect($page, 'account_to', 'Dormant Bakery');
+    $page->click("#account_to-ts-dropdown [data-value=\"{$payee->id}\"]");
+    $this->waitUntil($page, 'window.reactivating');
+    $page->type('#transaction_amount_from', '10')
+        ->click('#transactionFormStandard-Save');
+
+    if ($discardWith) {
+        $page->click(STANDARD_MODAL . ' ' . $discardWith);
+        $this->confirmSwal($page);
+        $this->waitUntil($page, standardModalIsHidden());
+    } else {
+        $page->click('#transactionFormStandard-Save');
+    }
+
+    $page->script('() => window.release()');
+    $this->waitUntil($page, 'window.reactivated');
+    $page->assertScript('window.saves', $saves);
+    $this->waitUntil($page, standardModalIsHidden());
+})->with([
+    'discarded with the close button' => ['.modal-header .btn-close', 0],
+    'discarded with the cancel button' => ['.transaction-form-buttons .btn-secondary', 0],
+    'save clicked twice' => [null, 1],
+])->group('extended');

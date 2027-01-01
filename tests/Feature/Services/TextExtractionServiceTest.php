@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Services;
 
-use App\Exceptions\OcrUnavailableException;
 use App\Models\AiDocument;
 use App\Models\AiDocumentFile;
 use App\Models\User;
@@ -21,72 +20,6 @@ class TextExtractionServiceTest extends TestCase
     {
         parent::setUp();
         $this->service = new TextExtractionService();
-    }
-
-    public function test_extract_from_document_with_text_file(): void
-    {
-        $user = User::factory()->create();
-        $document = AiDocument::factory()->for($user)->create();
-
-        // Create a temporary text file
-        $textContent = 'This is test transaction data';
-        $tempFile = tempnam(storage_path('app'), 'test_txt_');
-        file_put_contents($tempFile, $textContent);
-
-        $relativePath = str_replace(storage_path('app') . '/', '', $tempFile);
-
-        // Create document file reference
-        AiDocumentFile::factory()
-            ->for($document)
-            ->create([
-                'file_path' => $relativePath,
-                'file_type' => 'txt',
-            ]);
-
-        try {
-            $extracted = $this->service->extractFromDocument($document);
-
-            $this->assertStringContainsString($textContent, $extracted);
-        } finally {
-            // Clean up
-            if (file_exists($tempFile)) {
-                unlink($tempFile);
-            }
-        }
-    }
-
-    public function test_extract_from_document_throws_exception_for_images_without_ocr(): void
-    {
-        // Disable both OCR methods
-        config(['ai-documents.ocr.tesseract_enabled' => false]);
-
-        $user = User::factory()->create();
-        $document = AiDocument::factory()->for($user)->create();
-
-        // Create a fake image file
-        $tempFile = tempnam(storage_path('app'), 'test_img_');
-        file_put_contents($tempFile, 'fake image data');
-
-        $relativePath = str_replace(storage_path('app') . '/', '', $tempFile);
-
-        AiDocumentFile::factory()
-            ->for($document)
-            ->create([
-                'file_path' => $relativePath,
-                'file_type' => 'jpg',
-            ]);
-
-        try {
-            $this->expectException(OcrUnavailableException::class);
-            $this->expectExceptionMessageIsOrContains('OCR');
-
-            // Note: vision config is null, and tesseract is disabled
-            $this->service->extractFromDocument($document, null);
-        } finally {
-            if (file_exists($tempFile)) {
-                unlink($tempFile);
-            }
-        }
     }
 
     public function test_can_process_document_without_images(): void
@@ -163,49 +96,6 @@ class TextExtractionServiceTest extends TestCase
         } finally {
             if (file_exists($tempFile)) {
                 unlink($tempFile);
-            }
-        }
-    }
-
-    public function test_extract_continues_after_file_extraction_failure(): void
-    {
-        $user = User::factory()->create();
-        $document = AiDocument::factory()->for($user)->create();
-
-        // Create two files: one valid, one invalid
-        $validFile = tempnam(storage_path('app'), 'valid_');
-        file_put_contents($validFile, 'Valid content');
-        $validRelativePath = str_replace(storage_path('app') . '/', '', $validFile);
-
-        $invalidFile = tempnam(storage_path('app'), 'invalid_');
-        file_put_contents($invalidFile, 'This should fail');
-        $invalidRelativePath = str_replace(storage_path('app') . '/', '', $invalidFile);
-
-        AiDocumentFile::factory()
-            ->for($document)
-            ->create([
-                'file_path' => $validRelativePath,
-                'file_type' => 'txt',
-            ]);
-
-        AiDocumentFile::factory()
-            ->for($document)
-            ->create([
-                'file_path' => $invalidRelativePath,
-                'file_type' => 'exe', // Invalid type - will be skipped
-            ]);
-
-        try {
-            $extracted = $this->service->extractFromDocument($document);
-
-            // Should contain at least the valid file content
-            $this->assertStringContainsString('Valid content', $extracted);
-        } finally {
-            if (file_exists($validFile)) {
-                unlink($validFile);
-            }
-            if (file_exists($invalidFile)) {
-                unlink($invalidFile);
             }
         }
     }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Casts\MoneyCast;
 use App\Enums\TransactionType;
 use App\Events\TransactionDeleted;
 use App\Events\TransactionUpdated;
@@ -12,9 +11,7 @@ use App\Http\Requests\API\FindTransactionsRequest;
 use App\Http\Requests\API\GetScheduledItemsRequest;
 use App\Http\Requests\TransactionRequest;
 use App\Http\Traits\CurrencyTrait;
-use App\Models\Account;
 use App\Models\Budget;
-use App\Models\Currency;
 use App\Models\Transaction;
 use App\Models\TransactionDetailInvestment;
 use App\Models\TransactionDetailStandard;
@@ -22,8 +19,7 @@ use App\Services\CategoryService;
 use App\Services\SameEventClassifier;
 use App\Services\TransactionCreationService;
 use App\Services\TransactionItemMergeService;
-use Brick\Math\RoundingMode;
-use Brick\Money\Money;
+use App\Services\TransactionSearchService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +30,7 @@ use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedJsonResponse;
 
 #[Middleware('auth:sanctum')]
 #[Middleware('verified')]
@@ -54,6 +51,7 @@ class TransactionApiController extends Controller
     public function __construct(
         private TransactionItemMergeService $mergeService,
         private TransactionCreationService $creationService,
+        private TransactionSearchService $searchService,
     ) {
         $this->categoryService = new CategoryService();
     }
@@ -337,8 +335,11 @@ class TransactionApiController extends Controller
      *
      * Searches transactions by date range and related entities such as
      * accounts, categories, payees, and tags.
+     *
+     * If more than 5,000 transactions match, none are returned: the response is a 422 with the error code
+     * `TOO_MANY_TRANSACTIONS`, the count and the limit. Narrow the filters, or set `unlimited` to get all of them.
      */
-    public function findTransactions(FindTransactionsRequest $request): JsonResponse
+    public function findTransactions(FindTransactionsRequest $request): JsonResponse|StreamedJsonResponse
     {
         // A request without any search criteria will return an empty response to avoid loading all transactions
         if (!$request->hasAny([
@@ -360,220 +361,44 @@ class TransactionApiController extends Controller
             );
         }
 
-        $user = $request->user();
+        $filters = $request->validated();
 
-        // Check if only count is requested
-        $onlyCount = $request->has('only_count');
-
-        // Get list of requested categories
-        // This also ensures that child categories are loaded for all parents
-        $categories = $this->categoryService->getChildCategories($request->validated('categories') ?? []);
-
-        // Get standard transactions matching any provided criteria
-        $standardQuery = Transaction::where('user_id', $user->id)
-            ->where('schedule', false)
-            ->byType('standard')
-            ->when($request->has('date_from'), function ($query) use ($request) {
-                $query->where('date', '>=', $request->validated('date_from'));
-            })
-            ->when($request->has('date_to'), function ($query) use ($request) {
-                $query->where('date', '<=', $request->validated('date_to'));
-            })
-            ->when($request->has('accounts') && $request->validated('accounts'), function ($query) use ($request) {
-                $query->whereIn('config_id', function ($query) use ($request) {
-                    $query->select('id')
-                        ->from('transaction_details_standard')
-                        ->whereIn('account_from_id', $request->validated('accounts'))
-                        ->orWhereIn('account_to_id', $request->validated('accounts'));
-                });
-            })
-            ->when($request->has('payees') && $request->validated('payees'), function ($query) use ($request) {
-                $query->whereIn('config_id', function ($query) use ($request) {
-                    $query->select('id')
-                        ->from('transaction_details_standard')
-                        ->whereIn('account_from_id', $request->validated('payees'))
-                        ->orWhereIn('account_to_id', $request->validated('payees'));
-                });
-            })
-            ->when($request->has('categories') && $request->validated('categories'), function ($query) use ($categories) {
-                $query->whereIn('id', function ($query) use ($categories) {
-                    $query->select('transaction_id')
-                        ->from('transaction_items')
-                        ->whereIn('category_id', $categories->pluck('id'));
-                });
-            })
-            ->when($request->has('tags') && $request->validated('tags'), function ($query) use ($request) {
-                $query->whereIn('id', function ($query) use ($request) {
-                    $query->select('transaction_id')
-                        ->from('transaction_items')
-                        ->whereIn('id', function ($query) use ($request) {
-                            $query->select('transaction_item_id')
-                                ->from('transaction_items_tags')
-                                ->whereIn('tag_id', $request->validated('tags'));
-                        });
-                });
-            })
-            ->when($request->has('types') && $request->validated('types'), function ($query) use ($request) {
-                $query->whereIn('transaction_type', $request->validated('types'));
-            })
-            // Investments are an investment-only concept: a standard transaction can never match one
-            ->when($request->has('investments') && $request->validated('investments'), function ($query) {
-                $query->whereRaw('1 = 0');
-            });
-
-        // Get investment transactions matching any provided criteria
-        // This part of the query is run only if relevant search criteria is provided, and no other search criteria is provided
-        if ($request->hasAny(['date_from', 'date_to', 'accounts', 'types', 'investments'])
-            && !($request->hasAny(['categories', 'payees', 'tags']))) {
-            $investmentQuery = Transaction::where('user_id', $user->id)
-                ->where('schedule', false)
-                ->byType('investment')
-                ->when($request->has('date_from'), function ($query) use ($request) {
-                    $query->where('date', '>=', $request->validated('date_from'));
-                })
-                ->when($request->has('date_to'), function ($query) use ($request) {
-                    $query->where('date', '<=', $request->validated('date_to'));
-                })
-                ->when($request->has('accounts') && $request->validated('accounts'), function ($query) use ($request) {
-                    $query->whereIn('config_id', function ($query) use ($request) {
-                        $query->select('id')
-                            ->from('transaction_details_investment')
-                            ->whereIn('account_id', $request->validated('accounts'));
-                    });
-                })
-                ->when($request->has('types') && $request->validated('types'), function ($query) use ($request) {
-                    $query->whereIn('transaction_type', $request->validated('types'));
-                })
-                ->when($request->has('investments') && $request->validated('investments'), function ($query) use ($request) {
-                    $query->whereIn('config_id', function ($query) use ($request) {
-                        $query->select('id')
-                            ->from('transaction_details_investment')
-                            ->whereIn('investment_id', $request->validated('investments'));
-                    });
-                });
-        } else {
-            $investmentQuery = Transaction::where('user_id', $user->id)  // User ID is used for security reasons
-                ->where('schedule', false)->byType('investment') // Pretend that we are searching for investment transactions
-                ->whereRaw('1 = 0'); // Make sure that the query returns no results
-        }
-
-        // Return only count of transactions if requested
-        if ($onlyCount) {
-            $count = $standardQuery->count() + $investmentQuery->count();
-
+        if ($request->has('only_count')) {
             return response()->json(
                 [
                     'data' => [],
-                    'count' => $count,
+                    'count' => $this->searchService->count($request->user(), $filters),
                 ],
                 Response::HTTP_OK
             );
         }
 
-        $standardTransactions = $standardQuery
-            ->with([
-                'config',
-                'config.accountFrom',
-                'config.accountTo',
-                'currency',
-                'transactionItems',
-                'transactionItems.tags',
-                'transactionItems.category',
-                'transactionItems.category.parent',
-            ])
-            ->get()
-            ->loadMorph(
-                'config.accountFrom',
-                [
-                    Account::class => ['config', 'config.currency'],
-                ]
-            )
-            ->loadMorph(
-                'config.accountTo',
-                [
-                    Account::class => ['config', 'config.currency'],
-                ]
-            );
+        // Counted before loading anything. Never return a partial list: the reports sum up what they get.
+        if (! $request->boolean('unlimited')) {
+            $limit = config('yaffa.transaction_search_limit');
+            $count = $this->searchService->count($request->user(), $filters);
 
-        $investmentTransactions = $investmentQuery
-            ->with([
-                'config',
-                'config.account',
-                'config.account.config',
-                'config.account.config.currency',
-                'config.investment',
-                'currency',
-                'transactionSchedule',
-            ])
-            ->get();
+            if ($count > $limit) {
+                $message = __('Too many transactions match the filters (:count, the limit is :limit).', [
+                    'count' => $count,
+                    'limit' => $limit,
+                ]);
 
-        $transactions = $standardTransactions->concat($investmentTransactions);
-
-        // We need to load the currency rates for the transactions
-
-        // Get monthly average currency rate for all currencies against base currency
-        $baseCurrency = $this->getBaseCurrency();
-        $allRatesMap = $this->allCurrencyRatesByMonth();
-
-        // Loop through all transactions and add the currency rate to the base currency
-        // Also, calculate the amount in the base currency for the transaction and all its items, if applicable
-        $transactions->map(function ($transaction) use ($baseCurrency, $allRatesMap) {
-            // Keep the exact decimal rate for Money arithmetic below; currencyRateToBase
-            // itself stays a plain numeric API field, as it always has been.
-            $exactRate = $this->getLatestRateFromMap(
-                $transaction->currency_id,
-                $transaction->date,
-                $allRatesMap,
-                $baseCurrency->id
-            ) ?? '1';
-            $transaction->currencyRateToBase = (float) $exactRate;
-
-            // Extend the optional amount_to and amount_from fields in the config
-            if ($transaction->config instanceof TransactionDetailStandard) {
-                if (! $transaction->config->amount_to->isZero()) {
-                    $transaction->config->amount_to_base = $this->convertToBase(
-                        $transaction->config->amount_to,
-                        $baseCurrency,
-                        $exactRate
-                    );
-                }
-                if (! $transaction->config->amount_from->isZero()) {
-                    $transaction->config->amount_from_base = $this->convertToBase(
-                        $transaction->config->amount_from,
-                        $baseCurrency,
-                        $exactRate
-                    );
-                }
+                return response()->json([
+                    'message' => $message,
+                    'error' => [
+                        'code' => 'TOO_MANY_TRANSACTIONS',
+                        'message' => $message,
+                        'count' => $count,
+                        'limit' => $limit,
+                    ],
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
+        }
 
-            // Extend the amount field in the items
-            $transaction->transactionItems->map(function ($item) use ($exactRate, $baseCurrency) {
-                $item->amount_in_base = $this->convertToBase($item->amount, $baseCurrency, $exactRate);
-            });
-
-            return $transaction;
-        });
-
-        return response()->json(
-            [
-                'data' => $transactions,
-            ],
-            Response::HTTP_OK
-        );
-    }
-
-    /**
-     * Convert a Money amount into the user's base currency at the given rate, returning
-     * a decimal string (matching the wire format of the cast-backed money fields this
-     * value sits alongside in the response). Reuses the source amount's own scale for the
-     * converted value, since no persisted column governs this transient, derived field.
-     */
-    private function convertToBase(Money $amount, Currency $baseCurrency, string $rate): string
-    {
-        $scale = $amount->getAmount()->getScale();
-        $targetCurrency = MoneyCast::currencyFor($baseCurrency, $scale);
-
-        return (string) $amount->convertedTo($targetCurrency, $rate, roundingMode: RoundingMode::HalfUp)->getAmount();
+        return response()->streamJson([
+            'data' => $this->searchService->find($request->user(), $filters),
+        ]);
     }
 
     /**

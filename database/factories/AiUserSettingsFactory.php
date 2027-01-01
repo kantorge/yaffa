@@ -21,7 +21,6 @@ class AiUserSettingsFactory extends Factory
         return [
             'user_id' => User::factory(),
             'ai_enabled' => false,
-            'prompt_chat_history_enabled' => true,
             'ocr_language' => 'eng',
             'generic_document_language' => null,
             'image_max_width_vision' => null,

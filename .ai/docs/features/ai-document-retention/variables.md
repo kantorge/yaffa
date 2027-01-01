@@ -26,4 +26,3 @@ None introduced. The feature adds no keys, tokens, or credentials, and nothing i
 - [ ] Storage backup exists for `storage/app/ai_documents` and the DB (deleted documents cannot be restored).
 - [ ] Migrations run in a maintenance window if `transactions` is large (FK drop/re-add rebuilds the table on MySQL).
 - [ ] Operators of Google Drive imports without a post-import action understand the re-import behaviour.
-- [ ] No `storage/app/duskapiconf_tmp.txt` on the server (would override `config()` values).

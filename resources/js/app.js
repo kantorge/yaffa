@@ -54,7 +54,7 @@ if (document.readyState === 'loading') {
 }
 
 // Clear button of the shared sidebar table search (tablefilter-sidebar-search.blade.php).
-// Firing input/keyup lets whatever search listener the page registered redraw its table.
+// Firing input lets whatever search listener the page registered redraw its table.
 document.addEventListener('click', (event) => {
   if (!event.target.closest('[data-table-search-clear]')) {
     return;
@@ -67,7 +67,6 @@ document.addEventListener('click', (event) => {
 
   input.value = '';
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
 });
 
 // The "pre-render" class (see master.blade.php and _layout.scss) disables the sidebar/
@@ -95,6 +94,13 @@ $(function () {
       account_entity: this.value,
     });
   });
+  const accountSelect = document.getElementById('jump_to_account');
+  if (accountSelect) {
+    // Loaded separately, as Tom Select is not needed for anything else on most pages
+    import('@/shared/lib/ui/accountJumpSelect').then((module) =>
+      module.initializeAccountJumpSelect(accountSelect),
+    );
+  }
 
   // Generally available cancel button with confirmation, only asked when the form is dirty
   $('.cancel.confirm-needed').each(function () {

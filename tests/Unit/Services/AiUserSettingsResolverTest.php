@@ -30,7 +30,6 @@ class AiUserSettingsResolverTest extends TestCase
             'ocr_language' => 'fra',
             'generic_document_language' => 'French',
             'asset_similarity_threshold' => 0.777,
-            'prompt_chat_history_enabled' => false,
             'category_matching_mode' => 'parent_only',
             'document_retention_days' => 45,
         ]);
@@ -40,7 +39,6 @@ class AiUserSettingsResolverTest extends TestCase
         $this->assertSame('fra', $resolved['ocr_language']);
         $this->assertSame('French', $resolved['generic_document_language']);
         $this->assertSame(0.777, $resolved['asset_similarity_threshold']);
-        $this->assertFalse($resolved['prompt_chat_history_enabled']);
         $this->assertSame('parent_only', $resolved['category_matching_mode']);
         $this->assertSame(45, $resolved['document_retention_days']);
     }
@@ -70,7 +68,6 @@ class AiUserSettingsResolverTest extends TestCase
         $this->assertSame(85, $resolved['image_quality_vision']);
         $this->assertSame(0.5, $resolved['asset_similarity_threshold']);
         $this->assertSame(10, $resolved['asset_max_suggestions']);
-        $this->assertTrue($resolved['prompt_chat_history_enabled']);
         $this->assertSame(3, $resolved['duplicate_date_window_days']);
         $this->assertSame(10.0, $resolved['duplicate_amount_tolerance_percent']);
         $this->assertSame(0.5, $resolved['duplicate_similarity_threshold']);
@@ -129,7 +126,6 @@ class AiUserSettingsResolverTest extends TestCase
 
         $settings = $this->resolver->updateForUser($user, [
             'ai_enabled' => true,
-            'prompt_chat_history_enabled' => false,
             'ocr_language' => 'hun',
             'generic_document_language' => 'Hungarian',
             'match_auto_accept_threshold' => 0.88,
@@ -137,7 +133,6 @@ class AiUserSettingsResolverTest extends TestCase
         ]);
 
         $this->assertTrue($settings->ai_enabled);
-        $this->assertFalse($settings->prompt_chat_history_enabled);
         $this->assertSame('hun', $settings->ocr_language);
         $this->assertSame('Hungarian', $settings->generic_document_language);
         $this->assertSame(0.88, $settings->match_auto_accept_threshold);
@@ -146,7 +141,6 @@ class AiUserSettingsResolverTest extends TestCase
         $this->assertDatabaseHas('ai_user_settings', [
             'user_id' => $user->id,
             'ai_enabled' => true,
-            'prompt_chat_history_enabled' => false,
             'ocr_language' => 'hun',
             'generic_document_language' => 'Hungarian',
             'category_matching_mode' => 'best_match',

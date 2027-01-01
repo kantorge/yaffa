@@ -31,7 +31,8 @@
     <div class="sidebar-brand sidebar-brand-form d-md-flex">
         @if(isset($accountsForNavbar) && count($accountsForNavbar) > 0)
             <form action="#" method="get">
-                <select name="jump_to_account" id="jump_to_account" class="form-select">
+                <label class="visually-hidden" for="jump_to_account">{{ __('Select account to open') }}</label>
+                <select name="jump_to_account" id="jump_to_account" class="form-select" autocomplete="off">
                     <option value="">{{ __('Select account to open') }}</option>
                     @foreach($accountsForNavbar as $id => $name)
                         <option value="{{ $id }}">{{ $name }}</option>
@@ -85,19 +86,6 @@
                         <a class="dropdown-item" href="{{ route('user.settings') }}">
                             <i class="fa-solid fa-user me-2"></i>
                             {{ __('User settings') }}
-                        </a>
-                        <a class="dropdown-item" href="{{ route('user.ai-settings') }}">
-                            <i class="fa-solid fa-sliders me-2"></i>
-                            {{ __('AI provider settings') }}
-                        </a>
-                        <a class="dropdown-item" href="{{ route('user.investment-provider-settings') }}">
-                            <i class="fa-solid fa-chart-line me-2"></i>
-                            {{ __('Investment provider settings') }}
-                        </a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{{ route('user.maintenance') }}">
-                            <i class="fa-solid fa-wrench me-2"></i>
-                            {{ __('maintenance.title') }}
                         </a>
                         <div class="dropdown-divider"></div>
                         <form method="POST" action="{{ route('logout') }}">
