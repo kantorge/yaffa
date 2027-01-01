@@ -36,6 +36,18 @@ let chart,
   scrollbarX;
 let cachedChartData = null;
 let cachedBand = null;
+// Whether each series is switched off in the legend, by its value field. Kept when the chart is
+// rebuilt, also for the band while the chart has none.
+const hiddenSeries = {};
+
+function rememberHiddenSeries() {
+  chart.series.each((series) => {
+    // A series that has not appeared yet is also "hidden", but not by the user
+    hiddenSeries[series.dataFields.valueY] =
+      series.hidden ||
+      (series.appeared && (series.isHidden || series.isHiding));
+  });
+}
 
 // The running total is on the axis of the other series, or on its own
 function applySingleAxis() {
@@ -46,10 +58,17 @@ function applySingleAxis() {
     seriesBand.yAxis = seriesTotal.yAxis;
   }
   valueAxisTotal.disabled = singleAxis;
+  valueAxis.title.text = singleAxis
+    ? __('Amount')
+    : // On two lines, as it is longer than the axis in some languages
+      `${__('Monthly balance change')} /\n${__('Investment value')}`;
 }
 
 function initChart() {
-  if (chart) chart.dispose();
+  if (chart) {
+    rememberHiddenSeries();
+    chart.dispose();
+  }
 
   applyAmChartsColorTheme(am4core, am4themes_dark);
   const colors = chartColors();
@@ -155,7 +174,13 @@ function initChart() {
 
   valueAxisTotal = chart.yAxes.push(new am4charts.ValueAxis());
   valueAxisTotal.renderer.opposite = true;
+  valueAxisTotal.title.text = __('Running total');
+  valueAxis.title.textAlign = 'middle';
   applySingleAxis();
+
+  chart.series.each((series) => {
+    series.hidden = hiddenSeries[series.dataFields.valueY] ?? false;
+  });
 
   scrollbarX = new am4charts.XYChartScrollbar();
   scrollbarX.series.push(seriesMonhtly);

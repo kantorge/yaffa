@@ -140,29 +140,92 @@ it('keeps the axis of the running total when the theme changes', function () {
     $page->assertNoJavaScriptErrors();
 })->group('extended');
 
-it('shows the cash band on the cash flow chart only when the response has one', function () {
-    $page = visit(route('reports.cashflow'));
-    $this->waitUntil($page, AMCHARTS_DRAWN . " && !document.querySelector('#btnReload').disabled", 20000);
-    // The balance stays far below the band, which has to be in view anyway
-    $load = fn (string $band) => $page->script("() => {
+/** Loads three months into the cash flow chart: a change of 100 each, so the balance stays far below the band */
+function loadCashflow(object $page, string $band): void
+{
+    $page->script("() => {
+        document.querySelector('#chartdiv svg').setAttribute('data-old', '');
         const chartData = ['2025-01-01', '2025-02-01', '2025-03-01'].map((month, i) => ({
             month, account_balance: 100, account_balance_running_total: 100 * (i + 1), investment_value: 0,
         }));
         window.fetch = async () => new Response(JSON.stringify({ chartData, band: {$band} }));
         document.querySelector('#btnReload').click();
     }");
-    $texts = "[...document.querySelectorAll('#chartdiv text')].map((el) => el.textContent.trim())";
-    $legend = "{$texts}.includes('" . __('Cash plan band') . "')";
-    $axisReachesBand = "{$texts}.some((text) => /^\\D*[45][,.\\s]?000\\D*$/.test(text))";
+}
 
-    $load('{ min: 2000, max: 5000 }');
-    $this->waitUntil($page, "{$legend} && {$axisReachesBand}");
+const CASHFLOW_REDRAWN = "document.querySelector('#chartdiv svg') && !document.querySelector('#chartdiv svg[data-old]')";
+
+it('shows the cash band on the axis of the running total, only when the response has one', function () {
+    // The highest visible label of the value axis on one side of the chart, -1 without labels
+    $axisMax = fn (string $side) => "(() => { const box = document.querySelector('#chartdiv').getBoundingClientRect();"
+        . " return Math.max(-1, ...[...document.querySelectorAll('#chartdiv text')].filter((el) => {"
+        . " const rect = el.getBoundingClientRect();"
+        . " return /^\\D*[\\d.,\\s]+\\D*$/.test(el.textContent) && el.checkVisibility({ visibilityProperty: true, opacityProperty: true })"
+        . " && rect.top > box.top + 80 && rect.top < box.bottom - 120"
+        . " && " . ($side === 'left' ? 'rect.right < box.left + 140' : 'rect.left > box.right - 100')
+        . "; }).map((el) => Number(el.textContent.replace(/\\D/g, '')))); })()";
+    $legend = "[...document.querySelectorAll('#chartdiv text')].some((el) => el.textContent.trim() === '" . __('Cash plan band') . "')";
+    // Only the monthly changes (100) are left on the left axis: with the running total it would reach 300
+    $separated = "{$axisMax('right')} >= 5000 && {$axisMax('left')} >= 100 && {$axisMax('left')} < 300";
+
+    // The axis titles: text without digits, outside the legend. That of a disabled axis has no size.
+    $titles = fn (string ...$expected) => "JSON.stringify([...document.querySelectorAll('#chartdiv text')]"
+        . ".filter((el) => !el.closest('[role=switch]') && !/\\d/.test(el.textContent) && el.getBoundingClientRect().width > 0"
+        . " && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))"
+        . ".map((el) => el.textContent.trim())) === JSON.stringify(" . json_encode($expected, JSON_UNESCAPED_SLASHES) . ')';
+    $separateTitles = $titles(__('Monthly balance change') . ' /', __('Investment value'), __('Running total'));
+
+    $page = visit(route('reports.cashflow'));
+    $this->waitUntil($page, AMCHARTS_DRAWN . " && !document.querySelector('#btnReload').disabled", 20000);
+
+    loadCashflow($page, '{ min: 2000, max: 5000 }');
+    $this->waitUntil($page, CASHFLOW_REDRAWN . " && {$titles(__('Amount'))} && {$legend} && {$axisMax('left')} >= 5000 && {$axisMax('right')} === -1");
 
     $page->click('label[for="singleAxis"]');
-    $page->select('#theme-select', 'modern-dark');
-    $this->waitUntil($page, "document.documentElement.getAttribute('data-coreui-theme') === 'dark' && {$legend} && {$axisReachesBand}");
+    $this->waitUntil($page, "{$separated} && {$separateTitles}");
 
-    $load('null');
-    $this->waitUntil($page, "{$texts}.length > 5 && !{$legend}");
+    $page->script("() => document.querySelector('#chartdiv svg').setAttribute('data-old', '')");
+    $page->select('#theme-select', 'modern-dark');
+    $this->waitUntil($page, CASHFLOW_REDRAWN . " && {$legend} && {$separated} && {$separateTitles}");
+
+    loadCashflow($page, 'null');
+    $this->waitUntil($page, CASHFLOW_REDRAWN . " && !{$legend} && {$axisMax('right')} >= 300 && {$axisMax('right')} < 5000");
+    $page->assertNoJavaScriptErrors();
+})->group('extended');
+
+it('keeps series hidden in the legend of the cash flow chart when it is rebuilt', function () {
+    $item = fn (string $name) => "[...document.querySelectorAll('#chartdiv [role=switch]')].find((el) => el.textContent.includes('{$name}'))";
+    $state = fn (string $name, string $checked) => "{$item($name)}?.getAttribute('aria-checked') === '{$checked}'";
+    $toggle = fn (object $page, string $name) => $page->script("() => {
+        const item = {$item($name)};
+        item.focus();
+        for (const type of ['keydown', 'keyup']) {
+            item.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+        }
+    }");
+    $band = __('Cash plan band');
+    $total = __('Running total');
+    $monthly = __('Monthly balance change');
+
+    $page = visit(route('reports.cashflow'));
+    $this->waitUntil($page, AMCHARTS_DRAWN . " && !document.querySelector('#btnReload').disabled", 20000);
+
+    loadCashflow($page, '{ min: 2000, max: 5000 }');
+    $this->waitUntil($page, CASHFLOW_REDRAWN . " && {$state($band, 'true')} && {$state($total, 'true')}");
+    $toggle($page, $band);
+    $toggle($page, $total);
+    $this->waitUntil($page, "{$state($band, 'false')} && {$state($total, 'false')}");
+
+    // Without a band, and with one again
+    loadCashflow($page, 'null');
+    $this->waitUntil($page, CASHFLOW_REDRAWN . " && !{$item($band)} && {$state($total, 'false')} && {$state($monthly, 'true')}");
+    loadCashflow($page, '{ min: 2000, max: 5000 }');
+    $this->waitUntil($page, CASHFLOW_REDRAWN . " && {$state($band, 'false')} && {$state($total, 'false')} && {$state($monthly, 'true')}");
+
+    // A series that is shown again stays shown
+    $toggle($page, $total);
+    $this->waitUntil($page, $state($total, 'true'));
+    loadCashflow($page, '{ min: 2000, max: 5000 }');
+    $this->waitUntil($page, CASHFLOW_REDRAWN . " && {$state($band, 'false')} && {$state($total, 'true')}");
     $page->assertNoJavaScriptErrors();
 })->group('extended');

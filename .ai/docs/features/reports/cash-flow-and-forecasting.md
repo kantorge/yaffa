@@ -65,7 +65,7 @@ It is especially relevant when the user wants to:
 - It aggregates by month and transaction type, then converts values to the user's base currency when needed. The query, the per-month conversion, the rate flags and the running total live in `App\Services\CashflowService::monthlyRows()`; the controller only validates, checks the busy state and shapes the response. The cash plan uses the same service (with `$byAccountAndFlow`, which also returns the rows per account, data type and flow), so the two reports can't convert differently; see `.ai/docs/features/cash-plan/`.
 - Account balance summary rows (fact, forecast and budget) are stored one row per `flow` (`income`, `expense`, `transfer`, `investment`); the opening balance row and investment value rows have no flow. The opening balance is dated the month before the account's first transaction, or last month if there is none before this month, so it is never part of the current month's change. This report sums every row, so the split doesn't change its numbers.
 - The frontend renders a mixed chart with monthly balance change bars plus line series for running total and investment value.
-- A toggle allows the user to keep chart series on one axis or split them across axes for readability.
+- A toggle allows the user to keep chart series on one axis or split them across axes for readability. The axis titles follow it: "Amount" for one axis, otherwise the names of the series on each axis.
 - The forecast-oriented behavior depends on precomputed summary values because recalculating every month directly from all historical transactions and all relevant future schedule instances on demand would be unnecessarily expensive.
 
 ## Inputs
