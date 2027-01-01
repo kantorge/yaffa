@@ -47,6 +47,12 @@ class UserRequest extends FormRequest
                 'required',
                 'boolean',
             ],
+            // Optional, so clients that do not know this setting keep working
+            'recharge_start_date' => [
+                'sometimes',
+                'nullable',
+                'date',
+            ],
         ];
     }
 }

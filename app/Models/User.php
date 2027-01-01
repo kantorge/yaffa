@@ -44,6 +44,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @property Carbon $end_date
  * @property string $account_details_date_range
  * @property bool $auto_merge_standard_transaction_items
+ * @property Carbon|null $recharge_start_date
  * @property list<array{type: string, x: int, w: int}>|null $dashboard_layout
  * @property Theme|null $theme
  * @property Carbon|null $created_at
@@ -115,7 +116,7 @@ use Spatie\Onboard\Concerns\Onboardable;
  * @method static Builder<static>|User whereAccountDetailsDateRange($value)
  * @mixin \Eloquent
  */
-#[Fillable('name', 'email', 'password', 'language', 'locale', 'start_date', 'end_date', 'account_details_date_range', 'auto_merge_standard_transaction_items')]
+#[Fillable('name', 'email', 'password', 'language', 'locale', 'start_date', 'end_date', 'account_details_date_range', 'auto_merge_standard_transaction_items', 'recharge_start_date')]
 #[Hidden('password', 'remember_token', 'dashboard_layout', 'theme')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, Onboardable, TwoFactorAuthenticatable
 {
@@ -148,6 +149,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'start_date' => 'datetime',
             'end_date' => 'datetime',
             'auto_merge_standard_transaction_items' => 'boolean',
+            'recharge_start_date' => 'date',
             'dashboard_layout' => 'array',
             'theme' => Theme::class,
         ];

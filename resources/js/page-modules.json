@@ -27,6 +27,8 @@
     "reports.budgetchart": "reports/budgetchart",
     "reports.transactions": "reports/transactions",
     "reports.investment_timeline": "reports/investment-timeline",
+    "reports.recharges.untagged": "recharges/index",
+    "reports.recharges.open": "recharges/index",
     "search": "search/search",
     "import.index": "import/index",
     "ai-documents.index": "ai-documents/index",

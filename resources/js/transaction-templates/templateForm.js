@@ -69,7 +69,9 @@ export default {
       this.form.errors.clear();
       this.form.busy = true;
 
-      (this.templateInfo?.id ? templateForm.patch(url) : templateForm.post(url))
+      return (
+        this.templateInfo?.id ? templateForm.patch(url) : templateForm.post(url)
+      )
         .then((response) =>
           this.$emit('success', response.data.template, {
             callback: 'templates',

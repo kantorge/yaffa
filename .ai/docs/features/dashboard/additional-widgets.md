@@ -13,6 +13,7 @@ shows a message with a link to the currencies.
 | Portfolio by investment group (`portfolioByGroup`) | Total, and a pie chart by investment group | same |
 | Portfolio by account (`portfolioByAccount`) | Total, and a pie chart by the account that holds the investments | same, `holdings` |
 | Free cash on investment accounts (`freeCash`) | Cash on each account that holds investments, and the total | `GET /api/v1/accounts/balance` |
+| Recharges (`rechargeSummary`) | Items without a tag, open claims, settled tags to deactivate. Offered only if a category requires a tag | `GET /api/v1/reports/recharges/summary` |
 
 The pie charts have no labels or legend: hovering a slice shows its name, value and share. Assistive technology gets the slices as a hidden list. In the list widgets, the whole row links to the investment or account.
 

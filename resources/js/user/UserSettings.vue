@@ -175,6 +175,31 @@
             />
           </div>
         </div>
+        <div class="row">
+          <field-label
+            for="recharge_start_date"
+            class="col-form-label col-sm-6"
+            :text="__('Recharge tracking start date')"
+            :help="
+              __(
+                'Hides older untagged items, and claims with no activity since this date, from the recharge reports. A tag with activity on or after this date still counts its full balance, including older items. Leave empty to show everything.',
+              )
+            "
+          ></field-label>
+          <div class="col-sm-6">
+            <input
+              id="recharge_start_date"
+              v-model="rechargeStartDateInput"
+              aria-describedby="recharge_start_date-help"
+              class="form-control"
+              type="date"
+              max="9999-12-31"
+              name="recharge_start_date"
+              data-testid="user-settings-recharge-start-date"
+            />
+            <HasError field="recharge_start_date" :form="form" />
+          </div>
+        </div>
       </div>
       <div class="card-footer">
         <SubmitButton class="btn btn-primary" :form="form">
@@ -229,6 +254,8 @@
         auto_merge_standard_transaction_items:
           window.YAFFA.userSettings.auto_merge_standard_transaction_items ||
           false,
+        recharge_start_date:
+          window.YAFFA.userSettings.recharge_start_date || null,
       }),
     }),
     computed: {
@@ -238,6 +265,14 @@
         },
         set(value) {
           this.form.start_date = value || null;
+        },
+      },
+      rechargeStartDateInput: {
+        get() {
+          return this.form.recharge_start_date || '';
+        },
+        set(value) {
+          this.form.recharge_start_date = value || null;
         },
       },
       endDateInput: {
@@ -269,6 +304,8 @@
                 response.data.data.account_details_date_range;
               window.YAFFA.userSettings.auto_merge_standard_transaction_items =
                 response.data.data.auto_merge_standard_transaction_items;
+              window.YAFFA.userSettings.recharge_start_date =
+                response.data.data.recharge_start_date;
 
               // Emit a custom event to global scope about the result
               toastHelpers.showSuccessToast(__('User settings updated'));

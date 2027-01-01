@@ -3,13 +3,19 @@
 namespace App\Models;
 
 use App\Casts\DecimalCast;
+use App\Casts\MoneyCast;
 use App\Exceptions\CurrencyRateConversionException;
 use App\Http\Traits\CurrencyTrait;
 use App\Http\Traits\ModelOwnedByUserTrait;
+use Brick\Math\BigDecimal;
+use Brick\Money\Exception\UnknownCurrencyException;
+use Brick\Money\Currency as BrickCurrency;
+use Brick\Money\Money;
 use Carbon\Carbon;
 use Database\Factories\CurrencyFactory;
 use Exception;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +37,7 @@ use Kantorge\CurrencyExchangeRates\Facades\CurrencyExchangeRates;
  * @property bool $auto_update
  * @property int|null $generic_decimal_precision
  * @property int|null $detailed_decimal_precision
+ * @property Money|null $recharge_tolerance
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read User $user
@@ -53,12 +60,16 @@ use Kantorge\CurrencyExchangeRates\Facades\CurrencyExchangeRates;
  * @mixin Eloquent
  * @mixin \Eloquent
  */
-#[Fillable('name', 'iso_code', 'base', 'auto_update', 'generic_decimal_precision', 'detailed_decimal_precision')]
+#[Fillable('name', 'iso_code', 'base', 'auto_update', 'generic_decimal_precision', 'detailed_decimal_precision', 'recharge_tolerance')]
+#[Hidden('recharge_tolerance')]
 class Currency extends Model
 {
     use CurrencyTrait;
     use HasFactory;
     use ModelOwnedByUserTrait;
+
+    /** Decimal places of the recharge_tolerance column. */
+    private const int RECHARGE_TOLERANCE_SCALE = 4;
 
     /**
      * Get the attributes that should be cast.
@@ -72,6 +83,7 @@ class Currency extends Model
             'auto_update' => 'boolean',
             'generic_decimal_precision' => 'integer',
             'detailed_decimal_precision' => 'integer',
+            'recharge_tolerance' => MoneyCast::class . ':' . self::RECHARGE_TOLERANCE_SCALE . ',asCurrency',
         ];
     }
 
@@ -252,6 +264,42 @@ class Currency extends Model
         $this->retrieveCurrencyRateToBase(
             $rate->date ?? Carbon::parse('30 days ago') // Fallback to last 30 days
         );
+    }
+
+    /**
+     * How far from zero the balance of a settled claim may be, in this currency.
+     */
+    public function rechargeTolerance(): BigDecimal
+    {
+        return ($this->recharge_tolerance?->getAmount() ?? $this->defaultRechargeTolerance())->strippedOfTrailingZeros();
+    }
+
+    /**
+     * One unit of the last decimal place that amounts are shown with, e.g. 0.01 with two decimals.
+     * Without a precision setting, the usual one of the currency applies.
+     */
+    public function defaultRechargeTolerance(): BigDecimal
+    {
+        $decimals = $this->generic_decimal_precision;
+
+        if ($decimals === null) {
+            try {
+                $decimals = BrickCurrency::of($this->iso_code)->getDefaultFractionDigits();
+            } catch (UnknownCurrencyException) {
+                // Currencies are user-defined, so the code may not exist
+                $decimals = 2;
+            }
+        }
+
+        return BigDecimal::ofUnscaledValue(1, min($decimals, self::RECHARGE_TOLERANCE_SCALE));
+    }
+
+    /**
+     * The currency of this model's own money attributes, for MoneyCast.
+     */
+    public function asCurrency(): self
+    {
+        return $this;
     }
 
     public function setToBase(): bool

@@ -29,6 +29,8 @@ export default {
     return {
       // True once the presets have settled and the isDirty() baseline is taken (see markFormClean())
       formLoaded: false,
+      // Guards against a second save while the first one is still being checked or sent
+      submitting: false,
       initializingTransaction: false,
 
       // Finalizing an AI document: default to returning to the document list
@@ -308,7 +310,26 @@ export default {
     // Its return value is passed to successDetails()
     prepareSubmit() {},
 
+    // Hook of onSubmit(): return false to keep the transaction from being saved (e.g. the user declined a warning)
+    async confirmSubmit() {
+      return true;
+    },
+
     async onSubmit() {
+      // form.busy is only set once the request starts, but the steps before it are asynchronous too
+      if (this.submitting) {
+        return;
+      }
+
+      this.submitting = true;
+      try {
+        await this.submitForm();
+      } finally {
+        this.submitting = false;
+      }
+    },
+
+    async submitForm() {
       // Captured, because another transaction may be opened in the modal while this one is being saved
       const { reactivated } = this;
 
@@ -324,7 +345,11 @@ export default {
       const prepared = this.prepareSubmit();
 
       if (this.isTemplate) {
-        this.saveTemplate(this.buildTemplateDraft());
+        await this.saveTemplate(this.buildTemplateDraft());
+        return;
+      }
+
+      if (!(await this.confirmSubmit())) {
         return;
       }
 
@@ -344,7 +369,7 @@ export default {
             this.form,
           );
 
-      request.then(async (response) => {
+      await request.then(async (response) => {
         // Count it into the suggestions, so the next entry in this page session ranks correctly
         if (isNew && this.selectData) {
           applySavedTransaction(this.selectData.usage, {

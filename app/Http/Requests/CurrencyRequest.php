@@ -55,6 +55,14 @@ class CurrencyRequest extends FormRequest
                 // or Intl.NumberFormat throws when minimumFractionDigits > maximumFractionDigits.
                 'max:10',
             ],
+            'recharge_tolerance' => [
+                'nullable',
+                'numeric',
+                'decimal:0,4',
+                'min:0',
+                // DECIMAL(12,4)
+                'max:99999999.9999',
+            ],
         ];
     }
 

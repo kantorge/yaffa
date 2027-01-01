@@ -70,3 +70,18 @@ it('only offers to delete a category that is not in use', function () {
     }
     $page->assertNoJavaScriptErrors();
 })->group('extended');
+
+it('marks unused values in their own columns when the tag requirement column is shown', function () {
+    $category = Category::factory()->for($this->user)->create([
+        'parent_id' => null,
+        'active' => true,
+        'tag_requirement' => 'required',
+    ]);
+
+    $page = visit(route('categories.index'));
+    $this->waitUntil($page, "document.querySelector('#table button[data-id=\"{$category->id}\"]')");
+
+    // Parent, transactions, budgets, first and last transaction; not the tag requirement (4th)
+    $marked = $page->script("[...document.querySelector('#table button[data-id=\"{$category->id}\"]').closest('tr').cells].flatMap((cell, index) => cell.classList.contains('not-set') ? [index] : [])");
+    expect($marked)->toBe([1, 4, 5, 6, 7]);
+})->group('extended');

@@ -151,10 +151,35 @@ window.table = $(dataTableSelector).DataTable({
       className: 'text-center activeIcon',
     },
     {
+      data: 'tag_requirement',
+      title: __('Tag requirement'),
+      // Only shown once a category requires a tag
+      visible: window.categories.some(
+        (category) =>
+          category.tag_requirement && category.tag_requirement !== 'none',
+      ),
+      render: function (data, type) {
+        if (type !== 'display') {
+          return data;
+        }
+        if (data === 'required') {
+          return `<span class="badge bg-info">${__('Remind me to tag')}</span>`;
+        }
+        if (data === 'required_nil') {
+          return `<span class="badge bg-info">${__('Tag as a claim (should balance to zero)')}</span>`;
+        }
+        return '';
+      },
+      className: 'text-center',
+    },
+    {
       // Display count of associated transactions, linking to the find-transactions
       // report filtered to this category
       data: 'transactions_count_regular',
       title: __('Transactions'),
+      createdCell: function (td, _cellData, rowData) {
+        $(td).toggleClass('not-set', rowData.transactions_count_regular === 0);
+      },
       render: function (data, type, row) {
         if (type !== 'display') {
           return data;
@@ -172,6 +197,9 @@ window.table = $(dataTableSelector).DataTable({
       // schedules and budgets report filtered to this category
       data: 'budgets_count',
       title: __('Budgets'),
+      createdCell: function (td, _cellData, rowData) {
+        $(td).toggleClass('not-set', rowData.budgets_count === 0);
+      },
       render: function (data, type, row) {
         if (type !== 'display') {
           return data;
@@ -188,6 +216,9 @@ window.table = $(dataTableSelector).DataTable({
       // Display first transaction date
       data: 'transactions_min_date',
       title: __('First transaction'),
+      createdCell: function (td, _cellData, rowData) {
+        $(td).toggleClass('not-set', !rowData.transactions_min_date);
+      },
       render: function (data, type) {
         if (type === 'display') {
           return toFormattedDate(
@@ -205,6 +236,9 @@ window.table = $(dataTableSelector).DataTable({
       // Display last transaction date
       data: 'transactions_max_date',
       title: __('Last transaction'),
+      createdCell: function (td, _cellData, rowData) {
+        $(td).toggleClass('not-set', !rowData.transactions_max_date);
+      },
       render: function (data, type) {
         if (type === 'display') {
           return toFormattedDate(
@@ -244,18 +278,6 @@ window.table = $(dataTableSelector).DataTable({
   createdRow: function (row, data) {
     if (!data.parent) {
       $('td:eq(1)', row).addClass('not-set');
-    }
-    if (data.transactions_count_regular === 0) {
-      $('td:eq(3)', row).addClass('not-set');
-    }
-    if (data.budgets_count === 0) {
-      $('td:eq(4)', row).addClass('not-set');
-    }
-    if (!data.transactions_min_date) {
-      $('td:eq(5)', row).addClass('not-set');
-    }
-    if (!data.transactions_max_date) {
-      $('td:eq(6)', row).addClass('not-set');
     }
   },
   order: [[0, 'asc']],

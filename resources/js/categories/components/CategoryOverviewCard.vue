@@ -49,6 +49,21 @@
           <dd class="col-6 text-break">{{ category.description }}</dd>
         </template>
 
+        <template
+          v-if="category.tag_requirement && category.tag_requirement !== 'none'"
+        >
+          <dt class="col-6">{{ __('Tag requirement') }}</dt>
+          <dd class="col-6">
+            <span class="badge bg-info text-wrap">
+              {{
+                category.tag_requirement === 'required_nil'
+                  ? __('Tag as a claim (should balance to zero)')
+                  : __('Remind me to tag')
+              }}
+            </span>
+          </dd>
+        </template>
+
         <dt class="col-6">{{ __('Default aggregation') }}</dt>
         <dd class="col-6">{{ __(aggregationLabel) }}</dd>
 
