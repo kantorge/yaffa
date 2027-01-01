@@ -187,6 +187,7 @@
           target: '#modal-transaction-form-standard',
         }).then((result) => {
           if (result.isConfirmed) {
+            this.$refs.form?.abandonWaitingSave();
             this.hide();
           }
         });
