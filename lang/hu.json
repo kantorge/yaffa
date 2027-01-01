@@ -1277,7 +1277,7 @@
     "This month": "Ez a hónap",
     "This month to date": "Ez a hónap a mai napig",
     "This profile will be pre-selected when you import QIF or CSV transactions for this account.": "Ez a profil előre ki lesz választva, amikor QIF- vagy CSV-tranzakciókat importálsz ehhez a számlához.",
-    "This provider does not require extra investment-specific settings. Make sure the Symbol field is set to a symbol supported by this provider.": "Ez a szolgáltató nem igényel további, befektetés-specifikus beállításokat. Győződj meg arról, hogy a Szimbólum mezőben a szolgáltató által támogatott szimbólum van beállítva.",
+    "Make sure the Symbol field is set to a symbol supported by this provider.": "Győződj meg arról, hogy a Szimbólum mezőben a szolgáltató által támogatott szimbólum van beállítva.",
     "This provider is configured and can be used for automatic updates.": "Ez a szolgáltató konfigurálva van, és használható automatikus frissítésekhez.",
     "This provider needs user-level credentials before it can be scheduled.": "Ennek a szolgáltatónak felhasználói szintű hitelesítő adatokra van szüksége az ütemezés előtt.",
     "This quarter": "Ez a negyedév",
@@ -2209,5 +2209,10 @@
     "Select the account, the investment and the date. The account and the investment must have the same currency.": "Válaszd ki a számlát, a befektetést és a dátumot. A számla és a befektetés pénznemének meg kell egyeznie.",
     "The transaction type decides which of these fields you can fill in. You can also store the price as the price of the investment on that date.": "A tranzakció típusától függ, hogy mely mezőket töltheted ki. Az árat a befektetés adott napi áraként is eltárolhatod.",
     "See the total effect on your account, and choose where to continue after saving.": "Itt látod a számládra gyakorolt teljes hatást, és kiválaszthatod, hol folytatod mentés után.",
+    "Provider quotes prices in": "A szolgáltató árainak egysége",
+    "Main currency unit (e.g. GBP, USD)": "A pénznem fő egysége (pl. GBP, USD)",
+    "1/100 of the currency (e.g. GBX pence)": "A pénznem 1/100 része (pl. GBX penny)",
+    "1/1000 of the currency (e.g. Kuwaiti fils)": "A pénznem 1/1000 része (pl. kuvaiti fils)",
+    "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.": "A letöltött árak mentés előtt átváltásra kerülnek a befektetés pénznemére. A már tárolt árak nem változnak.",
     "The AI provider was changed by another request. Reload it and try again.": "Az AI-szolgáltatót egy másik kérés módosította. Töltsd be újra, és próbáld meg ismét."
 }
