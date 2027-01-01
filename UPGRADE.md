@@ -12,6 +12,26 @@ Breaking changes of major versions, and changes within a major version that may 
 
 Follow the usual update procedure for your hosting option, including `php artisan migrate` (the Docker image runs it on start). Also check the notes below.
 
+### AI: several providers, and a provider per task
+
+Users can now add any number of AI providers and choose which one does which task: reading images, extracting data, matching records, matching categories and suggesting import profiles. Run `php artisan migrate`. Each user's existing provider becomes their default provider, which does every task that has no provider of its own, so no action is needed.
+
+What changes for users:
+
+- **Matching no longer sees the full document.** The requests that match accounts, payees, investments and categories used to repeat all earlier prompts, including the text of the document. Now they only get what they need, such as the name to match, the transaction type and the user's note. The "prompt history" setting that controlled this is removed, and users' choices for it are deleted.
+- **AI hints are now used for matching too**, not only for extracting data. As matching does not see the document, a condition about its text belongs in the trigger text of the hint, not in the hint itself.
+- If a user chooses Tesseract or a provider for reading images, only that one is used. If it fails, the document fails too. If a provider finds no text in an image, that alone is not a failure: the image is skipped, and the document fails if none of its files has any text. Without a choice, Tesseract is still tried first, then the default provider if it can read images (its model supports it, and Vision AI is enabled for it). Otherwise the document fails.
+- The API key is optional for OpenAI-compatible servers.
+
+What changes for API clients (all of these routes need the `settings` ability):
+
+- New routes: `GET|POST /api/v1/ai/providers`, `PATCH|DELETE /api/v1/ai/providers/{id}`, `POST /api/v1/ai/providers/test` and `GET|PATCH /api/v1/ai/tasks`.
+- The `/api/v1/ai/config` routes still work but are deprecated. `GET` returns the default provider, and `POST` still refuses a second provider.
+- **A stored API key is only used with the provider and base URL it was saved for.** This also applies to the deprecated routes. Changing either one requires sending a new `api_key`; for OpenAI-compatible servers, where the key is optional, the old key is removed instead.
+- Updating a provider returns `409` if another request changed its provider, model, URL or key at the same time. Load it again and retry.
+- `prompt_chat_history_enabled` is no longer returned by `/api/v1/ai/settings`, and is ignored if sent.
+- In sandbox mode, the routes that change or test AI providers, or change AI tasks, return `403`.
+
 ### Background jobs: long jobs no longer run twice
 
 A job that ran for more than 90 seconds could be started again while still running. The limit is now 330 seconds. If you set `REDIS_QUEUE_RETRY_AFTER` or `DB_QUEUE_RETRY_AFTER` in your `.env`, remove it or use a value above 300.
@@ -53,6 +73,10 @@ Summary rows are now stored per flow (income, expense, transfer, investment). `p
 During the rebuild, for up to an hour, the cash plan and the cash flow report with forecast return `result: busy`. If old rows remain and no rebuild is running, the reports use the old rows, and the cash plan can show a scheduled transfer as income or expense (with a note about it).
 
 The rebuild also changes the current month's forecast: a budget now counts only what is left of it this month, so spending already recorded is no longer counted twice. Other months are unchanged.
+
+### API: `GET /api/v1/transactions` returns at most 5,000 transactions by default
+
+If more transactions match the filters, the API returns none of them, but a 422 response with `error.code` = `TOO_MANY_TRANSACTIONS`, `error.count` and `error.limit`. API clients should narrow the filters, or add `unlimited=1` to get all matches. `only_count=1` is not limited. In the app, the affected pages ask whether to load all transactions.
 
 ### Development setup: Mailpit replaces MailHog
 

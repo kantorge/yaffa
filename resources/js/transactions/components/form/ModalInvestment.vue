@@ -178,6 +178,7 @@
           target: '#modal-transaction-form-investment',
         }).then((result) => {
           if (result.isConfirmed) {
+            this.$refs.form?.abandonWaitingSave();
             this.hide();
           }
         });

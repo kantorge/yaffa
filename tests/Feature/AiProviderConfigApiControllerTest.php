@@ -164,7 +164,7 @@ class AiProviderConfigApiControllerTest extends TestCase
             ->patchJson(route('api.v1.ai.config.update', ['aiProviderConfig' => $config->id]), [
                 'provider' => 'gemini',
                 'model' => 'gemini-3.6-flash',
-                'api_key' => '',
+                'api_key' => 'new-gemini-key-1234567890',
             ]);
 
         $response->assertStatus(Response::HTTP_OK);

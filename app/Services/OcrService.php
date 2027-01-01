@@ -29,49 +29,61 @@ class OcrService
      * Extract text from an image using OCR
      *
      * Attempts extraction in order of preference:
-     * 1. Tesseract OCR (if enabled and available) - uses original resolution
-     * 2. Vision AI (if enabled and model supports vision) - uses resized image
-     * 3. Throws OcrUnavailableException if neither is available
+     * 1. Tesseract OCR (if allowed and available) - uses original resolution
+     * 2. Vision AI (if the provider can read images) - uses resized image
+     * 3. Throws OcrUnavailableException
      *
      * @param string $filePath Full file path to the image
-     * @param AiProviderConfig|null $visionConfig User's AI config for Vision API fallback
+     * @param AiProviderConfig|null $visionConfig Provider that may read the image, if any
      * @param array<string, mixed>|null $aiUserSettings Resolved per-user AI settings
+     * @param bool $allowTesseract False if the user chose this provider only: its failure is then final
      * @return string Extracted text from the image
      *
-     * @throws OcrUnavailableException if no OCR method is available
+     * @throws OcrUnavailableException if no allowed OCR method is available, or the only allowed one failed
      * @throws Exception if OCR processing fails
      */
-    public function extract(string $filePath, ?AiProviderConfig $visionConfig = null, ?array $aiUserSettings = null): string
-    {
+    public function extract(
+        string $filePath,
+        ?AiProviderConfig $visionConfig = null,
+        ?array $aiUserSettings = null,
+        bool $allowTesseract = true,
+    ): string {
+        $triedTesseract = $allowTesseract && tesseract_is_available();
+        $tesseractError = null;
+
         // Try Tesseract first (local, cheapest)
-        if (tesseract_is_available()) {
+        if ($triedTesseract) {
             try {
                 $text = $this->extractWithTesseract($filePath, $aiUserSettings);
                 if ($text) {
                     return $text;
                 }
             } catch (Exception $e) {
+                $tesseractError = $e;
                 Log::warning("Tesseract extraction failed: {$e->getMessage()}, falling back to Vision API if available");
             }
         }
 
         // Fall back to Vision AI
-        if ($visionConfig?->vision_enabled && $this->modelSupportsVision($visionConfig)) {
+        if ($visionConfig?->canReadImages()) {
             try {
-                $text = $this->extractWithVisionApi($filePath, $visionConfig, $aiUserSettings);
-
-                return $text;
+                return $this->extractWithVisionApi($filePath, $visionConfig, $aiUserSettings);
             } catch (Exception $e) {
                 Log::error("Vision API extraction failed: {$e->getMessage()}");
-                throw $e;
+
+                throw $allowTesseract
+                    ? $e
+                    : new OcrUnavailableException("Reading an image with {$visionConfig->label()} failed: {$e->getMessage()}", previous: $e);
             }
         }
 
-        // No OCR method available
-        throw new OcrUnavailableException(
-            'Document contains images that require OCR processing, but no OCR method is available. '
-            . 'Please enable Tesseract (via Docker) or Vision AI in your provider settings.'
-        );
+        throw new OcrUnavailableException(match (true) {
+            ! $allowTesseract => ($visionConfig?->label() ?? 'The AI provider') . ' is selected for reading images, but it cannot read them. '
+                . 'Please check the provider and the AI tasks in your settings.',
+            $triedTesseract => 'Tesseract could not read an image of the document.',
+            default => 'Document contains images that require OCR processing, but Tesseract is not available, and there is '
+                . 'no AI provider to read them. Please check the providers and the AI tasks in your settings.',
+        }, previous: $tesseractError);
     }
 
     /**
@@ -244,6 +256,8 @@ class OcrService
                 ->withPrompt($prompt, [Image::fromLocalPath($resizedPath)])
                 ->asText();
 
+            AiProviderConfig::assertPrismResponseUsable($response->finishReason);
+
             $text = $response->text;
 
             Log::info("Vision API extracted " . mb_strlen($text) . " characters from image");
@@ -266,36 +280,12 @@ class OcrService
     }
 
     /**
-     * Check if a model supports vision capabilities
-     *
-     * Vision capability is defined in the config for each model.
-     */
-    private function modelSupportsVision(AiProviderConfig $config): bool
-    {
-        // Custom-model providers have no catalogue; trust the user's vision_enabled setting.
-        if (config('ai-documents.providers.' . $config->provider . '.custom_models', false)) {
-            return true;
-        }
-
-        $modelsConfig = config('ai-documents.providers.' . $config->provider . '.models', []);
-
-        // Handle both list and associative array formats
-        if (is_array($modelsConfig) && !array_is_list($modelsConfig)) {
-            // Associative format with metadata
-            return (bool) ($modelsConfig[$config->model]['vision'] ?? false);
-        }
-
-        // List format - assume no vision support
-        return false;
-    }
-
-    /**
      * Check if OCR is available for this document
      */
     public function isAvailable(?AiProviderConfig $visionConfig = null): bool
     {
         $tesseractAvailable = tesseract_is_available();
-        $visionAvailable = $visionConfig?->vision_enabled && $this->modelSupportsVision($visionConfig);
+        $visionAvailable = (bool) $visionConfig?->canReadImages();
 
         return $tesseractAvailable || $visionAvailable;
     }

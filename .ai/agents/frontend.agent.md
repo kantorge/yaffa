@@ -69,6 +69,14 @@ If API behavior or UI requirements are unclear, STOP and ask for clarification.
 
 ---
 
+## Tables on Small Screens
+
+The target for data tables is a compact list on phones instead of horizontal scrolling: details and markup in `.ai/docs/features/adaptive-tables/overview.md`. Follow it for new tables and when a table is reworked anyway; do not convert other tables as a side effect.
+
+Each kind of state has its own icon (active flag, reconciled, other yes/no values): `.ai/docs/features/state-icons/overview.md`.
+
+---
+
 ## Form Help Text
 
 Every form field follows one of three tiers (details and markup: `.ai/docs/features/form-help/overview.md`):

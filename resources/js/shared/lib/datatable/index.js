@@ -282,6 +282,55 @@ export function initializeSkipInstanceButton(selector) {
   });
 }
 
+/**
+ * Adapt a table to its own width, not to that of the screen, as sidebars take a varying share of it.
+ * Needs an .adaptive-table element around the table, and the adaptive-* classes on the columns:
+ * see .ai/docs/features/adaptive-tables/overview.md
+ * @param {Object} table - DataTables API instance, with autoWidth: false
+ */
+export function initializeAdaptiveTable(table) {
+  const wrapper = table.table().container().closest('.adaptive-table');
+  let previousWidth;
+
+  const adapt = () => {
+    const width = wrapper.clientWidth;
+    if (width === 0 || width === previousWidth) {
+      return;
+    }
+    previousWidth = width;
+
+    const size = width < 576 ? 'narrow' : width < 1000 ? 'medium' : 'full';
+    wrapper.dataset.tableSize = size;
+    table.columns('.adaptive-wide').visible(size === 'full', false);
+    table.columns('.adaptive-medium').visible(size !== 'narrow', false);
+
+    // DataTables fixes the column widths at every draw: drop those of the previous size
+    table
+      .table()
+      .container()
+      .querySelectorAll('col')
+      .forEach((col) => (col.style.width = ''));
+    table.columns.adjust();
+  };
+
+  adapt();
+  // In the next frame, as a change of the observed element within the callback is reported as an error
+  new ResizeObserver(() => requestAnimationFrame(adapt)).observe(wrapper);
+}
+
+/**
+ * Icon of the active flag of an asset, where a click toggles it. Rules and the icons of other states:
+ * see .ai/docs/features/state-icons/overview.md
+ */
+export function activeFlagIcon(active, type) {
+  if (type !== 'display') {
+    return booleanToTableIcon(active, type);
+  }
+  return active
+    ? `<i class="fa fa-lg fa-toggle-on text-success" title="${__('Active')}"></i>`
+    : `<i class="fa fa-lg fa-toggle-off text-secondary" title="${__('Inactive')}"></i>`;
+}
+
 export function booleanToTableIcon(data, type) {
   if (type === 'filter') {
     return data ? __('Yes') : __('No');

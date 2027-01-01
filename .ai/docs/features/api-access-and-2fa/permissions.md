@@ -54,7 +54,7 @@ class TwoFactorApiController extends Controller
 
 Two rules, applied per controller method (derive exact method names from `routes/api.php`, cross-referenced against each controller's own method list):
 
-1. **Every `GET`-method action → `abilities:read`** — *except* the four "config/credential" controllers listed below, whose `GET` actions require `abilities:settings` instead (they expose configuration/credential metadata, not financial data — no legitimate use case wants "read-only access to my Google Drive OAuth config" as a separate tier from "can change my Google Drive OAuth config").
+1. **Every `GET`-method action → `abilities:read`** — *except* the six "config/credential" controllers listed below, whose `GET` actions require `abilities:settings` instead (they expose configuration/credential metadata, not financial data — no legitimate use case wants "read-only access to my Google Drive OAuth config" as a separate tier from "can change my Google Drive OAuth config").
 2. **Every non-`GET` action → `abilities:write`** — *except* actions on the config/credential controllers and the two cross-controller "maintenance" routes, which require `abilities:settings` instead.
 
 This works because `read` is unconditionally present on every issued token (`ApiTokenRequest::prepareForValidation()`), so a `write`- or `settings`-scoped token always also holds `read` — single-ability gates are sufficient, no `CheckForAnyAbility`/`ability:` combinations needed anywhere in this rollout.
@@ -63,7 +63,8 @@ This works because `read` is unconditionally present on every issued token (`Api
 
 | Controller | Why |
 |---|---|
-| `AiProviderConfigApiController` | Holds AI provider API keys |
+| `AiProviderConfigApiController` | Holds AI provider API keys (`/ai/providers` and the deprecated `/ai/config`) |
+| `AiTaskApiController` | Decides which AI provider gets the user's documents (`/ai/tasks`) |
 | `AiUserSettingsApiController` | Account-level AI preferences |
 | `GoogleDriveConfigApiController` | Holds Google OAuth credentials |
 | `InvestmentProviderConfigApiController` | Holds investment-price-provider API keys |
@@ -98,7 +99,7 @@ These two actions live on otherwise-`write`-default domain controllers but are o
 
 - [x] Read the controller's method list and cross-reference `routes/api.php` to build the exact `only: [...]` arrays for `read`/`write` (and `settings` where applicable).
 - [x] Add `use Illuminate\Routing\Controllers\Middleware;` if not already imported.
-- [x] Extend the `middleware()` array with one `new Middleware('abilities:read', only: [...])` and one `new Middleware('abilities:write', only: [...])` entry (a `settings` entry instead, for the five config/credential controllers; an additional third entry for the two maintenance-route overrides).
+- [x] Extend the `middleware()` array with one `new Middleware('abilities:read', only: [...])` and one `new Middleware('abilities:write', only: [...])` entry (a `settings` entry instead, for the config/credential controllers; an additional third entry for the two maintenance-route overrides).
 - [x] Run `vendor/bin/sail bin pint --dirty` and `vendor/bin/sail bin phpstan analyse` on the touched files.
 - [x] Run each controller's existing feature test file — a handful needed updating because they used `Sanctum::actingAs($user)` (no abilities passed, which Sanctum defaults to `[]`) as a generic "authenticate as this user" helper rather than to test ability scoping; those calls were updated to `Sanctum::actingAs($user, ['*'])` so they keep testing business logic, not the new ability gate. Session requests (`actingAs()` on the web/session guard, or the SPA in production) were unaffected either way.
 - [x] Add the ability-enforcement tests: `tests/Feature/API/ApiAbilityEnforcementTest.php` (one deny-without-ability case, one allow-with-ability case, per controller, data-provider-driven per `tests.md`).
@@ -108,6 +109,14 @@ These two actions live on otherwise-`write`-default domain controllers but are o
 - Per-resource abilities (`accounts:read`, `transactions:write`, etc.) were not introduced — that model was deliberately rejected in favor of the three-tier `read`/`write`/`settings` split (see SPECIFICATION.md "Ability Model"). Only the three existing enum values are used.
 - `ApiTokenAbility` itself, `ApiTokenRequest`, `ApiTokenManager.vue`, and the token-creation flow were not touched — those were already correct and complete; this rollout only added enforcement to the ~24 *other* controllers.
 - Existing Policies and `$user->accounts()`-style ownership scoping were not touched — ability checks are a layer on top of, not a replacement for, existing per-record authorization (see "Scope Derivation" below). A `write`-scoped token still can't touch another user's data; that boundary is unrelated to this work.
+
+### Sandbox mode
+
+On the public sandbox, visitors share the demo account. The actions of `AiProviderConfigApiController` and `AiTaskApiController` that change or test something therefore also carry the `DenyInSandbox` middleware, which returns `403` before validation. Their `GET` actions still work.
+
+### API keys and leaked tokens
+
+A `settings` token can change an AI provider's base URL, but can't have the stored key sent there: a stored key is only used with the provider and base URL it was saved for (`AiProviderConfigRequest::usesStoredApiKey()`).
 
 ## Ability Scope Model (`App\Enums\ApiTokenAbility`)
 

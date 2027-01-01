@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Traits\NormalizesProviderPriceFactor;
 use App\Services\InvestmentPriceProviderRegistry;
 use App\Services\InvestmentProviderSettingsResolver;
 use Illuminate\Validation\Rule;
 
 class TestInvestmentPriceProviderFetchRequest extends FormRequest
 {
+    use NormalizesProviderPriceFactor;
+
     public function rules(
         InvestmentPriceProviderRegistry $providerRegistry,
         InvestmentProviderSettingsResolver $settingsResolver,
@@ -22,6 +25,7 @@ class TestInvestmentPriceProviderFetchRequest extends FormRequest
                 Rule::in($providerKeys),
             ],
             'symbol' => ['required', 'string', 'min:' . self::DEFAULT_STRING_MIN_LENGTH, 'max:' . self::DEFAULT_STRING_MAX_LENGTH],
+            'provider_price_factor' => $this->providerPriceFactorRules(),
             ...$settingsResolver->rules($providerKey),
         ];
     }
@@ -41,5 +45,7 @@ class TestInvestmentPriceProviderFetchRequest extends FormRequest
             'symbol' => is_string($this->input('symbol')) ? mb_trim((string) $this->input('symbol')) : null,
             'provider_settings' => $providerSettings,
         ]);
+
+        $this->normalizeProviderPriceFactor();
     }
 }

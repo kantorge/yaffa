@@ -164,6 +164,15 @@ MD;
                 ->addProperty('message', new StringType())
                 ->setRequired(['code', 'message']);
 
+            // Same controller as /ai/providers, so the operations cannot be marked by a doc block
+            foreach ($openApi->paths as $path) {
+                if (str_contains($path->path, 'v1/ai/config')) {
+                    foreach ($path->operations as $operation) {
+                        $operation->deprecated(true);
+                    }
+                }
+            }
+
             $openApi->components->addSchema('Error', OpenApiSchema::fromType(
                 (new ObjectType())->addProperty('error', $error)->setRequired(['error'])
             ));

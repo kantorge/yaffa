@@ -13,7 +13,6 @@ class ProcessingHistoryRecorder
         string $step,
         string $prompt,
         string $response,
-        bool $includeInPromptHistory = true,
         ?string $mode = null,
     ): void {
         $history = $document->ai_chat_history;
@@ -28,10 +27,6 @@ class ProcessingHistoryRecorder
             'prompt' => $prompt,
             'response' => $response,
         ];
-
-        if (! $includeInPromptHistory) {
-            $entry['include_in_prompt_history'] = false;
-        }
 
         // 'local' = AI call skipped, 'fallback' = AI call failed; absent for regular AI calls
         if ($mode !== null) {
@@ -51,7 +46,6 @@ class ProcessingHistoryRecorder
             $step,
             $this->buildLocalHistoryPrompt($step, $context),
             $this->buildLocalHistoryResponse($result),
-            false,
             'local',
         );
     }
@@ -81,7 +75,7 @@ class ProcessingHistoryRecorder
             'recommended_category_id' => null,
         ]);
 
-        $this->appendProcessingHistory($document, $step, $historyPrompt, $historyResponse, false, 'fallback');
+        $this->appendProcessingHistory($document, $step, $historyPrompt, $historyResponse, 'fallback');
     }
 
     public function hasAiFailureFallbackHistory(AiDocument $document, string $step): bool

@@ -351,6 +351,15 @@ class InvestmentService
             $investment->provider_credentials = $originalProviderCredentials;
         }
 
+        // Providers return prices as quoted (e.g. pence), but they are stored in the investment currency
+        $prices = array_map(
+            fn (array $priceData): array => [
+                ...$priceData,
+                'price' => $investment->convertProviderPrice((float) $priceData['price']),
+            ],
+            $prices
+        );
+
         foreach ($prices as $priceData) {
             $this->savePriceQuietly($investment, $priceData['date'], $priceData['price']);
         }
@@ -816,7 +825,8 @@ class InvestmentService
             'investment_id' => $investment->id,
             'date' => $date,
         ]);
-        $investmentPrice->price = $price;
+        // The cast would cut a float to 14 significant digits, so pass all of them as a string
+        $investmentPrice->setAttribute('price', json_encode($price, JSON_THROW_ON_ERROR));
 
         // We are intentionally not triggering the observer here, as there can be multiple similar operations
         // It means, that it's the responsibility of the caller to trigger the observer or any related actions

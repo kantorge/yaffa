@@ -54,7 +54,7 @@ window.onboardingTourSteps = [
     popover: {
       title: __('AI hints'),
       description: __(
-        'Each row is a guideline that is sent to the AI when it extracts a document, so recurring documents are interpreted the same way every time.',
+        'Each row is a guideline that is sent to the AI when it processes a document, so recurring documents are interpreted the same way every time.',
       ),
     },
   },

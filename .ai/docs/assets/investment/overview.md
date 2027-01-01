@@ -75,6 +75,7 @@ Investment prices are a closely related concept but are not documented in depth 
 - **Currency** — required denomination for prices and valuation
 - **Automatic update** — optional flag for automated price retrieval
 - **Price provider** — optional by default, but required when automatic update is enabled
+- **Provider price unit** — whether the provider quotes in the main currency unit, 1/100 of it (e.g. GBX pence) or 1/1000 of it; only available when a provider is selected, and reset to the main unit when the provider changes or is removed
 - **Provider settings** — optional provider-specific fields when automation is configured
 
 ### System inputs
@@ -205,7 +206,8 @@ Investment prices are a closely related concept but are not documented in depth 
 
 - Displays investments in a DataTable-style summary view
 - Shows name, active state, group, symbol, ISIN, quantity, latest price, and estimated value
-- Supports quick actions such as view details, edit, add transaction, view prices, and toggle active state
+- Adapts to the width of the table (see `.ai/docs/features/adaptive-tables/overview.md`): below 1000px, group and symbol move under the name and the ISIN is hidden; below 576px, name, value and actions remain as columns, with quantity × latest price under the value and a badge on inactive investments
+- Supports quick actions such as view details, edit, add transaction, view prices, and toggle active state (switch icon of the table, or row menu)
 
 ### Investment form
 

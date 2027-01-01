@@ -31,7 +31,10 @@
           <div class="modal-body">
             <AlertErrors :form="form" :message="errorMessage" />
 
-            <slot></slot>
+            <!-- Edits made during a save would be lost when the modal closes after it -->
+            <fieldset :disabled="form.busy">
+              <slot></slot>
+            </fieldset>
           </div>
           <div class="modal-footer">
             <slot name="footer"></slot>
