@@ -84,7 +84,7 @@ This affects only the Laravel Sail development setup. The `docker-compose.yml` i
 
 - Add `SAIL_FILES=docker-compose.dev.yml` to your `.env`, otherwise Sail does not find the file.
 - If you have a `docker-compose.override.yml`, it is no longer loaded automatically. List it too: `SAIL_FILES=docker-compose.dev.yml:docker-compose.override.yml`.
-- If you run `docker compose` in the repository root without Sail, set `COMPOSE_FILE` to the same value.
+- If you run `docker compose` in the repository root without Sail, set `COMPOSE_FILE` to the same value. On native Windows (not WSL), separate the files with `;` instead of `:`, or set `COMPOSE_PATH_SEPARATOR=:`.
 
 ### Development setup: Mailpit replaces MailHog
 
