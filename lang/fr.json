@@ -1278,7 +1278,7 @@
     "This month": "Ce mois-ci",
     "This month to date": "Ce mois-ci à ce jour",
     "This profile will be pre-selected when you import QIF or CSV transactions for this account.": "Ce profil sera pré-sélectionné lors de l'importation de transactions QIF ou CSV pour ce compte.",
-    "This provider does not require extra investment-specific settings. Make sure the Symbol field is set to a symbol supported by this provider.": "Ce fournisseur ne requiert aucun paramétrage supplémentaire spécifique à l'investissement. Assurez-vous que le champ Symbole est renseigné avec un symbole pris en charge par ce fournisseur.",
+    "Make sure the Symbol field is set to a symbol supported by this provider.": "Assurez-vous que le champ Symbole est renseigné avec un symbole pris en charge par ce fournisseur.",
     "This provider is configured and can be used for automatic updates.": "Ce fournisseur est configuré et peut être utilisé pour les mises à jour automatiques.",
     "This provider needs user-level credentials before it can be scheduled.": "Ce fournisseur a besoin d'identifiants de niveau utilisateur avant de pouvoir être programmé.",
     "This quarter": "Ce trimestre",
@@ -2212,7 +2212,7 @@
     "Provider quotes prices in": "Le fournisseur cote les prix en",
     "Main currency unit (e.g. GBP, USD)": "Unité principale de la devise (p. ex. GBP, USD)",
     "1/100 of the currency (e.g. GBX pence)": "1/100 de la devise (p. ex. pence GBX)",
-    "1/1000 of the currency (e.g. fils)": "1/1000 de la devise (p. ex. fils)",
+    "1/1000 of the currency (e.g. Kuwaiti fils)": "1/1000 de la devise (p. ex. fils koweïtiens)",
     "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.": "Les prix téléchargés sont convertis dans la devise de l'investissement avant d'être enregistrés. Les prix déjà enregistrés ne sont pas modifiés.",
     "The AI provider was changed by another request. Reload it and try again.": "Le fournisseur d'IA a été modifié par une autre requête. Rechargez-le et réessayez."
 }

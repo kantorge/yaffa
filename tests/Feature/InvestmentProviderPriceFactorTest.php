@@ -59,28 +59,107 @@ it('converts the price of a test fetch', function () {
         ->assertJsonPath('price', 3.8245);
 });
 
-it('saves the factor, keeps it when omitted and rejects unsupported values', function () {
+function priceFactorPayload(Investment $investment, array $overrides = []): array
+{
+    return [
+        ...$investment->only(['name', 'symbol', 'investment_group_id', 'currency_id', 'investment_price_provider']),
+        ...$overrides,
+    ];
+}
+
+/** Update an investment that uses Alpha Vantage with a factor of 0.01, and return the stored factor. */
+function factorAfterUpdate(array $overrides): string
+{
+    $investment = priceFactorInvestment(User::factory()->create(), [
+        'investment_price_provider' => 'alpha_vantage',
+        'provider_price_factor' => '0.01',
+    ]);
+
+    // The new name proves that the update was saved
+    test()->actingAs($investment->user)
+        ->patch(route('investments.update', $investment), priceFactorPayload($investment, ['name' => 'Renamed', ...$overrides]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirectToRoute('investments.index');
+
+    expect($investment->refresh()->name)->toBe('Renamed');
+
+    return (string) $investment->provider_price_factor;
+}
+
+it('stores the factor that belongs to the provider', function (array $overrides, string $expected) {
+    expect(factorAfterUpdate($overrides))->toBe($expected);
+})->with([
+    'same provider, new factor' => [['provider_price_factor' => '0.001'], '0.001000'],
+    'same provider, no factor' => [[], '0.010000'],
+    'changed provider, no factor' => [['investment_price_provider' => 'web_scraping', 'provider_settings' => ['url' => 'https://example.com/price', 'selector' => '.price']], '1.000000'],
+    'changed provider, new factor' => [['investment_price_provider' => 'web_scraping', 'provider_settings' => ['url' => 'https://example.com/price', 'selector' => '.price'], 'provider_price_factor' => '0.001'], '0.001000'],
+    'no provider, no factor' => [['investment_price_provider' => ''], '1.000000'],
+    'no provider, but a factor' => [['investment_price_provider' => '', 'provider_price_factor' => '0.01'], '1.000000'],
+]);
+
+it('stores 1 for a new investment without a provider', function () {
     $user = User::factory()->create();
-    $investment = priceFactorInvestment($user);
-    $payload = $investment->only(['name', 'symbol', 'investment_group_id', 'currency_id']);
-    $this->actingAs($user);
+    $template = priceFactorInvestment($user, ['investment_price_provider' => null]);
 
-    $this->patch(route('investments.update', $investment), [...$payload, 'provider_price_factor' => '0.01'])
-        ->assertSessionHasNoErrors()
-        ->assertRedirectToRoute('investments.index');
-    expect((string) $investment->refresh()->provider_price_factor)->toBe('0.010000');
+    $this->actingAs($user)
+        ->post(route('investments.store'), priceFactorPayload($template, [
+            'name' => 'New investment',
+            'symbol' => 'NEW',
+            'provider_price_factor' => '0.01',
+        ]))
+        ->assertSessionHasNoErrors();
 
-    $this->get(route('investments.edit', $investment))
-        ->assertSee('<option value="0.01" selected', false);
-
-    // The new name proves that the update without the factor was saved
-    $this->patch(route('investments.update', $investment), [...$payload, 'name' => 'Renamed investment'])
-        ->assertSessionHasNoErrors()
-        ->assertRedirectToRoute('investments.index');
-    $investment->refresh();
-    expect($investment->name)->toBe('Renamed investment')
-        ->and((string) $investment->provider_price_factor)->toBe('0.010000');
-
-    $this->patchJson(route('investments.update', $investment), [...$payload, 'provider_price_factor' => '0'])
-        ->assertJsonValidationErrors(['provider_price_factor']);
+    expect((string) Investment::where('name', 'New investment')->sole()->provider_price_factor)->toBe('1.000000');
 });
+
+it('accepts any numerically equal form of a supported factor', function (mixed $factor, string $stored, float $price) {
+    expect(factorAfterUpdate(['provider_price_factor' => $factor]))->toBe($stored);
+
+    fakeProviderQuote(Carbon::yesterday()->format('Y-m-d'), 500);
+    $this->postJson(route('api.v1.investment-price-providers.test-fetch', ['providerKey' => 'alpha_vantage']), [
+        'symbol' => 'TSCO.LON',
+        'provider_price_factor' => $factor,
+    ])->assertOk()->assertJsonPath('price', fn (int|float $value) => (float) $value === $price);
+})->with([
+    ['1.000000', '1.000000', 500.0],
+    ['0.010000', '0.010000', 5.0],
+    ['0.001000', '0.001000', 0.5],
+    ['1e-2', '0.010000', 5.0],
+    ['.01', '0.010000', 5.0],
+    'number' => [0.001, '0.001000', 0.5],
+]);
+
+it('rejects unsupported and malformed factors', function (mixed $factor, ?string $providerKey) {
+    $investment = priceFactorInvestment(User::factory()->create(), [
+        'investment_price_provider' => 'alpha_vantage',
+        'provider_price_factor' => '0.01',
+    ]);
+    $this->actingAs($investment->user);
+
+    $this->patchJson(route('investments.update', $investment), priceFactorPayload($investment, [
+        'investment_price_provider' => $providerKey,
+        'provider_price_factor' => $factor,
+    ]))->assertUnprocessable()->assertJsonValidationErrors(['provider_price_factor']);
+
+    $this->postJson(route('api.v1.investment-price-providers.test-fetch', ['providerKey' => 'alpha_vantage']), [
+        'symbol' => 'TSCO.LON',
+        'provider_price_factor' => $factor,
+    ])->assertUnprocessable()->assertJsonValidationErrors(['provider_price_factor']);
+
+    expect((string) $investment->refresh()->provider_price_factor)->toBe('0.010000');
+})->with([
+    'zero' => ['0'],
+    'unsupported' => ['0.5'],
+    'negative' => ['-1'],
+    'almost equal' => ['0.01000000000000000000001'],
+    'text' => ['abc'],
+    'array' => [['0.01']],
+    'empty' => [''],
+    'null' => [null],
+    'boolean' => [true],
+    'huge exponent' => ['1e999999999'],
+    'tiny exponent' => ['1e-999999999'],
+])->with([
+    'with a provider' => ['alpha_vantage'],
+    'without a provider' => [null],
+]);

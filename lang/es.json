@@ -1277,7 +1277,7 @@
     "This month": "Este mes",
     "This month to date": "Este mes hasta hoy",
     "This profile will be pre-selected when you import QIF or CSV transactions for this account.": "Este perfil estará preseleccionado cuando importes transacciones QIF o CSV para esta cuenta.",
-    "This provider does not require extra investment-specific settings. Make sure the Symbol field is set to a symbol supported by this provider.": "Este proveedor no requiere opciones adicionales para la inversión. Comprueba que el campo Símbolo contenga un símbolo admitido por este proveedor.",
+    "Make sure the Symbol field is set to a symbol supported by this provider.": "Comprueba que el campo Símbolo contenga un símbolo admitido por este proveedor.",
     "This provider is configured and can be used for automatic updates.": "Este proveedor está configurado y se puede usar para actualizaciones automáticas.",
     "This provider needs user-level credentials before it can be scheduled.": "Este proveedor necesita credenciales de usuario antes de poder programarse.",
     "This quarter": "Este trimestre",
@@ -2212,7 +2212,7 @@
     "Provider quotes prices in": "El proveedor cotiza los precios en",
     "Main currency unit (e.g. GBP, USD)": "Unidad principal de la moneda (p. ej., GBP, USD)",
     "1/100 of the currency (e.g. GBX pence)": "1/100 de la moneda (p. ej., peniques GBX)",
-    "1/1000 of the currency (e.g. fils)": "1/1000 de la moneda (p. ej., fils)",
+    "1/1000 of the currency (e.g. Kuwaiti fils)": "1/1000 de la moneda (p. ej., fils kuwaitíes)",
     "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.": "Los precios descargados se convierten a la moneda de la inversión antes de guardarse. Los precios ya guardados no se modifican.",
     "The AI provider was changed by another request. Reload it and try again.": "Otra solicitud ha modificado el proveedor de IA. Vuelve a cargarlo e inténtalo de nuevo."
 }

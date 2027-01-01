@@ -96,7 +96,7 @@ class Investment extends Model
 
     /**
      * Multipliers from the unit a provider quotes in to the investment currency:
-     * main unit, 1/100 (e.g. GBX pence) and 1/1000 (e.g. fils).
+     * main unit, 1/100 (e.g. GBX pence) and 1/1000 (e.g. Kuwaiti fils).
      */
     public const array PROVIDER_PRICE_FACTORS = ['1', '0.01', '0.001'];
 

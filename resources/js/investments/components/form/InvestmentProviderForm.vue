@@ -11,7 +11,7 @@
             v-model="selectedProvider"
             name="investment_price_provider"
             class="form-select"
-            @change="ensureSelectedProviderState"
+            @change="onProviderChange"
           >
             <option value="">
               {{ __('< No price provider >') }}
@@ -87,6 +87,34 @@
             </div>
           </div>
 
+          <div class="mt-3">
+            <label for="provider_price_factor" class="form-label">
+              {{ __('Provider quotes prices in') }}
+            </label>
+            <select
+              id="provider_price_factor"
+              v-model="priceFactor"
+              name="provider_price_factor"
+              class="form-select"
+              aria-describedby="provider_price_factor_help"
+            >
+              <option
+                v-for="option in priceFactorOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+            <div id="provider_price_factor_help" class="form-text">
+              {{
+                __(
+                  'Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.',
+                )
+              }}
+            </div>
+          </div>
+
           <div
             v-if="testFetchResult.message"
             class="alert mt-3 mb-0"
@@ -138,16 +166,31 @@
         type: String,
         required: true,
       },
-      priceFactorFieldId: {
-        type: String,
-        required: true,
-      },
     },
     setup(props) {
+      // After a failed validation the submitted values win, even if "no provider" was submitted (null)
+      const initialValues =
+        'investment_price_provider' in (props.oldInput ?? {})
+          ? props.oldInput
+          : props.currentInvestment;
       const selectedProvider = ref(
-        props.oldInput?.investment_price_provider ??
-          props.currentInvestment?.investment_price_provider ??
-          '',
+        initialValues?.investment_price_provider ?? '',
+      );
+
+      const priceFactorOptions = [
+        { value: '1', label: __('Main currency unit (e.g. GBP, USD)') },
+        { value: '0.01', label: __('1/100 of the currency (e.g. GBX pence)') },
+        {
+          value: '0.001',
+          label: __('1/1000 of the currency (e.g. Kuwaiti fils)'),
+        },
+      ];
+      // The stored factor is a decimal string like "0.010000", so compare it as a number
+      const priceFactor = ref(
+        priceFactorOptions.find(
+          ({ value }) =>
+            Number(value) === Number(initialValues?.provider_price_factor),
+        )?.value ?? '1',
       );
       const providerAvailability = ref([]);
       const settingsByProvider = reactive({});
@@ -332,13 +375,18 @@
         }
 
         return __(
-          'This provider does not require extra investment-specific settings. Make sure the Symbol field is set to a symbol supported by this provider.',
+          'Make sure the Symbol field is set to a symbol supported by this provider.',
         );
       });
 
       const ensureSelectedProviderState = () => {
         initializeSettingsForProvider(selectedProvider.value);
         testFetchResult.message = '';
+      };
+
+      const onProviderChange = () => {
+        priceFactor.value = '1';
+        ensureSelectedProviderState();
       };
 
       const loadProviderAvailability = () => {
@@ -410,9 +458,7 @@
             }),
             {
               symbol,
-              provider_price_factor: window.document.getElementById(
-                props.priceFactorFieldId,
-              )?.value,
+              provider_price_factor: priceFactor.value,
               provider_settings: selectedProviderSettings.value,
             },
           );
@@ -466,7 +512,9 @@
         selectedProviderStatusTooltip,
         selectedProviderSettings,
         selectedSettingFields,
-        ensureSelectedProviderState,
+        onProviderChange,
+        priceFactor,
+        priceFactorOptions,
         testFetchInProgress,
         testFetchResult,
         testProviderFetch,

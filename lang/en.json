@@ -1277,7 +1277,7 @@
     "This month": "This month",
     "This month to date": "This month to date",
     "This profile will be pre-selected when you import QIF or CSV transactions for this account.": "This profile will be pre-selected when you import QIF or CSV transactions for this account.",
-    "This provider does not require extra investment-specific settings. Make sure the Symbol field is set to a symbol supported by this provider.": "This provider does not require extra investment-specific settings. Make sure the Symbol field is set to a symbol supported by this provider.",
+    "Make sure the Symbol field is set to a symbol supported by this provider.": "Make sure the Symbol field is set to a symbol supported by this provider.",
     "This provider is configured and can be used for automatic updates.": "This provider is configured and can be used for automatic updates.",
     "This provider needs user-level credentials before it can be scheduled.": "This provider needs user-level credentials before it can be scheduled.",
     "This quarter": "This quarter",
@@ -2212,7 +2212,7 @@
     "Provider quotes prices in": "Provider quotes prices in",
     "Main currency unit (e.g. GBP, USD)": "Main currency unit (e.g. GBP, USD)",
     "1/100 of the currency (e.g. GBX pence)": "1/100 of the currency (e.g. GBX pence)",
-    "1/1000 of the currency (e.g. fils)": "1/1000 of the currency (e.g. fils)",
+    "1/1000 of the currency (e.g. Kuwaiti fils)": "1/1000 of the currency (e.g. Kuwaiti fils)",
     "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.": "Downloaded prices are converted to the investment currency before they are saved. Prices that are already stored are not changed.",
     "The AI provider was changed by another request. Reload it and try again.": "The AI provider was changed by another request. Reload it and try again."
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Traits\NormalizesProviderPriceFactor;
 use App\Models\Investment;
 use App\Models\TransactionDetailInvestment;
 use App\Services\InvestmentProviderSettingsResolver;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
  */
 class InvestmentRequest extends FormRequest
 {
+    use NormalizesProviderPriceFactor;
+
     public function rules(): array
     {
         // Get all available investment price providers from Investment modell and add them to the validation rules
@@ -96,11 +99,7 @@ class InvestmentRequest extends FormRequest
                 'required_if_accepted:auto_update',
                 Rule::in($investmentPriceProviders),
             ],
-            'provider_price_factor' => [
-                'sometimes',
-                'required',
-                Rule::in(Investment::PROVIDER_PRICE_FACTORS),
-            ],
+            'provider_price_factor' => $this->providerPriceFactorRules(),
             ...$providerSettingsRules,
         ];
     }
@@ -128,5 +127,27 @@ class InvestmentRequest extends FormRequest
         }
 
         $this->merge($payload);
+
+        $this->normalizeProviderPriceFactor();
+        $this->resetProviderPriceFactor();
+    }
+
+    /**
+     * The factor belongs to the selected provider: without a provider it is always 1, and a changed
+     * provider does not inherit it. An invalid factor is left in place, so validation rejects it.
+     */
+    private function resetProviderPriceFactor(): void
+    {
+        $providerKey = $this->input('investment_price_provider');
+        $investment = $this->route('investment');
+        $storedProviderKey = $investment instanceof Investment ? $investment->investment_price_provider : null;
+
+        $reset = $this->has('provider_price_factor')
+            ? ! $providerKey && in_array($this->input('provider_price_factor'), Investment::PROVIDER_PRICE_FACTORS, true)
+            : ! $providerKey || $providerKey !== $storedProviderKey;
+
+        if ($reset) {
+            $this->merge(['provider_price_factor' => '1']);
+        }
     }
 }
