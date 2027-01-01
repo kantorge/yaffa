@@ -66,6 +66,49 @@ td.dt-shrink, th.dt-shrink {
     display: none;
 }
 
+// A table that adapts to its own width (data-table-size, set by initializeAdaptiveTable()): the data of hidden
+// columns moves under the remaining ones. medium: .adaptive-details, narrow: also .adaptive-details-narrow.
+.adaptive-details,
+.adaptive-details-narrow {
+    color: var(--cui-secondary-color);
+    font-size: 0.875em;
+}
+[data-table-size="full"] :is(.adaptive-details, .adaptive-details-narrow),
+[data-table-size="medium"] .adaptive-details-narrow {
+    display: none;
+}
+.adaptive-table:not([data-table-size="narrow"]) .adaptive-badge-narrow {
+    display: none;
+}
+[data-table-size="narrow"] {
+    padding: 0.5rem;
+
+    // Room for the name is scarce here
+    table.dataTable td.adaptive-name {
+        white-space: normal;
+        overflow-wrap: anywhere; // also lowers the minimum width of the column, unlike break-word
+    }
+    .adaptive-details-narrow {
+        white-space: normal;
+    }
+    // Columns with a single clickable icon: as narrow as a comfortable tap target
+    table.dataTable .adaptive-icon {
+        padding-inline: 0 !important; // also in the first and last column, which have an inset in modern
+    }
+    th.adaptive-icon .dt-column-title {
+        @include visually-hidden();
+    }
+    table.dataTable td.adaptive-icon > i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        margin-block: -0.5rem; // level with the first line of the row
+        padding: 0;
+    }
+}
+
 // Dim/highlight dataTables actions icon based on the row hover state. Left dimmed rather than
 // fully hidden (opacity: 0) so it stays visible and tappable on touch devices, which have no
 // :hover state to reveal it from.
