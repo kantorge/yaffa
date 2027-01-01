@@ -355,7 +355,8 @@ class ReportApiController extends Controller
     /**
      * Get monthly cashflow data
      *
-     * Returns monthly cashflow data, with optional forecast values.
+     * Returns monthly cashflow data, with optional forecast values. When one account is requested
+     * and it has a cash band, `band` holds its limits in the base currency.
      */
     public function getCashflowData(CashflowRequest $request, CashflowService $cashflowService): JsonResponse
     {
@@ -381,12 +382,15 @@ class ReportApiController extends Controller
                 );
         }
 
+        $accountEntityId = $request->validated('accountEntity');
+
         try {
             $rows = $cashflowService->monthlyRows(
                 $user,
-                $request->validated('accountEntity'),
+                $accountEntityId,
                 (bool) $withForecast
             );
+            $band = $accountEntityId ? $cashflowService->cashBand($user, (int) $accountEntityId) : null;
         } catch (InvalidArgumentException $e) {
             // The user has no base currency yet.
             abort(Response::HTTP_UNPROCESSABLE_ENTITY, $e->getMessage());
@@ -408,6 +412,7 @@ class ReportApiController extends Controller
         return response()->json(
             [
                 'chartData' => $chartData,
+                ...($band === null ? [] : ['band' => array_map(fn (BigDecimal $limit) => $limit->toFloat(), $band)]),
                 'warnings' => [
                     'currenciesWithoutRates' => $rows['currenciesWithoutRates'],
                 ],

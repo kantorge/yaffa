@@ -65,7 +65,7 @@ It is especially relevant when the user wants to:
 - It aggregates by month and transaction type, then converts values to the user's base currency when needed. The query, the per-month conversion, the rate flags and the running total live in `App\Services\CashflowService::monthlyRows()`; the controller only validates, checks the busy state and shapes the response. The cash plan uses the same service (with `$byAccountAndFlow`, which also returns the rows per account, data type and flow), so the two reports can't convert differently; see `.ai/docs/features/cash-plan/`.
 - Account balance summary rows (fact, forecast and budget) are stored one row per `flow` (`income`, `expense`, `transfer`, `investment`); the opening balance row and investment value rows have no flow. The opening balance is dated the month before the account's first transaction, or last month if there is none before this month, so it is never part of the current month's change. This report sums every row, so the split doesn't change its numbers.
 - The frontend renders a mixed chart with monthly balance change bars plus line series for running total and investment value.
-- A toggle allows the user to keep chart series on one axis or split them across axes for readability.
+- A toggle allows the user to keep chart series on one axis or split them across axes for readability. The axis titles follow it: "Amount" for one axis, otherwise the names of the series on each axis.
 - The forecast-oriented behavior depends on precomputed summary values because recalculating every month directly from all historical transactions and all relevant future schedule instances on demand would be unnecessarily expensive.
 
 ## Inputs
@@ -80,6 +80,7 @@ It is especially relevant when the user wants to:
 - Monthly balance-change bars
 - Running total line
 - Investment value line
+- Cash band of the selected account, as a shaded area
 - Busy-state message when summary calculations are still in progress
 
 ## Core Logic / Rules
@@ -88,6 +89,7 @@ It is especially relevant when the user wants to:
 - A user without a base currency gets a 422, as with the budget check.
 - When forecast is disabled, only fact data is included.
 - When forecast is enabled, additional non-fact summary rows may be included if present in the summary table.
+- When one account is selected and it has both a stored minimum and maximum (see `.ai/docs/features/cash-plan/`), the response has a `band` with both limits in the base currency (`CashflowService::cashBand()`), and the chart shades the area between them on the axis of the running total. A band that is only proposed is not shown. The limits are converted with the latest rate, while the running total adds up months converted with their own rates, so for an account in another currency the comparison is approximate; the cash plan compares in the account's currency.
 - Values are grouped by month, transaction type, and effective currency.
 - Non-base-currency values are converted using the latest available monthly rate for meaningful comparison.
 - Forecast usefulness depends on schedules and budgets being maintained properly elsewhere in the system.

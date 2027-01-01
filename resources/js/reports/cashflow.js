@@ -31,19 +31,44 @@ let chart,
   seriesMonhtly,
   seriesTotal,
   seriesInvestment,
+  seriesBand,
   valueAxisTotal,
   scrollbarX;
 let cachedChartData = null;
+let cachedBand = null;
+// Whether each series is switched off in the legend, by its value field. Kept when the chart is
+// rebuilt, also for the band while the chart has none.
+const hiddenSeries = {};
+
+function rememberHiddenSeries() {
+  chart.series.each((series) => {
+    // A series that has not appeared yet is also "hidden", but not by the user
+    hiddenSeries[series.dataFields.valueY] =
+      series.hidden ||
+      (series.appeared && (series.isHidden || series.isHiding));
+  });
+}
 
 // The running total is on the axis of the other series, or on its own
 function applySingleAxis() {
   const singleAxis = document.getElementById('singleAxis').checked;
   seriesTotal.yAxis = singleAxis ? valueAxis : valueAxisTotal;
+  // The band limits the balance, so it belongs to the running total
+  if (seriesBand) {
+    seriesBand.yAxis = seriesTotal.yAxis;
+  }
   valueAxisTotal.disabled = singleAxis;
+  valueAxis.title.text = singleAxis
+    ? __('Amount')
+    : // On two lines, as it is longer than the axis in some languages
+      `${__('Monthly balance change')} /\n${__('Investment value')}`;
 }
 
 function initChart() {
-  if (chart) chart.dispose();
+  if (chart) {
+    rememberHiddenSeries();
+    chart.dispose();
+  }
 
   applyAmChartsColorTheme(am4core, am4themes_dark);
   const colors = chartColors();
@@ -93,6 +118,22 @@ function initChart() {
 
   valueAxis = chart.yAxes.push(new am4charts.ValueAxis());
 
+  // The cash band of the selected account. A series and not an axis range, so the axis always
+  // includes it. First, so it is drawn behind the others.
+  seriesBand = null;
+  if (cachedBand) {
+    seriesBand = chart.series.push(new am4charts.LineSeries());
+    seriesBand.dataFields.openValueY = 'band_min';
+    seriesBand.dataFields.valueY = 'band_max';
+    seriesBand.dataFields.dateX = 'month';
+    seriesBand.strokeOpacity = 0;
+    // Not `highlight`, which marks the current month
+    seriesBand.fill = am4core.color(colors.recommended);
+    seriesBand.fillOpacity = 0.25;
+    seriesBand.name = __('Cash plan band');
+    seriesBand.tooltipText = '{name}: [b]{openValueY} – {valueY}[/]';
+  }
+
   // Monthly account balance fact bars
   seriesMonhtly = chart.series.push(new am4charts.ColumnSeries());
   seriesMonhtly.dataFields.valueY = 'account_balance';
@@ -133,7 +174,13 @@ function initChart() {
 
   valueAxisTotal = chart.yAxes.push(new am4charts.ValueAxis());
   valueAxisTotal.renderer.opposite = true;
+  valueAxisTotal.title.text = __('Running total');
+  valueAxis.title.textAlign = 'middle';
   applySingleAxis();
+
+  chart.series.each((series) => {
+    series.hidden = hiddenSeries[series.dataFields.valueY] ?? false;
+  });
 
   scrollbarX = new am4charts.XYChartScrollbar();
   scrollbarX.series.push(seriesMonhtly);
@@ -150,6 +197,18 @@ const chartReady = loadAmCharts().then((amCharts) => {
   am4core.useTheme(amCharts.am4themes_animated);
   initChart();
 });
+
+// Rebuilds the chart, as the band series only exists for an account with a band
+function renderChart() {
+  initChart();
+  chart.data = cachedBand
+    ? cachedChartData.map((row) => ({
+        ...row,
+        band_min: cachedBand.min,
+        band_max: cachedBand.max,
+      }))
+    : cachedChartData;
+}
 
 function reloadData() {
   const url = window.route('api.v1.reports.cashflow', {
@@ -176,10 +235,10 @@ function reloadData() {
 
 function onCashflowDataReady(data) {
   cachedChartData = data.chartData;
-  chart.data = data.chartData;
-  chart.invalidateData();
+  cachedBand = data.band ?? null;
   document.getElementById('placeholder').classList.add('hidden');
   document.getElementById('chartdiv').classList.remove('hidden');
+  renderChart();
 
   // Log exchange rate details to the browser console to help diagnose currency conversion issues
   if (data.debug && data.debug.length > 0) {
@@ -354,9 +413,9 @@ if (document.readyState === 'loading') {
 
 document.addEventListener(COLOR_MODE_EVENT, async () => {
   await chartReady;
-  initChart();
   if (cachedChartData) {
-    chart.data = cachedChartData;
-    chart.invalidateData();
+    renderChart();
+  } else {
+    initChart();
   }
 });

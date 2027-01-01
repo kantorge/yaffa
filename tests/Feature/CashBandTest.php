@@ -6,6 +6,7 @@ use App\Models\AccountEntity;
 use App\Models\AccountMonthlySummary;
 use App\Models\Category;
 use App\Models\Currency;
+use App\Models\CurrencyRate;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BudgetService;
@@ -473,4 +474,30 @@ it('clears a band stored after the account was loaded for a currency change', fu
 
     expect($account->config->fresh()->cash_band_min)->toBeNull()
         ->and($account->config->fresh()->cash_band_max)->toBeNull();
+});
+
+it('adds the stored band to the cash flow report of one account, in the base currency', function () {
+    [$user, $account] = bandFixture(1);
+    $band = fn (array $query) => $this->getJson(route('api.v1.reports.cashflow', $query))->assertOk()->json('band');
+
+    expect($band(['accountEntity' => $account->id]))->toBeNull();
+
+    $account->config->update(['cash_band_min' => 0, 'cash_band_max' => 1500]);
+    expect($band(['accountEntity' => $account->id]))->toEqual(['min' => 0, 'max' => 1500])
+        ->and($band([]))->toBeNull();
+
+    $eur = Currency::factory()->for($user)->fromIsoCodes(['EUR'])->create(['base' => null, 'auto_update' => false]);
+    foreach (['2026-01-10' => 3, '2026-03-10' => 2] as $date => $rate) {
+        CurrencyRate::factory()->betweenCurrencies($eur, $user->currencies()->where('base', true)->firstOrFail())
+            ->create(['date' => $date, 'rate' => $rate]);
+    }
+    $account->config->fresh()->update(['currency_id' => $eur->id]);
+    $account->config->fresh()->update(['cash_band_min' => 100, 'cash_band_max' => 500]);
+    expect($band(['accountEntity' => $account->id]))->toEqual(['min' => 200, 'max' => 1000]);
+
+    // Someone else's account gives no band
+    $other = User::factory()->create();
+    Currency::factory()->for($other)->fromIsoCodes(['USD'])->create(['base' => true]);
+    Sanctum::actingAs($other, ['*']);
+    expect($band(['accountEntity' => $account->id]))->toBeNull();
 });
