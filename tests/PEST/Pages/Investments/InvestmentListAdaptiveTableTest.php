@@ -11,6 +11,8 @@ it('moves the data of hidden columns under the name and the value as the table g
         'name' => 'Example Global Aggregate Bond Index Fund Accumulating EUR <b>Hedged</b>',
         'symbol' => 'EGBF',
     ]);
+    // A name without a place to break must not widen the narrow table
+    Investment::factory()->withUser($user)->create(['active' => false, 'name' => str_repeat('Unbroken', 10)]);
 
     $page = visit(route('investments.index'))->resize(1920, 1080);
     $page->click('label[for="table_filter_active_no"]');

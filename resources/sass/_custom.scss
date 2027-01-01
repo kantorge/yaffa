@@ -86,7 +86,7 @@ td.dt-shrink, th.dt-shrink {
     // Room for the name is scarce here
     table.dataTable td.adaptive-name {
         white-space: normal;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere; // also lowers the minimum width of the column, unlike break-word
     }
     .adaptive-details-narrow {
         white-space: normal;
