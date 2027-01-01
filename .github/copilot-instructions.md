@@ -56,7 +56,7 @@
 - `.eslintrc.js` - ESLint configuration for Vue 3
 - `webpack.mix.js` - Laravel Mix build configuration
 - `.env.example` - Environment variable template
-- `docker-compose.yml` - Local development with Laravel Sail
+- `docker-compose.dev.yml` - Local development with Laravel Sail
 
 ## Build & Development Commands
 
@@ -258,7 +258,7 @@ Builds multi-platform Docker images (linux/amd64, linux/arm64) and pushes to Doc
 
 5. **Known TODOs in Codebase:** The codebase contains TODO comments (found in `resources/js/` files) indicating future improvements. These are informational and don't block development.
 
-6. **Docker Deployment:** Production Docker image is built from `docker/Dockerfile` with Caddy web server. Local development uses Laravel Sail with `docker-compose.yml`.
+6. **Docker Deployment:** Production Docker image is built from `docker/Dockerfile` with Caddy web server. Local development uses Laravel Sail with `docker-compose.dev.yml`.
 
 7. **Queue System:** Application uses Laravel queues for background jobs. Start queue worker with `php artisan queue:work` or use `composer dev` for development.
 

@@ -78,6 +78,14 @@ The rebuild also changes the current month's forecast: a budget now counts only 
 
 If more transactions match the filters, the API returns none of them, but a 422 response with `error.code` = `TOO_MANY_TRANSACTIONS`, `error.count` and `error.limit`. API clients should narrow the filters, or add `unlimited=1` to get all matches. `only_count=1` is not limited. In the app, the affected pages ask whether to load all transactions.
 
+### Development setup: the Sail compose file is renamed
+
+This affects only the Laravel Sail development setup. The `docker-compose.yml` in the repository root is now `docker-compose.dev.yml`, so that it is not mistaken for the production file, `docker/docker-compose.yml`.
+
+- Add `SAIL_FILES=docker-compose.dev.yml` to your `.env`, otherwise Sail does not find the file.
+- If you have a `docker-compose.override.yml`, it is no longer loaded automatically. List it too: `SAIL_FILES=docker-compose.dev.yml:docker-compose.override.yml`.
+- If you run `docker compose` in the repository root without Sail, set `COMPOSE_FILE` to the same value.
+
 ### Development setup: Mailpit replaces MailHog
 
 This affects only the Laravel Sail development setup. An optional MailHog service in your own copy of `docker/docker-compose.yml` keeps working.
