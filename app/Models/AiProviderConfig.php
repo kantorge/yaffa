@@ -10,17 +10,25 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Prism\Prism\Enums\FinishReason;
+use Prism\Prism\Enums\StructuredMode;
+use RuntimeException;
 
 /**
  * @property int $id
  * @property int $user_id
+ * @property string|null $name
  * @property string $provider
  * @property string $model
- * @property string $api_key
+ * @property string|null $api_key
  * @property string|null $base_url
  * @property bool $vision_enabled
+ * @property bool $is_default
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, AiTaskAssignment> $taskAssignments
  * @property-read User $user
  * @method static \Database\Factories\AiProviderConfigFactory factory($count = null, $state = [])
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiProviderConfig newModelQuery()
@@ -37,7 +45,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @mixin \Eloquent
  */
 #[Hidden('api_key')]
-#[Fillable('provider', 'model', 'api_key', 'base_url', 'vision_enabled')]
+#[Fillable('name', 'provider', 'model', 'api_key', 'base_url', 'vision_enabled')]
 class AiProviderConfig extends Model
 {
     use HasFactory;
@@ -48,7 +56,63 @@ class AiProviderConfig extends Model
         return [
             'api_key' => 'encrypted',
             'vision_enabled' => 'boolean',
+            'is_default' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A user with providers has exactly one default: the first one, until makeDefault() moves it
+        static::creating(function (self $config): void {
+            $config->is_default = self::query()->where('user_id', $config->user_id)->doesntExist();
+        });
+    }
+
+    /**
+     * Serializes changes to the set of a user's providers, so that the default stays unique.
+     * Call it inside a transaction, before reading that set.
+     */
+    public static function lockForUser(int $userId): void
+    {
+        User::query()->whereKey($userId)->lockForUpdate()->value('id');
+    }
+
+    public function makeDefault(): void
+    {
+        DB::transaction(function (): void {
+            self::lockForUser($this->user_id);
+            $this->refresh(); // fails if it was deleted meanwhile, which would leave no default
+
+            self::query()->where('user_id', $this->user_id)->whereKeyNot($this->id)->update(['is_default' => false]);
+            $this->is_default = true;
+            $this->save();
+        });
+    }
+
+    /** Checked without decrypting, which fails if the key was encrypted with a different APP_KEY. */
+    public function hasApiKey(): bool
+    {
+        return $this->getRawOriginal('api_key') !== null;
+    }
+
+    /**
+     * Whether images can be sent to this provider: the user allows it and the model supports it.
+     */
+    public function canReadImages(): bool
+    {
+        if (! $this->vision_enabled) {
+            return false;
+        }
+
+        // Custom-model providers have no catalogue; trust the user's vision_enabled setting.
+        if (config('ai-documents.providers.' . $this->provider . '.custom_models', false)) {
+            return true;
+        }
+
+        $models = config('ai-documents.providers.' . $this->provider . '.models', []);
+
+        // Models given as a plain list have no metadata, so no known vision support
+        return (bool) ($models[$this->model]['vision'] ?? false);
     }
 
     /**
@@ -75,7 +139,7 @@ class AiProviderConfig extends Model
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     public function prismConfig(): array
     {
@@ -83,14 +147,22 @@ class AiProviderConfig extends Model
     }
 
     /**
-     * @return array<string, string>
+     * Prism fills every missing value from its own config. A custom endpoint must therefore always get
+     * explicit values, or the operator's OpenAI credentials would be sent to it.
+     *
+     * @return array<string, string|null>
      */
-    public static function buildPrismConfig(string $provider, string $apiKey, ?string $baseUrl): array
+    public static function buildPrismConfig(string $provider, ?string $apiKey, ?string $baseUrl): array
     {
-        $config = ['api_key' => $apiKey];
+        $config = ['api_key' => $apiKey ?? ''];
 
-        if ($provider === 'openai_compatible' && $baseUrl !== null) {
-            $config['url'] = $baseUrl;
+        if ($provider === 'openai_compatible') {
+            $config['organization'] = null;
+            $config['project'] = null;
+
+            if ($baseUrl !== null) {
+                $config['url'] = $baseUrl;
+            }
         }
 
         return $config;
@@ -131,9 +203,45 @@ class AiProviderConfig extends Model
         return $options;
     }
 
+    /**
+     * Mandatory for every structured Prism request. Prism uses `json_schema` for model names it doesn't
+     * know, which many OpenAI-compatible servers can't handle.
+     */
+    public function prismStructuredMode(): StructuredMode
+    {
+        return $this->provider === 'openai_compatible' ? StructuredMode::Json : StructuredMode::Auto;
+    }
+
+    /**
+     * Mandatory for every Prism response, before its content is used. Prism returns refusals, content
+     * filters and unknown finish reasons as normal responses, so only known good ones are accepted.
+     *
+     * @throws RuntimeException
+     */
+    public static function assertPrismResponseUsable(FinishReason $finishReason): void
+    {
+        if (! in_array($finishReason, [FinishReason::Stop, FinishReason::Length], true)) {
+            throw new RuntimeException("The AI provider did not complete the response (finish reason: {$finishReason->value}).");
+        }
+    }
+
     public function unavailableModelMessage(): string
     {
         return "The AI model \"{$this->model}\" is no longer available. Please select a different model in your AI provider settings.";
+    }
+
+    /** The name given by the user, or what the provider is. */
+    public function label(): string
+    {
+        return $this->name ?? config('ai-documents.providers.' . $this->provider . '.name', $this->provider) . ", {$this->model}";
+    }
+
+    /**
+     * @return HasMany<AiTaskAssignment, $this>
+     */
+    public function taskAssignments(): HasMany
+    {
+        return $this->hasMany(AiTaskAssignment::class);
     }
 
     public function user(): BelongsTo

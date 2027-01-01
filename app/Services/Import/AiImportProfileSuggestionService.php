@@ -119,9 +119,12 @@ class AiImportProfileSuggestionService
                 ->using($config->prismProvider(), $config->model)
                 ->usingProviderConfig($config->prismConfig())
                 ->withClientOptions($config->prismClientOptions())
+                ->usingStructuredMode($config->prismStructuredMode())
                 ->withSchema($this->buildSuggestionSchema())
                 ->withPrompt($prompt)
                 ->asStructured();
+
+            AiProviderConfig::assertPrismResponseUsable($response->finishReason);
 
             $structured = $response->structured;
 

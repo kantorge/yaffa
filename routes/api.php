@@ -5,6 +5,7 @@ use App\Http\Controllers\API\AccountEntityApiController;
 use App\Http\Controllers\API\AccountGroupApiController;
 use App\Http\Controllers\API\AiDocumentApiController;
 use App\Http\Controllers\API\AiProviderConfigApiController;
+use App\Http\Controllers\API\AiTaskApiController;
 use App\Http\Controllers\API\AiUserSettingsApiController;
 use App\Http\Controllers\API\ApiTokenApiController;
 use App\Http\Controllers\API\BudgetApiController;
@@ -105,6 +106,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('investment-provider-configs.test');
 
     // AiProviderConfig endpoints
+    Route::get('/ai/providers', [AiProviderConfigApiController::class, 'index'])
+        ->name('ai.providers.index');
+    Route::post('/ai/providers', [AiProviderConfigApiController::class, 'store'])
+        ->name('ai.providers.store');
+    Route::patch('/ai/providers/{aiProviderConfig}', [AiProviderConfigApiController::class, 'update'])
+        ->name('ai.providers.update');
+    Route::delete('/ai/providers/{aiProviderConfig}', [AiProviderConfigApiController::class, 'destroy'])
+        ->name('ai.providers.destroy');
+    Route::post('/ai/providers/test', [AiProviderConfigApiController::class, 'test'])
+        ->name('ai.providers.test');
+
+    // Deprecated: the single-provider predecessors of /ai/providers
     Route::get('/ai/config', [AiProviderConfigApiController::class, 'show'])
         ->name('ai.config.show');
     Route::post('/ai/config', [AiProviderConfigApiController::class, 'store'])
@@ -115,6 +128,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('ai.config.destroy');
     Route::post('/ai/config/test', [AiProviderConfigApiController::class, 'test'])
         ->name('ai.config.test');
+
+    // AI task assignment endpoints
+    Route::get('/ai/tasks', [AiTaskApiController::class, 'index'])
+        ->name('ai.tasks.index');
+    Route::patch('/ai/tasks', [AiTaskApiController::class, 'update'])
+        ->name('ai.tasks.update');
 
     // AiUserSettings endpoints
     Route::get('/ai/settings', [AiUserSettingsApiController::class, 'show'])

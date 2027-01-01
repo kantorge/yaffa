@@ -5,8 +5,6 @@ namespace Tests\Unit\Services;
 use App\Services\AiPromptBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Prism\Prism\ValueObjects\Messages\AssistantMessage;
-use Prism\Prism\ValueObjects\Messages\UserMessage;
 
 class AiPromptBuilderTest extends TestCase
 {
@@ -16,7 +14,7 @@ class AiPromptBuilderTest extends TestCase
 
         $prompt = $builder->buildMainExtractionPrompt(
             'Receipt total: 4.50 USD',
-            'Prefer merchant name from header'
+            ['note' => 'Prefer merchant name from header']
         );
 
         $this->assertStringContainsString('Receipt total: 4.50 USD', $prompt);
@@ -29,8 +27,7 @@ class AiPromptBuilderTest extends TestCase
 
         $prompt = $builder->buildMainExtractionPrompt(
             'Receipt total: 4.50 USD',
-            null,
-            'Hungarian'
+            ['document_language' => 'Hungarian']
         );
 
         $this->assertStringContainsString('The document provided is expected to be in Hungarian.', $prompt);
@@ -73,7 +70,7 @@ class AiPromptBuilderTest extends TestCase
             '11: Groceries',
             'best_match',
             [],
-            'Hungarian'
+            ['document_language' => 'Hungarian']
         );
 
         $this->assertStringContainsString('The document provided is expected to be in Hungarian.', $prompt);
@@ -154,131 +151,5 @@ class AiPromptBuilderTest extends TestCase
         $this->assertStringContainsString('11: Groceries (description: everyday shopping | food and household)', $prompt);
         $this->assertStringContainsString('12: Transport', $prompt);
         $this->assertStringNotContainsString('12: Transport (description:', $prompt);
-    }
-
-    public function test_build_prompt_message_chain_includes_history_and_current_prompt(): void
-    {
-        $builder = new AiPromptBuilder();
-
-        $messages = $builder->buildPromptMessageChain('Current prompt', [
-            [
-                'prompt' => 'First prompt',
-                'response' => 'First response',
-            ],
-            [
-                'prompt' => 'Second prompt',
-                'response' => 'Second response',
-            ],
-        ]);
-
-        $this->assertCount(5, $messages);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[0]);
-        /** @var UserMessage $firstUserMessage */
-        $firstUserMessage = $messages[0];
-        $this->assertSame('First prompt', $firstUserMessage->content);
-
-        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
-        /** @var AssistantMessage $firstAssistantMessage */
-        $firstAssistantMessage = $messages[1];
-        $this->assertSame('First response', $firstAssistantMessage->content);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[2]);
-        /** @var UserMessage $secondUserMessage */
-        $secondUserMessage = $messages[2];
-        $this->assertSame('Second prompt', $secondUserMessage->content);
-
-        $this->assertInstanceOf(AssistantMessage::class, $messages[3]);
-        /** @var AssistantMessage $secondAssistantMessage */
-        $secondAssistantMessage = $messages[3];
-        $this->assertSame('Second response', $secondAssistantMessage->content);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[4]);
-        /** @var UserMessage $currentPromptMessage */
-        $currentPromptMessage = $messages[4];
-        $this->assertSame('Current prompt', $currentPromptMessage->content);
-    }
-
-    public function test_build_prompt_message_chain_skips_empty_history_values(): void
-    {
-        $builder = new AiPromptBuilder();
-
-        $messages = $builder->buildPromptMessageChain('Current prompt', [
-            [
-                'prompt' => ' ',
-                'response' => "\n\t",
-            ],
-            [
-                'prompt' => 'History prompt',
-            ],
-            [
-                'response' => 'History response',
-            ],
-        ]);
-
-        $this->assertCount(3, $messages);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[0]);
-        /** @var UserMessage $historyPromptMessage */
-        $historyPromptMessage = $messages[0];
-        $this->assertSame('History prompt', $historyPromptMessage->content);
-
-        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
-        /** @var AssistantMessage $historyResponseMessage */
-        $historyResponseMessage = $messages[1];
-        $this->assertSame('History response', $historyResponseMessage->content);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[2]);
-        /** @var UserMessage $currentMessage */
-        $currentMessage = $messages[2];
-        $this->assertSame('Current prompt', $currentMessage->content);
-    }
-
-    public function test_build_prompt_message_chain_skips_entries_with_include_in_prompt_history_false(): void
-    {
-        $builder = new AiPromptBuilder();
-
-        $messages = $builder->buildPromptMessageChain('Current prompt', [
-            [
-                'prompt' => 'Normal prompt',
-                'response' => 'Normal response',
-            ],
-            [
-                'prompt' => 'Local audit prompt',
-                'response' => 'Local audit response',
-                'include_in_prompt_history' => false,
-            ],
-            [
-                'prompt' => 'Another normal prompt',
-                'response' => 'Another normal response',
-            ],
-        ]);
-
-        $this->assertCount(5, $messages);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[0]);
-        /** @var UserMessage $firstMessage */
-        $firstMessage = $messages[0];
-        $this->assertSame('Normal prompt', $firstMessage->content);
-
-        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
-        /** @var AssistantMessage $secondMessage */
-        $secondMessage = $messages[1];
-        $this->assertSame('Normal response', $secondMessage->content);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[2]);
-        /** @var UserMessage $thirdMessage */
-        $thirdMessage = $messages[2];
-        $this->assertSame('Another normal prompt', $thirdMessage->content);
-
-        $this->assertInstanceOf(AssistantMessage::class, $messages[3]);
-        /** @var AssistantMessage $fourthMessage */
-        $fourthMessage = $messages[3];
-        $this->assertSame('Another normal response', $fourthMessage->content);
-
-        $this->assertInstanceOf(UserMessage::class, $messages[4]);
-        /** @var UserMessage $currentMessage */
-        $currentMessage = $messages[4];
-        $this->assertSame('Current prompt', $currentMessage->content);
     }
 }

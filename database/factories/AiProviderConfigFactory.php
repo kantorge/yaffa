@@ -20,4 +20,13 @@ class AiProviderConfigFactory extends Factory
             'vision_enabled' => false,
         ];
     }
+
+    public function openAiCompatible(string $baseUrl = 'https://93.184.216.34/v1'): static
+    {
+        return $this->state([
+            'provider' => 'openai_compatible',
+            'model' => 'my-model',
+            'base_url' => $baseUrl,
+        ]);
+    }
 }

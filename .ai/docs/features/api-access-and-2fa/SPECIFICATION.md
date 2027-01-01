@@ -148,7 +148,7 @@ The mechanism proven on `TwoFactorApiController` was repeated across the remaini
 Summary of the mapping (see `permissions.md` for the full table):
 - Every `GET` action → requires `read`.
 - Every non-`GET` action → requires `write`.
-- Five config/credential controllers (`AiProviderConfigApiController`, `AiUserSettingsApiController`, `GoogleDriveConfigApiController`, `InvestmentProviderConfigApiController`, `UserApiController`) → every action, including `GET`, requires `settings` instead — they expose account configuration or third-party credentials, not financial data.
+- Six config/credential controllers (`AiProviderConfigApiController`, `AiTaskApiController`, `AiUserSettingsApiController`, `GoogleDriveConfigApiController`, `InvestmentProviderConfigApiController`, `UserApiController`) → every action, including `GET`, requires `settings` instead — they expose account configuration or third-party credentials, not financial data.
 - Two cross-controller "maintenance" routes (`maintenance.clear-currency-cache`, `maintenance.cleanup-ai-document-old-files`) → require `settings` as a per-route override, regardless of their home controller's default. `maintenance.recalculate-account-monthly-summaries` is deliberately *not* in this group — see `permissions.md`'s "Cross-controller maintenance route overrides" section for why (it's `write`, not `settings`).
 - `read` is unconditionally present on every issued token (`ApiTokenRequest::prepareForValidation()`), so single-ability gates are sufficient — a `write`- or `settings`-scoped token always also holds `read`.
 

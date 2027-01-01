@@ -6,40 +6,42 @@ use App\Exceptions\UnresolvableEndpointUrlException;
 use App\Exceptions\UnsafeEndpointUrlException;
 use App\Models\AiProviderConfig;
 use App\Services\PublicEndpointUrlValidator;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
 
 class AiProviderConfigRequest extends FormRequest
 {
+    private ?AiProviderConfig $storedConfig = null;
+
+    /** Sent by clients of the deprecated routes in place of a key they don't know. */
+    private const string STORED_KEY_PLACEHOLDER = '__existing__';
+
+    /**
+     * PATCH /ai/providers takes only the changed fields. The model and the URL belong to the provider, so they
+     * are kept only together with it.
+     */
+    protected function prepareForValidation(): void
+    {
+        $config = $this->route('aiProviderConfig');
+
+        if (! $this->routeIs('api.v1.ai.providers.update') || ! $config instanceof AiProviderConfig) {
+            return;
+        }
+
+        $this->mergeIfMissing(['provider' => $config->provider]);
+
+        if ($this->input('provider') === $config->provider) {
+            $this->mergeIfMissing(['model' => $config->model, 'base_url' => $config->base_url]);
+        }
+    }
+
     public function rules(): array
     {
         $providerKeys = array_keys(config('ai-documents.providers', []));
-        $isUpdate = $this->isMethod('patch') || $this->isMethod('put');
-
-        // API key is required for creation and testing, but optional for updates
-        $apiKeyRules = $isUpdate ? [
-            'nullable',
-            'string',
-            function ($attribute, $value, $fail) {
-                // Allow __existing__ placeholder for tests
-                if ($value === '__existing__') {
-                    return;
-                }
-
-                // If provided (not empty and not null), validate length
-                if (null !== $value && $value !== '') {
-                    if (mb_strlen($value) < 10 || mb_strlen($value) > 500) {
-                        $fail(__('The :attribute must be between 10 and 500 characters.', ['attribute' => $attribute]));
-                    }
-                }
-            },
-        ] : [
-            'required',
-            'string',
-            'min:10',
-            'max:500',
-        ];
+        $isCustomModelProvider = $this->isCustomModelProvider((string) $this->input('provider'));
 
         return [
+            'name' => ['nullable', 'string', 'max:' . self::DEFAULT_STRING_MAX_LENGTH],
             'provider' => [
                 'required',
                 'string',
@@ -68,8 +70,14 @@ class AiProviderConfigRequest extends FormRequest
                 'sometimes',
                 'boolean',
             ],
-            'api_key' => $apiKeyRules,
-            'base_url' => $this->isCustomModelProvider((string) $this->input('provider'))
+            // Whether a key is required is decided in withValidator()
+            'api_key' => ['nullable', 'string', 'max:500', ...($isCustomModelProvider ? [] : ['min:10'])],
+            'remove_api_key' => ['sometimes', 'boolean'],
+            'is_default' => $this->routeIs('api.v1.ai.providers.update') ? ['sometimes', 'accepted'] : ['exclude'],
+            'config_id' => $this->routeIs('api.v1.ai.providers.test')
+                ? ['nullable', 'integer', Rule::exists('ai_provider_configs', 'id')->where('user_id', $this->user()?->id)]
+                : ['exclude'],
+            'base_url' => $isCustomModelProvider
                 ? [
                     'bail',
                     'required',
@@ -90,7 +98,7 @@ class AiProviderConfigRequest extends FormRequest
         ];
     }
 
-    public function withValidator($validator): void
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
             $provider = (string) $this->input('provider');
@@ -110,19 +118,97 @@ class AiProviderConfigRequest extends FormRequest
                 );
             }
 
-            // Enforce business rule: only one provider config per user
-            // Skip this check if we're updating an existing config or running a test
-            if (!$this->route('aiProviderConfig') && !$this->routeIs('api.v1.ai.config.test')) {
-                $existingConfig = AiProviderConfig::where('user_id', auth()->id())->exists();
+            $this->validateApiKeyPresence($validator, $provider);
 
-                if ($existingConfig) {
-                    $validator->errors()->add(
-                        'provider',
-                        __('You already have an AI provider configuration. Please update your existing configuration instead.')
-                    );
-                }
+            // The deprecated route still allows only one provider per user
+            if ($this->routeIs('api.v1.ai.config.store') && $this->user()?->aiProviderConfigs()->exists()) {
+                $validator->errors()->add(
+                    'provider',
+                    __('You already have an AI provider configuration. Please update your existing configuration instead.')
+                );
             }
         });
+    }
+
+    private function validateApiKeyPresence(Validator $validator, string $provider): void
+    {
+        if ($provider === '' || $this->isCustomModelProvider($provider)) {
+            return;
+        }
+
+        if ($this->boolean('remove_api_key')) {
+            $validator->errors()->add('remove_api_key', __('The API key can only be removed for OpenAI-compatible servers.'));
+
+            return;
+        }
+
+        if ($this->newApiKey() !== null || $this->usesStoredApiKey() || $this->isMissingStoredConfig()) {
+            return;
+        }
+
+        $validator->errors()->add('api_key', $this->currentConfig() !== null && $this->currentConfig()->provider !== $provider
+            ? __('Changing the provider requires a new API key.')
+            : __('validation.required', ['attribute' => __('API key')]));
+    }
+
+    /** The key entered by the user, or null if there is none. */
+    public function newApiKey(): ?string
+    {
+        $key = $this->input('api_key');
+
+        return is_string($key) && $key !== '' && $key !== self::STORED_KEY_PLACEHOLDER ? $key : null;
+    }
+
+    /**
+     * Whether the stored key applies to this request. It is only ever sent to the provider and URL it was
+     * entered for: otherwise anyone holding a settings token could have it sent to a server of their own.
+     */
+    public function usesStoredApiKey(): bool
+    {
+        $config = $this->currentConfig();
+
+        if ($config === null || $this->newApiKey() !== null || $this->boolean('remove_api_key')) {
+            return false;
+        }
+
+        // The deprecated test route asks for the stored key explicitly
+        if ($this->routeIs('api.v1.ai.config.test') && $this->input('api_key') !== self::STORED_KEY_PLACEHOLDER) {
+            return false;
+        }
+
+        return $config->hasApiKey()
+            && $config->provider === $this->input('provider')
+            && $config->base_url === $this->input('base_url');
+    }
+
+    /** The key this request works with: the entered one, or the stored one if it applies. */
+    public function effectiveApiKey(): ?string
+    {
+        return $this->newApiKey() ?? ($this->usesStoredApiKey() ? $this->currentConfig()?->api_key : null);
+    }
+
+    /** The deprecated test route was asked to use the stored key, but the user has no provider. */
+    public function isMissingStoredConfig(): bool
+    {
+        return $this->routeIs('api.v1.ai.config.test')
+            && $this->input('api_key') === self::STORED_KEY_PLACEHOLDER
+            && $this->currentConfig() === null;
+    }
+
+    /** The provider being updated or tested, or null for a new one. */
+    private function currentConfig(): ?AiProviderConfig
+    {
+        $config = $this->route('aiProviderConfig');
+
+        if ($config instanceof AiProviderConfig) {
+            return $config;
+        }
+
+        return $this->storedConfig ??= match (true) {
+            $this->routeIs('api.v1.ai.config.test') => $this->user()?->defaultAiProviderConfig()->first(),
+            $this->routeIs('api.v1.ai.providers.test') => $this->user()?->aiProviderConfigs()->find($this->integer('config_id')),
+            default => null,
+        };
     }
 
     private function isCustomModelProvider(string $provider): bool
@@ -171,19 +257,8 @@ class AiProviderConfigRequest extends FormRequest
             return false;
         }
 
-        if ($this->route('aiProviderConfig') instanceof AiProviderConfig) {
-            $config = $this->route('aiProviderConfig');
+        $config = $this->currentConfig();
 
-            return $config->provider === $provider && $config->model === $model;
-        }
-
-        /** @var AiProviderConfig|null $existingConfig */
-        $existingConfig = $this->user()?->aiProviderConfigs()->first();
-
-        if ($existingConfig === null) {
-            return false;
-        }
-
-        return $existingConfig->provider === $provider && $existingConfig->model === $model;
+        return $config !== null && $config->provider === $provider && $config->model === $model;
     }
 }

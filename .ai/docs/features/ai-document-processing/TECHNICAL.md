@@ -5,9 +5,9 @@ This file contains the implementation-oriented material extracted from the main 
 ## Assumptions
 
 - Laravel 12 + MySQL + Redis queues are available.
-- AI providers require user-supplied API keys and billing setup.
+- AI providers require user-supplied API keys and billing setup, except for OpenAI-compatible servers, where the key is optional.
 - Storage limits are managed by self-hosted users.
-- For MVP, AI providers are OpenAI and Gemini, configured via static list.
+- AI providers and their models come from a static list in `config/ai-documents.php`; OpenAI-compatible servers take a free-text model name. A user can have any number of providers, see "AI Providers and Tasks".
 - Original uploaded and imported files are stored by the application; resized images are generated on-the-fly for Vision AI and not persisted.
 - AI processing is always asynchronous; email notifications are used for failures and completion.
 - PDF text extraction using smalot/pdfparser is always available (no OCR required for text-based PDFs).
@@ -44,7 +44,11 @@ This file contains the implementation-oriented material extracted from the main 
   - `AiProviderConfig`
     - `provider` (validated against static list from config)
     - `model` (validated against provider’s model list)
-    - `api_key` (encrypted cast)
+    - `api_key` (encrypted cast, nullable: optional for `openai_compatible`)
+    - `name` (nullable), `base_url` (`openai_compatible` only), `vision_enabled`
+    - `is_default` - exactly one per user with providers; set by the `creating` hook for the first one and moved only by `makeDefault()`
+  - `AiTaskAssignment` (`ai_task_assignments`, unique on `user_id, task`)
+    - `task` (enum `App\Enums\AiTask`), `ai_provider_config_id` (nullable; `NULL` = Tesseract, valid for `ocr` only). No row = not assigned
   - `GoogleDriveConfig`
     - `user_id` (foreign key, NO unique constraint - allows multiple configs in future, MVP enforces one per user at application level)
     - `service_account_email` (extracted from JSON, displayed in UI)
@@ -86,7 +90,9 @@ This file contains the implementation-oriented material extracted from the main 
   - `AiDocumentApiController`
     - Serves as the main API for managing AI documents and their processing lifecycle.
   - `AiProviderConfigApiController`
-    - Serves as the main API for managing AI provider configurations.
+    - Serves as the main API for managing AI providers (`/api/v1/ai/providers`; the `/api/v1/ai/config` routes are deprecated).
+  - `AiTaskApiController`
+    - `GET|PATCH /api/v1/ai/tasks` → list the tasks in processing order, and change the given assignments
   - `GoogleDriveConfigApiController`
     - Manages Google Drive configurations and sync operations.
     - `GET /api/v1/google-drive/config` → show current config
@@ -116,7 +122,7 @@ This file contains the implementation-oriented material extracted from the main 
     - Automatically handles mode selection (binary/http/cloud) based on configuration
     - Prepares AI prompts with transaction type-specific schemas (standard vs investment)
     - Fetches payee category statistics to optimize item categorization
-    - Calls AI provider via Prism (text or vision-enhanced completion)
+    - Gets the provider of each step from `AiTaskProviderResolver` and checks their models before starting, then calls them through `AiStepGateway` (Prism)
     - Validates AI response against schema
     - Updates document status (centralized status management)
     - Auto-accept threshold, category matching mode, and `ai_enabled` gate sourced from user AI settings. If AI is disabled for the user, `AiProcessingJob` skips the document and leaves it in `ready_for_processing`; the upload (`POST /api/v1/documents`) and reprocess endpoints themselves still accept and queue it, they no longer return 403 `AI_DISABLED`
@@ -234,8 +240,11 @@ This file contains the implementation-oriented material extracted from the main 
   - `AI Settings` - `/user/ai-settings`
     - Presents a dedicated AI settings page instead of reusing the general user settings page
     - Includes environment information for incoming email handling and local OCR availability
-  - `AI Provider Settings` - `/user/ai-settings`
-    - Features: provider/model selection, API key input, test connection, create/update/delete
+  - `AI providers` - `/user/ai-settings` (`AiProviderSettings.vue`, form: `AiProviderForm.vue`)
+    - Features: list of providers with their assigned tasks, default marker, add/edit in a modal, test connection, set as default, delete
+  - `AI tasks` - `/user/ai-settings` (`AiTaskSettings.vue`)
+    - Features: one select per task, naming the provider that "Default" or "Automatic" stands for; warnings for an assigned provider that can't do the task
+    - `AiSettings.vue` loads the providers and tasks for both cards, as each shows data of the other
   - `Google Drive Settings` - `/user/ai-settings`
     - Features:
       - Service account email display
@@ -268,10 +277,10 @@ This file contains the implementation-oriented material extracted from the main 
 2. `AiDocument` record created with status `ready_for_processing` (initial state).
 3. `AiProcessingJob` runs:
    - Uses `TextExtractionService` to extract text from all file types
-   - Tesseract (binary or HTTP) or Vision API invoked automatically per configuration
+   - Images are read by Tesseract (binary or HTTP), by a provider, or by the first one that works, depending on the `ocr` task
    - Builds AI prompt with transaction type-specific schemas (standard vs investment)
    - Includes normalized assets and category learning data
-   - Calls configured AI provider (e.g. OpenAI/Gemini) via Prism in multiple steps
+   - Calls the AI provider of each step via Prism, in separate requests
      - Extract generic transaction details (date, amount, payee, accounts, investment, currency)
      - Identify account(s)/payee/investment matches from user's database using local exact match or AI-assisted matching
      - For withdrawals and deposits, if items are detected, try to identify line item level category mappings. Either use local exact match or AI-assisted matching based on item description.
@@ -315,7 +324,7 @@ A few notes on the statuses
 - Asset matching (accounts, payees, investments):
   - Use `edgaras/strsim` package to calculate similarity scores
   - Send all matches if < N; otherwise send top N sorted by similarity score descending.
-  - AI returns best single match only, or N/A if no match.
+  - AI returns best single match only, or N/A if no match. An ID that was not in the list sent is rejected (`ProcessDocumentService::listedId()`).
   - For investments, match against `name`, `code`, and `isin` fields.
 
 - Category learning
@@ -596,7 +605,7 @@ YAFFA supports three methods for extracting text from documents, with automatic 
 3. **Vision AI** (optional, cloud-based)
    - Library: Prism integration with OpenAI/Gemini vision models
    - Use case: Complex receipts, handwritten notes, low-quality scans
-   - Requires: User's AiProviderConfig with vision-capable model selected
+   - Requires: a provider with a vision-capable model and `vision_enabled` (`AiProviderConfig::canReadImages()`)
    - Cost: API token usage (~$0.01-0.05 per image depending on model)
    - Accuracy: Excellent, especially for complex layouts
 
@@ -610,9 +619,11 @@ YAFFA supports three methods for extracting text from documents, with automatic 
 
 **For image files (JPG, PNG):**
 
+`AiTaskProviderResolver::ocrChoice()` decides what may read them. If the user chose Tesseract or a provider for the `ocr` task, only that one is used and its failure fails the document, with a message naming the cause. If the task is not assigned:
+
 - Check if Tesseract is enabled AND available:
   - If yes: Run Tesseract OCR on image (optionally downscaled if user has configured `image_max_width/height_tesseract`; default is no downscale)
-  - If no: Check if Vision AI is enabled AND selected model supports vision
+  - If no, or if it finds no text or fails: check if the default provider can read images
     - If yes: Resize image to 2048px max, send to Vision AI via Prism
     - If no: **Fail processing** with `OcrUnavailableException` error, notify user
 
@@ -637,9 +648,9 @@ TESSERACT_LANGUAGE=eng              # OCR language (eng, fra, deu, etc.)
 
 **User Workflow:**
 
-1. User configures AI provider (OpenAI/Gemini) in settings
-2. User selects model (gpt-5.6-terra, gemini-1.5-pro for vision support)
-3. User chooses deployment mode: binary (local), http (Docker), or cloud-only
+1. User adds an AI provider in the AI settings, with a model that can read images if needed
+2. The operator chooses the Tesseract mode: binary (local), http (Docker), or none
+3. Optionally, the user selects what reads images in the AI tasks card
 4. If images uploaded without OCR, clear error message with remediation steps
 
 ### Docker Deployment
@@ -648,26 +659,59 @@ TESSERACT_LANGUAGE=eng              # OCR language (eng, fra, deu, etc.)
 
 Added to `docker/docker-compose.yml` with smart profile-based activation
 
-## AI Provider Configuration
+## AI Providers and Tasks
 
-### Supported Providers & Models (MVP)
+Design rationale: `.ai/docs/specifications/ai-providers-and-tasks/specification.md`.
 
-- For MVP a static list of supported models and providers is used via app config
-- Future improvements can introduce further providers and dynamic model fetching.
+### Providers
 
-**OpenAI:**
+- Providers and models are listed in `config/ai-documents.php` (`providers`), with `vision` and `supported` flags. `supported => false` hides an entry for new selections; existing configurations keep working until it is removed. `openai_compatible` takes a base URL and any model name.
+- There is no limit on the number of providers, and duplicates are allowed. The first one becomes the default. The default can't be deleted while others exist (`409`, `DEFAULT_PROVIDER_IN_USE`).
+- `AiProviderConfig::lockForUser()` must be called, inside a transaction, before changing a user's set of providers.
+- **Stored key rule:** a stored key is only used with the provider and base URL it was saved for, so a leaked settings token can't have it sent to another server. `AiProviderConfigRequest` is the only place that decides which key applies (`newApiKey()`, `usesStoredApiKey()`, `effectiveApiKey()`). The key is never returned, only `has_api_key`. An update that changes the provider, model, URL or key returns `409` (`PROVIDER_CHANGED`) if another request changed one of them after this one was validated, so values of two updates are never mixed.
+- `AiProviderConfig::buildPrismConfig()` always passes the key, as an empty string if there is none. Prism fills missing values from its own config, so leaving it out would send the operator's `OPENAI_API_KEY` to the user's server.
 
-- `gpt-5.6-terra` - GPT-5.6 Terra
-- `gpt-5.6-luna` - GPT-5.6 Luna
+### Tasks
 
-**Gemini:**
+| Task (`App\Enums\AiTask`) | Covers | If not assigned |
+|---|---|---|
+| `ocr` | Reading images | Tesseract, then the default provider if it can read images |
+| `document_extraction` | Core values and line items, in one request | Default provider |
+| `record_matching` | Matching account, payee and investment | Default provider |
+| `category_matching` | Matching line items to categories | Default provider |
+| `import_profile_suggestion` | CSV import profile suggestion (see `qif-csv-import`) | Default provider |
 
-- `gemini-2.5-pro` - Gemini 2.5 Pro
-- `gemini-2.5-flash` - Gemini 2.5 Flash
+- `AiTaskProviderResolver` is the only place that picks a provider: `providerFor()`, and `ocrChoice()` for images. `providerFor()` refuses the `ocr` task, so that a "Tesseract only" choice can't be bypassed by mistake.
+- Deleting a provider deletes its assignments, so its tasks go back to the default.
+- `PATCH /api/v1/ai/tasks` checks every task it receives, also unchanged ones. Clients should send only the changed tasks, with provider IDs as numbers.
+- There is no fallback to a second provider when one fails, as that would send data somewhere the user didn't choose.
+- The processing history (`ai_chat_history`) records the prompt and response of each step, but not the provider used. Telescope's client requests show it.
+
+### Step context
+
+`AiPromptBuilder::STEP_CONTEXT` defines what each step is told besides its own input, the same for every provider. `ProcessDocumentService` hands all it knows to every step, and `renderContext()` filters it.
+
+| Step | Own input | Context |
+|---|---|---|
+| Extract data | Document text | Document language, hints, note |
+| Match records | Name to match, candidate list | Transaction type, document kind, currency, extracted payee, accounts and investment, hints, note |
+| Match categories | Line items with learned categories, category list, matching mode | Document language, transaction type, extracted payee, hints, note |
+| Read images, suggest import profile | Image, or CSV sample | None |
+
+Document text, amounts, earlier prompts and another step's lists are never passed on. Values extracted from the document are put on one line, so that they can't pose as instructions.
+
+### Tests
+
+- `tests/Feature/AiProvidersApiTest.php`, `AiProviderConfigApiControllerTest.php` (deprecated routes), `AiProviderConfigRequestTest.php`: provider API, default and stored key rules
+- `tests/Feature/AiTaskAssignmentTest.php`: resolver, task API, each step reaching its provider, strict image reading
+- `tests/Feature/AiStepContextTest.php`, `tests/Unit/Services/AiPromptBuilderTest.php`: what each prompt contains
+- `tests/Feature/AiPrismResponseHandlingTest.php`, `AiOpenAiCompatibleProviderTest.php`: refusals, JSON mode, custom endpoints
+- `resources/js/user/aiProviders.test.js`: frontend helpers
+- `tests/PEST/Pages/User/AiProviderSettingsTest.php`: add, edit, assign and delete in the browser
 
 ## Prompt Engineering (based on existing patterns)
 
-The system will use multi-step prompting similar to existing email processing:
+Documents are processed in separate requests, each with the provider of its task:
 
 1. **Main extraction prompt:** Extract transaction type, account, payee, date, amount, currency, and line items from document
 2. **Account matching prompt:** Match extracted account name against user's account list (ID: Name|Alias format)
@@ -680,17 +724,17 @@ The system will use multi-step prompting similar to existing email processing:
 **IMPORTANT:** line item matching is only needed for withdrawals and deposits, not for transfers or investment transactions.
 After payee matching, backend processing resolves category usage from shared payee-stats logic (the same logic powering `GET /api/v1/payees/{accountEntity}/category-stats`). If only one category is present in the 6-month stats, category matching is skipped and that category is assigned to the entire amount as one line item.
 
-All prompts require JSON responses with strict schemas to ensure validation.
+Extraction and category matching require JSON responses with strict schemas; account, payee and investment matching return only an ID or N/A.
 
 ### AI Hints
 
-User-defined guidelines for recurring document patterns (e.g. bank notification emails that must always map to a specific transfer), sent only with the **main extraction prompt**. The extraction → matching sequence is unchanged; hints do not push the account/payee lists into the first prompt.
+User-defined guidelines for recurring document patterns (e.g. bank notification emails that must always map to a specific transfer), sent with the **extraction, record matching and category matching prompts**. Hints do not push the account/payee lists into the first prompt. Matches made without AI skip hints.
 
 - **Model:** `AiHint` (`ai_hints` table): `name`, `trigger_text` (nullable), `hint`, `active`; user-owned (`AiHintPolicy`, `ModelOwnedByUserTrait`; `user_id` is never client-writable).
-- **Selection:** `AiHintService::hintsForText()` returns the user's active hints (ordered by id) whose `trigger_text` occurs in the extracted document text (plain, case-insensitive substring - deliberately not a regex, see the ReDoS note for import profiles), or that have no trigger text (always sent).
+- **Selection:** `AiHintService::hintsForText()` returns the user's active hints (ordered by id) whose `trigger_text` occurs in the extracted document text (plain, case-insensitive substring - deliberately not a regex, see the ReDoS note for import profiles), or that have no trigger text (always sent). They are selected once per document, and the same set goes to every step. The matching steps don't see the document text, so a condition about that text only works as a trigger text.
 - **Tokens:** `{account:ID}` and `{payee:ID}` inside `hint` are replaced with the current `AccountEntity` name when the prompt is built (`AiHintService::render()`), so renames don't stale a hint. Tokens for a missing entity, or one owned by another user, stay as typed. No token validation on save and no UI support for inserting tokens: it is an intentionally undocumented-in-UI feature; users type the tokens manually.
-- **Prompt:** `AiPromptBuilder::buildMainExtractionPrompt()` takes the rendered hints as a last `$hints` argument and adds a "USER-DEFINED PATTERNS" block before the per-document custom instructions. No matching hints = no block.
-- **Wiring:** `ProcessDocumentService::extractTransactionData()` loads hints for `$document->user` and passes them to the builder.
+- **Prompt:** `AiPromptBuilder::renderContext()` adds a "USER-DEFINED PATTERNS" block before the user's note. No matching hints = no block.
+- **Wiring:** `ProcessDocumentService::process()` loads the hints for `$document->user` into the context passed to every step.
 - **API:** `GET|POST /api/v1/ai-hints`, `GET|PATCH|DELETE /api/v1/ai-hints/{aiHint}` (`AiHintApiController`; `abilities:read` for index/show, `abilities:write` for store/update/destroy; covered in `ApiAbilityEnforcementTest`). Validation (`AiHintRequest`): `name` and `hint` required (`hint` max 500 characters, with a live counter under the textarea in `AiHintForm.vue`), `trigger_text` optional, `active` boolean.
 - **UI:** `/ai-hints` (`ai-hints.index`, nav entry under Learned categories, shown when an AI provider is configured; breadcrumb in `routes/breadcrumbs.php`). Vue island like the payee/category-learning pages: DataTable with active filter and search, clickable active icon (toggles via PATCH), and `AiHintForm.vue` on the shared `FormModal` (Cancel button, discard-changes confirmation on dirty close via Cancel/X/Esc/backdrop). Onboarding topic `AiHints` (guided-tour step in `OnboardingApiController`). Entry: `resources/js/ai-hints/index.js`.
 - **Tests:** `tests/Feature/AiHintTest.php`.
@@ -707,7 +751,7 @@ User-defined guidelines for recurring document patterns (e.g. bank notification 
 
 **AI Integration:**
 
-- `"prism-php/prism": "^0.99.19"` - Unified AI provider abstraction
+- `"prism-php/prism": "^0.104"` - Unified AI provider abstraction
 
 **Text Similarity:**
 
