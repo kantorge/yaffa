@@ -268,9 +268,15 @@ export default {
       }
     },
 
+    // The user discards the transaction: a save still waiting in onSubmit() must not go on. One already sent does.
+    abandonWaitingSave() {
+      this.reactivated = [];
+    },
+
     onCancel() {
       if (!this.isDirty()) {
         this.notifyReactivatedStayActive();
+        this.abandonWaitingSave();
         this.$emit('cancel');
         return false;
       }
@@ -281,6 +287,7 @@ export default {
       }).then((result) => {
         if (result.isConfirmed) {
           this.notifyReactivatedStayActive();
+          this.abandonWaitingSave();
           this.$emit('cancel');
         }
       });
@@ -308,8 +315,8 @@ export default {
       // Let in-flight reactivations settle (they never reject; failures clear the selection)
       await Promise.all(this.pendingActivations);
 
-      // This transaction was discarded meanwhile: the form holds another one, see resetForm()
-      if (this.reactivated !== reactivated) {
+      // Discarded meanwhile (the form may already hold another transaction), or another click on Save went first
+      if (this.reactivated !== reactivated || this.form.busy) {
         return;
       }
 
