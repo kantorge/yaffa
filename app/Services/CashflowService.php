@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Http\Traits\CurrencyTrait;
+use App\Models\Account;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Carbon\Carbon;
@@ -219,6 +220,39 @@ class CashflowService
             // If there are currencies with missing rates, load their names for the warning message
             'currenciesWithoutRates' => $this->getMissingRateCurrencies($currenciesWithMissingRates),
             'debug' => $debugRows,
+        ];
+    }
+
+    /**
+     * The account's stored cash band in the base currency, or null unless both limits are stored.
+     * Converted with the latest rate (1:1 when there is none), like the totals of the cash plan.
+     *
+     * @return array{min: BigDecimal, max: BigDecimal}|null
+     */
+    public function cashBand(User $user, int $accountEntityId): ?array
+    {
+        $account = $user->accounts()->with('config')->find($accountEntityId)?->config;
+        if (
+            !$account instanceof Account
+            || !$account->isCashPlanIncluded()
+            || $account->cash_band_min === null
+            || $account->cash_band_max === null
+        ) {
+            return null;
+        }
+
+        $baseCurrency = $this->getBaseCurrency($user->id)
+            ?? throw new InvalidArgumentException('The user has no base currency.');
+        $rate = $this->getLatestRateFromMap(
+            $account->currency_id,
+            Carbon::now(),
+            $this->allCurrencyRatesByMonth($user->id),
+            $baseCurrency->id
+        ) ?? '1';
+
+        return [
+            'min' => $account->cash_band_min->getAmount()->multipliedBy($rate),
+            'max' => $account->cash_band_max->getAmount()->multipliedBy($rate),
         ];
     }
 

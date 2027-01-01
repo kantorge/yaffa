@@ -139,3 +139,30 @@ it('keeps the axis of the running total when the theme changes', function () {
     $this->waitUntil($page, "{$rightLabels} > 1");
     $page->assertNoJavaScriptErrors();
 })->group('extended');
+
+it('shows the cash band on the cash flow chart only when the response has one', function () {
+    $page = visit(route('reports.cashflow'));
+    $this->waitUntil($page, AMCHARTS_DRAWN . " && !document.querySelector('#btnReload').disabled", 20000);
+    // The balance stays far below the band, which has to be in view anyway
+    $load = fn (string $band) => $page->script("() => {
+        const chartData = ['2025-01-01', '2025-02-01', '2025-03-01'].map((month, i) => ({
+            month, account_balance: 100, account_balance_running_total: 100 * (i + 1), investment_value: 0,
+        }));
+        window.fetch = async () => new Response(JSON.stringify({ chartData, band: {$band} }));
+        document.querySelector('#btnReload').click();
+    }");
+    $texts = "[...document.querySelectorAll('#chartdiv text')].map((el) => el.textContent.trim())";
+    $legend = "{$texts}.includes('" . __('Cash plan band') . "')";
+    $axisReachesBand = "{$texts}.some((text) => /^\\D*[45][,.\\s]?000\\D*$/.test(text))";
+
+    $load('{ min: 2000, max: 5000 }');
+    $this->waitUntil($page, "{$legend} && {$axisReachesBand}");
+
+    $page->click('label[for="singleAxis"]');
+    $page->select('#theme-select', 'modern-dark');
+    $this->waitUntil($page, "document.documentElement.getAttribute('data-coreui-theme') === 'dark' && {$legend} && {$axisReachesBand}");
+
+    $load('null');
+    $this->waitUntil($page, "{$texts}.length > 5 && !{$legend}");
+    $page->assertNoJavaScriptErrors();
+})->group('extended');

@@ -131,6 +131,7 @@
     "Are you looking for any of these payees?": "Recherchez-vous l'un de ces bénéficiaires?",
     "Are you sure you want to delete this item?": "Voulez-vous vraiment supprimer cet élément ?",
     "Band": "Fourchette",
+    "Cash plan band": "Fourchette du plan de trésorerie",
     "Base URL": "URL de base",
     "Base URL of an OpenAI-compatible API, including the version path (for example /v1). The server must support the Responses API (/v1/responses).": "URL de base d'une API compatible OpenAI, y compris le chemin de version (par exemple /v1). Le serveur doit prendre en charge l'API Responses (/v1/responses).",
     "Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.": "« Meilleure correspondance » choisit la catégorie la plus proche, en privilégiant une sous-catégorie nettement plus précise. Les modes « uniquement » n’autorisent que les catégories parentes ou que les sous-catégories, mais reviennent à « Meilleure correspondance » si vous n’avez aucune catégorie à ce niveau. Les modes « préféré » favorisent ce niveau.",

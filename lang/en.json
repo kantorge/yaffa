@@ -130,6 +130,7 @@
     "Are you looking for any of these payees?": "Are you looking for any of these payees?",
     "Are you sure you want to delete this item?": "Are you sure you want to delete this item?",
     "Band": "Band",
+    "Cash plan band": "Cash plan band",
     "Base URL": "Base URL",
     "Base URL of an OpenAI-compatible API, including the version path (for example /v1). The server must support the Responses API (/v1/responses).": "Base URL of an OpenAI-compatible API, including the version path (for example /v1). The server must support the Responses API (/v1/responses).",
     "Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.": "Best match picks the closest category, favoring a clearly more specific child category. The Only modes allow just parent or just child categories, but fall back to Best match if you have no categories at that level. The Preferred modes lean towards that level.",

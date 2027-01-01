@@ -80,6 +80,7 @@ It is especially relevant when the user wants to:
 - Monthly balance-change bars
 - Running total line
 - Investment value line
+- Cash band of the selected account, as a shaded area
 - Busy-state message when summary calculations are still in progress
 
 ## Core Logic / Rules
@@ -88,6 +89,7 @@ It is especially relevant when the user wants to:
 - A user without a base currency gets a 422, as with the budget check.
 - When forecast is disabled, only fact data is included.
 - When forecast is enabled, additional non-fact summary rows may be included if present in the summary table.
+- When one account is selected and it has both a stored minimum and maximum (see `.ai/docs/features/cash-plan/`), the response has a `band` with both limits in the base currency (`CashflowService::cashBand()`), and the chart shades the area between them on the axis of the running total. A band that is only proposed is not shown. The limits are converted with the latest rate, while the running total adds up months converted with their own rates, so for an account in another currency the comparison is approximate; the cash plan compares in the account's currency.
 - Values are grouped by month, transaction type, and effective currency.
 - Non-base-currency values are converted using the latest available monthly rate for meaningful comparison.
 - Forecast usefulness depends on schedules and budgets being maintained properly elsewhere in the system.
